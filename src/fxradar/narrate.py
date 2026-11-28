@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from fxradar import config
+from fxradar.external.atomic import atomic_write_text
 
 log = logging.getLogger(__name__)
 
@@ -35,9 +36,33 @@ SYSTEM_PROMPT = (
     "jargon without a plain-word gloss."
 )
 # Rule 5 guard: a narration that uses direction language is discarded and the template is used.
+# Aligned with the serving output gate (Audit GUARD-01 / AE-02) across inflections while keeping
+# multi-word phrases for prepositions/adjectives that appear legitimately in static methodology
+# docs ("data up to 2016", "written down", "buying-or-selling advice", "dropping corrupted prints").
 DIRECTION_WORDS = re.compile(
-    r"\b(rise|rises|rising|fall|falls|falling|buy|sell|long|short|bullish|bearish|rally|rallies|"
-    r"target|upside|downside|appreciate|depreciate|strengthen|weaken|go up|go down)\b",
+    r"\b("
+    r"rise|rises|rising|rose|"
+    r"fall|falls|falling|fell|"
+    r"buy|buys|sell|sells|sold|"
+    r"long|short|"
+    r"bullish|bearish|"
+    r"rally|rallies|rallying|rallied|"
+    r"drop|drops|dropped|"
+    r"crash|crashes|crashing|crashed|"
+    r"surge|surges|surging|surged|"
+    r"plunge|plunges|plunging|plunged|"
+    r"soar|soars|soaring|soared|"
+    r"slump|slumps|slumping|slumped|"
+    r"tank|tanks|tanking|tanked|"
+    r"target|targets|"
+    r"upside|downside|"
+    r"appreciate|appreciates|appreciated|appreciating|appreciation|"
+    r"depreciate|depreciates|depreciated|depreciating|depreciation|"
+    r"strengthen|strengthens|strengthening|strengthened|"
+    r"weaken|weakens|weakening|weakened|"
+    r"go up|go down|going up|going down|went up|went down|"
+    r"move higher|move lower|headed higher|headed lower"
+    r")\b",
     re.IGNORECASE,
 )
 
@@ -215,8 +240,7 @@ def build_report(
 
 
 def write_report(report: dict, path: Path = REPORT_PATH) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2))
+    atomic_write_text(path, json.dumps(report, indent=2))
 
 
 def main() -> None:

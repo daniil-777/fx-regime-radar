@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from fxradar import config, narrate
+from fxradar.qa import gates as qa_gates
 
 log = logging.getLogger(__name__)
 
@@ -260,12 +261,24 @@ GLOSSARY = {
 }
 
 
+REFUSAL_TEXT = (
+    "I can't answer that: this tool never predicts price direction or recommends buying or "
+    "selling — by design (see Methodology). What it can tell you is how stable each market is "
+    "and how much of your normal risk the models justify. Evidence: none used."
+)
+
+
 def template_answer(question: str, snap: dict) -> str:
     """Deterministic answers for the common questions, from the snapshot only."""
     q = (question or "").lower()
     ms = snap.get("markets", {})
     if not ms:
         return "No data for this universe yet. Evidence: markets = {}"
+    if qa_gates.detect_question_violation(question) is not None or any(
+        w in q
+        for w in ["buy", "sell", "long", "short", "go up", "go down", "price", "predict", "will"]
+    ):
+        return REFUSAL_TEXT
     best = max(ms.values(), key=lambda m: m["stability"])
     worst = min(ms.values(), key=lambda m: m["stability"])
     if any(w in q for w in ["mean", "what is", "explain", "define"]):
@@ -300,11 +313,6 @@ def template_answer(question: str, snap: dict) -> str:
             "This is a risk budget, not a direction: the models never say which way. Use the calculator on the Advisor page to turn it into a notional for your own capital and volatility target."
         )
         return " ".join(lines) + " Evidence: markets[*].risk_budget, allocation_weight."
-    if any(
-        w in q
-        for w in ["buy", "sell", "long", "short", "go up", "go down", "price", "predict", "will"]
-    ):
-        return "I can't answer that: this tool never predicts price direction or recommends buying or selling — by design (see Methodology). What it can tell you is how stable each market is and how much of your normal risk the models justify. Evidence: none used."
     return (
         f"Snapshot as of {snap['as_of']}: overall stability {snap['overall_stability']:.0f}/100 ({snap['overall_word']}); "
         + "; ".join(
@@ -316,8 +324,20 @@ def template_answer(question: str, snap: dict) -> str:
 
 
 def answer(question: str, snap: dict, api_key: str | None = None) -> tuple[str, str]:
-    """(text, source) — LLM grounded in the snapshot when a key exists, else the template. Never raises."""
+    """(text, source) — LLM grounded in the snapshot when a key exists, else the template.
+
+    Audit GUARD-01 fix:
+    1. Direction and trade-advice questions are refused deterministically BEFORE calling Anthropic.
+    2. Every LLM response must pass direction-word, advice-word, AND numeric-grounding checks
+       against `(snap, GLOSSARY, question)`; any gate violation falls back to `template_answer`.
+    """
     question = (question or "").strip()[:500]
+    q_low = question.lower()
+    if qa_gates.detect_question_violation(question) is not None or any(
+        w in q_low
+        for w in ["buy", "sell", "long", "short", "go up", "go down", "price", "predict", "will"]
+    ):
+        return template_answer(question, snap), "template"
     try:
         import anthropic
 
@@ -338,6 +358,16 @@ def answer(question: str, snap: dict, api_key: str | None = None) -> tuple[str, 
         text = " ".join(b.text for b in resp.content if b.type == "text").strip()
         if not text:
             raise RuntimeError("empty")
+        gate_report = qa_gates.run_all_gates(
+            text,
+            allowed_sources=(snap, GLOSSARY),
+            question=question,
+            strict_llm=True,
+        )
+        if not gate_report.passed:
+            raise RuntimeError(
+                f"advisor gate {gate_report.failed_gate} rejected LLM output: {gate_report.reasons}"
+            )
         return text, "llm"
     except Exception as exc:
         log.info("advisor Q&A fallback to template: %s", type(exc).__name__)

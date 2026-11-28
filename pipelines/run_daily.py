@@ -14,7 +14,6 @@ Set FXRADAR_SIMULATE_FAILURE=<stage> to rehearse the failure path (used by tests
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import sys
@@ -52,6 +51,10 @@ from fxradar import (
     visual_boards,
 )
 from fxradar import hmm_model as hm
+from fxradar.external.atomic import (
+    atomic_write_json,
+    atomic_write_parquet,
+)
 
 log = logging.getLogger("pipeline")
 Stage = Callable[[dict], None]
@@ -148,8 +151,8 @@ def stage_siren(ctx: dict) -> None:
     )
     ctx["model_versions"]["siren"] = bundle["version"]
     ctx["siren_detail"] = detail
-    ctx.setdefault("extra_writers", {})["siren_detail.parquet"] = lambda c, d=detail: d.to_parquet(
-        siren.DETAIL_PATH, index=False
+    ctx.setdefault("extra_writers", {})["siren_detail.parquet"] = (
+        lambda c, d=detail: atomic_write_parquet(siren.DETAIL_PATH, d, index=False)
     )
     latest = ctx["regimes"].sort_values("date").groupby("pair").tail(1)
     log.info(
@@ -210,9 +213,14 @@ def stage_advisor(ctx: dict) -> None:
     ctx["advisor"] = advisor.snapshot(
         ctx["regimes"], ctx["features"], ctx["prices"], transmat_diag=diag
     )
-    ctx.setdefault("extra_writers", {})["advisor.json"] = lambda c: (
-        config.DATA_DIR / "advisor.json"
-    ).write_text(json.dumps(c["advisor"], indent=1, default=float))
+    ctx.setdefault("extra_writers", {})["advisor.json"] = lambda c: atomic_write_json(
+        config.DATA_DIR / "advisor.json",
+        c["advisor"],
+        indent=1,
+        sort_keys=False,
+        allow_nan=True,
+        default=float,
+    )
     ms = ctx["advisor"]["markets"]
     log.info(
         "advisor: overall stability %.0f (%s); %s",
@@ -241,11 +249,16 @@ def stage_arcade(ctx: dict) -> None:
 
 
 def stage_write(ctx: dict) -> None:
-    """Write every artifact at once (only reached when all compute stages succeeded)."""
+    """Write every artifact atomically (only reached when all compute stages succeeded)."""
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    data.save_prices(ctx["prices"], config.PRICES_PATH)
-    ctx["features"].to_parquet(config.FEATURES_PATH, index=False)
-    ctx["regimes"].to_parquet(config.REGIMES_PATH, index=False)
+    prices_df = (
+        ctx["prices"][config.PRICE_COLUMNS]
+        if set(config.PRICE_COLUMNS) <= set(ctx["prices"].columns)
+        else ctx["prices"]
+    )
+    atomic_write_parquet(config.PRICES_PATH, prices_df, index=False)
+    atomic_write_parquet(config.FEATURES_PATH, ctx["features"], index=False)
+    atomic_write_parquet(config.REGIMES_PATH, ctx["regimes"], index=False)
     for name, writer in ctx.get("extra_writers", {}).items():  # later phases add their own files
         writer(ctx)
         log.info("wrote %s", name)
@@ -261,7 +274,7 @@ def stage_write(ctx: dict) -> None:
         "ecb_check": ctx.get("ecb", {}),
         "stage_seconds": ctx.get("timings", {}),
     }
-    STATUS_PATH.write_text(json.dumps(status, indent=2, default=str))
+    atomic_write_json(STATUS_PATH, status, indent=2, sort_keys=False, default=str)
     log.info("wrote prices/features/regimes parquet + %s", STATUS_PATH.name)
 
 
