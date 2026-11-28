@@ -4,17 +4,59 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fxradar"
-version = "2.10.0"
+version = "2.42.0"
 description = "FX Regime Radar — a weather station for currency markets (regimes, change risk, anomalies)."
 requires-python = ">=3.11"
 readme = "README.md"
-# Runtime deps are pinned in requirements.txt (single source of truth for installs).
-dependencies = []
+license = { text = "MIT" }
+dependencies = [
+    "pandas>=2.2,<3",
+    "numpy>=2.0,<3",
+    "pyarrow>=24,<25",
+    "yfinance>=1.0,<2",
+    "requests>=2.32,<3",
+    "hmmlearn>=0.3,<0.4",
+    "scikit-learn>=1.5,<2",
+    "xgboost>=3.0,<4",
+    "shap>=0.48,<1",
+    "plotly>=6.0,<7",
+    "matplotlib>=3.9,<4",
+    "streamlit>=1.45,<2",
+    "anthropic>=0.60,<1",
+    "joblib>=1.4,<2",
+    "onnx>=1.15,<2",
+    "onnxmltools>=1.12,<2",
+    "skl2onnx>=1.17,<2",
+    "onnxruntime>=1.17,<2",
+    "pyyaml>=6,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9,<10",
+    "pytest-xdist>=3.6,<4",
+    "black>=26,<27",
+    "ruff>=0.12,<1",
+    "kaleido>=1.0,<2",
+    "imageio>=2.30,<3",
+]
+nlp = [
+    "transformers>=4.44,<5",
+    "torch>=2.3,<3",
+    "pypdf>=4,<6",
+]
+
+[project.scripts]
+fxradar = "fxradar.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+fxradar = ["py.typed", "ask/*.txt"]
+
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.black]

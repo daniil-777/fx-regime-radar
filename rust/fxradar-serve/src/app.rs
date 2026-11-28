@@ -427,6 +427,7 @@ pub struct ApiErrorBody {
     pub status: u16,
 }
 
+#[derive(Debug)]
 pub struct ApiError(pub StatusCode, pub String);
 
 impl IntoResponse for ApiError {
@@ -901,11 +902,8 @@ pub async fn webhooks_create(
     Json(req): Json<WebhookCreate>,
 ) -> Result<(StatusCode, Json<WebhookCreated>), ApiError> {
     let url = req.url.trim();
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return Err(ApiError(
-            StatusCode::BAD_REQUEST,
-            "url must start with http:// or https://".into(),
-        ));
+    if let Err(reason) = alerts::validate_webhook_url(url) {
+        return Err(ApiError(StatusCode::BAD_REQUEST, reason));
     }
     let kind = req
         .kind

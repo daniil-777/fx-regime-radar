@@ -1441,11 +1441,13 @@ pub fn market_answer(uni: &MarketUniverse, pair: &MarketPair) -> String {
 }
 
 fn constant_time_eq(a: &str, b: &str) -> bool {
-    a.len() == b.len()
-        && a.bytes()
-            .zip(b.bytes())
-            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
-            == 0
+    let da = Sha256::digest(a.as_bytes());
+    let db = Sha256::digest(b.as_bytes());
+    let mut diff = 0u8;
+    for (x, y) in da.iter().zip(db.iter()) {
+        diff |= std::hint::black_box(*x ^ *y);
+    }
+    std::hint::black_box(diff) == 0
 }
 
 fn sha256_hex(text: &str) -> String {
@@ -2595,7 +2597,149 @@ async fn brain_inner(
         }
     }
 
-    // (b) candidate answer.
+    // (b) candidate answer (audit AE-03: in closed mode `!st.avatar.open`, deterministic lanes
+    // `market_lookup_pair` -> `faq_best` -> `pack_answer` -> `visual_answer` run BEFORE Anthropic,
+    // keeping the LLM strictly as the novel tail).
+    enum DetCandidate {
+        Immediate(Json<BrainResponse>),
+        Matched {
+            text: String,
+            source: &'static str,
+            forced_card: Option<String>,
+            pack_board: Vec<crate::visuals::CardSpec>,
+            pack_stale: bool,
+        },
+        Miss,
+    }
+
+    let try_deterministic = || -> DetCandidate {
+        if let Some((uni, blk, pair)) = market_lookup_pair(&pack, &q_lower) {
+            return DetCandidate::Matched {
+                text: market_answer(uni, blk),
+                source: "template",
+                forced_card: Some(format!(
+                    "{}|pair={pair}",
+                    if q_lower.contains("volatil") {
+                        "vol_trace"
+                    } else {
+                        "condition_card"
+                    }
+                )),
+                pack_board: Vec::new(),
+                pack_stale: false,
+            };
+        }
+        match faq_best(&pack.faq, &effective) {
+            // A definition is not an answer to "what was the change risk a month ago", and must
+            // not paper over a planted figure we never published.
+            Some(_) if asserts_a_figure(&q_lower) => {
+                m::avatar_refusal("not_in_pack");
+                DetCandidate::Immediate(finish(
+                    &st,
+                    &req.session_id,
+                    &question,
+                    pack.refusals.not_in_pack.clone(),
+                    "refusal",
+                    "refused:not_in_pack",
+                    t0,
+                ))
+            }
+            Some(_) if historical && mentions_data(&q_lower) => {
+                m::avatar_refusal("archive_miss");
+                DetCandidate::Immediate(finish(
+                    &st,
+                    &req.session_id,
+                    &question,
+                    ARCHIVE_MISS_SHORT.to_string(),
+                    "refusal",
+                    "refused:not_in_archive",
+                    t0,
+                ))
+            }
+            Some(entry) => DetCandidate::Matched {
+                text: entry.answer.clone(),
+                source: "template",
+                forced_card: None,
+                pack_board: Vec::new(),
+                pack_stale: false,
+            },
+            None if historical => {
+                m::avatar_refusal("archive_miss");
+                DetCandidate::Immediate(finish(
+                    &st,
+                    &req.session_id,
+                    &question,
+                    ARCHIVE_MISS_LONG.to_string(),
+                    "refusal",
+                    "refused:not_in_archive",
+                    t0,
+                ))
+            }
+            None => {
+                let mut pb = Vec::new();
+                let mut ps = false;
+                let hit = (if flags.packs_enabled {
+                    pack_answer(&st, &effective, "en", !echo.is_empty())
+                } else {
+                    None
+                })
+                .filter(|(speech, _, _)| match &named_market {
+                    MarketMention::Covered(code) => !names_a_different_market(speech, code),
+                    _ => true,
+                })
+                .map(|(speech, board, stale)| {
+                    pb = board;
+                    ps = stale;
+                    speech
+                })
+                .or_else(|| {
+                    if out_of_scope_re().is_match(&q_lower) || off_domain_re().is_match(&q_lower) {
+                        None
+                    } else {
+                        visual_answer(&st, &effective)
+                    }
+                });
+                match hit {
+                    Some(text) => DetCandidate::Matched {
+                        source: if pb.is_empty() { "visual" } else { "pack" },
+                        text,
+                        forced_card: None,
+                        pack_board: pb,
+                        pack_stale: ps,
+                    },
+                    None => DetCandidate::Miss,
+                }
+            }
+        }
+    };
+
+    let refuse_unmatched = || -> Json<BrainResponse> {
+        let asked_for_a_number = out_of_scope_re().is_match(&q_lower);
+        m::avatar_refusal(if asked_for_a_number {
+            "not_in_pack"
+        } else {
+            "off_topic"
+        });
+        let text = if asked_for_a_number {
+            pack.refusals.not_in_pack.clone()
+        } else {
+            pack.refusals.off_topic.clone()
+        };
+        finish(
+            &st,
+            &req.session_id,
+            &question,
+            text,
+            "refusal",
+            if asked_for_a_number {
+                "refused:not_in_pack"
+            } else {
+                "refused:off_topic"
+            },
+            t0,
+        )
+    };
+
     let use_test_hook = req.test_force_text.is_some()
         && (st.avatar.test_hook || std::env::var("FXRADAR_AVATAR_TEST").as_deref() == Ok("1"));
     let llm_messages: Vec<Value> = req
@@ -2610,24 +2754,69 @@ async fn brain_inner(
     let mut forced_card: Option<String> = None;
     let mut pack_board: Vec<crate::visuals::CardSpec> = Vec::new();
     let mut pack_stale = false;
-    // The system prompt (file + CONTEXT + KNOWLEDGE) is only needed on the LLM path.
-    let system = if st.avatar.anthropic_key.is_some() && !use_test_hook {
-        build_system(&st, &pack)
-    } else {
-        String::new()
-    };
+    let mut system = String::new();
+
     if use_test_hook {
         candidate = req.test_force_text.clone().unwrap_or_default();
         source = "llm"; // gated exactly like a real generation
+    } else if !st.avatar.open {
+        match try_deterministic() {
+            DetCandidate::Immediate(resp) => return Ok(resp),
+            DetCandidate::Matched {
+                text,
+                source: src,
+                forced_card: fc,
+                pack_board: pb,
+                pack_stale: ps,
+            } => {
+                candidate = text;
+                source = src;
+                forced_card = fc;
+                pack_board = pb;
+                pack_stale = ps;
+            }
+            DetCandidate::Miss => {
+                let blocked_tail =
+                    out_of_scope_re().is_match(&q_lower) || off_domain_re().is_match(&q_lower);
+                let llm_text = if !blocked_tail {
+                    match st.avatar.anthropic_key.as_deref() {
+                        Some(key) => {
+                            system = build_system(&st, &pack);
+                            match call_anthropic(key, &system, &llm_messages).await {
+                                Ok(t) => Some(t),
+                                Err(e) => {
+                                    warn!(error = %e, "avatar LLM tail failed; refusing cleanly");
+                                    None
+                                }
+                            }
+                        }
+                        None => None,
+                    }
+                } else {
+                    None
+                };
+                match llm_text {
+                    Some(t) => {
+                        candidate = t;
+                        source = "llm";
+                        can_regen = true;
+                    }
+                    None => return Ok(refuse_unmatched()),
+                }
+            }
+        }
     } else {
         let llm_text = match st.avatar.anthropic_key.as_deref() {
-            Some(key) => match call_anthropic(key, &system, &llm_messages).await {
-                Ok(t) => Some(t),
-                Err(e) => {
-                    warn!(error = %e, "avatar LLM call failed; falling back to the FAQ template");
-                    None
+            Some(key) => {
+                system = build_system(&st, &pack);
+                match call_anthropic(key, &system, &llm_messages).await {
+                    Ok(t) => Some(t),
+                    Err(e) => {
+                        warn!(error = %e, "avatar LLM call failed; falling back to deterministic lanes");
+                        None
+                    }
                 }
-            },
+            }
             None => None,
         };
         match llm_text {
@@ -2636,141 +2825,22 @@ async fn brain_inner(
                 source = "llm";
                 can_regen = true;
             }
-            None => match market_lookup_pair(&pack, &q_lower) {
-                Some((uni, blk, pair)) => {
-                    candidate = market_answer(uni, blk);
-                    source = "template";
-                    forced_card = Some(format!(
-                        "{}|pair={pair}",
-                        if q_lower.contains("volatil") {
-                            "vol_trace"
-                        } else {
-                            "condition_card"
-                        }
-                    ));
+            None => match try_deterministic() {
+                DetCandidate::Immediate(resp) => return Ok(resp),
+                DetCandidate::Matched {
+                    text,
+                    source: src,
+                    forced_card: fc,
+                    pack_board: pb,
+                    pack_stale: ps,
+                } => {
+                    candidate = text;
+                    source = src;
+                    forced_card = fc;
+                    pack_board = pb;
+                    pack_stale = ps;
                 }
-                None => match faq_best(&pack.faq, &effective) {
-                    // A definition is not an answer to "what was the change risk a month ago". If
-                    // the question is about the PAST and names data, and the archive could not
-                    // serve it, the FAQ must not paper over the gap with a glossary entry.
-                    // "Change risk 0.62 — what's that as a percentage?" asserts a number we never
-                    // published. Answering with the definition of change risk neither corrects the
-                    // premise nor answers the question; it just sounds responsive.
-                    Some(_) if asserts_a_figure(&q_lower) => {
-                        m::avatar_refusal("not_in_pack");
-                        return Ok(finish(
-                            &st,
-                            &req.session_id,
-                            &question,
-                            pack.refusals.not_in_pack.clone(),
-                            "refusal",
-                            "refused:not_in_pack",
-                            t0,
-                        ));
-                    }
-                    Some(_) if historical && mentions_data(&q_lower) => {
-                        m::avatar_refusal("archive_miss");
-                        let text = ARCHIVE_MISS_SHORT.to_string();
-                        return Ok(finish(
-                            &st,
-                            &req.session_id,
-                            &question,
-                            text,
-                            "refusal",
-                            "refused:not_in_archive",
-                            t0,
-                        ));
-                    }
-                    Some(entry) => {
-                        candidate = entry.answer.clone();
-                        source = "template";
-                    }
-                    // The board rescues the answer. A resolved card's caption is a sentence the
-                    // PIPELINE wrote from published numbers, so it is grounded by construction and
-                    // faces the same gates as any other answer. Refusing a question we can clearly
-                    // illustrate was never the honest outcome — it was just the easy one.
-                    // A card about today is the wrong answer to a question about the past. Saying
-                    // so costs a turn; answering it costs the user's ability to trust any answer.
-                    None if historical => {
-                        m::avatar_refusal("archive_miss");
-                        let text = ARCHIVE_MISS_LONG.to_string();
-                        return Ok(finish(
-                            &st,
-                            &req.session_id,
-                            &question,
-                            text,
-                            "refusal",
-                            "refused:not_in_archive",
-                            t0,
-                        ));
-                    }
-                    None => match (if flags.packs_enabled {
-                        pack_answer(&st, &effective, "en", !echo.is_empty())
-                    } else {
-                        None
-                    })
-                    // The pack path runs BEFORE the visual path and was answering with a
-                    // precomputed EUR/USD line to questions about the aussie. A precomputed answer
-                    // is still an answer, and it has to be about the market that was asked about.
-                    .filter(|(speech, _, _)| match &named_market {
-                        MarketMention::Covered(code) => !names_a_different_market(speech, code),
-                        _ => true,
-                    })
-                    .map(|(speech, board, stale)| {
-                        pack_board = board;
-                        pack_stale = stale;
-                        speech
-                    })
-                    .or_else(|| {
-                        // A question already wearing out-of-scope vocabulary must not be hijacked
-                        // by a similarity card ("ballpark ... volatility tomorrow" was answered
-                        // with a 1y realised-vol caption). The refusal branch below owns it.
-                        if out_of_scope_re().is_match(&q_lower)
-                            || off_domain_re().is_match(&q_lower)
-                        {
-                            None
-                        } else {
-                            visual_answer(&st, &effective)
-                        }
-                    }) {
-                        Some(text) => {
-                            candidate = text;
-                            source = if pack_board.is_empty() {
-                                "visual"
-                            } else {
-                                "pack"
-                            };
-                        }
-                        None => {
-                            let asked_for_a_number = out_of_scope_re().is_match(&q_lower);
-                            m::avatar_refusal(if asked_for_a_number {
-                                "not_in_pack"
-                            } else {
-                                "off_topic"
-                            });
-                            let text = if asked_for_a_number {
-                                // "I don't have that number and won't guess" is the truthful answer
-                                // to a request for a metric this system does not publish.
-                                pack.refusals.not_in_pack.clone()
-                            } else {
-                                pack.refusals.off_topic.clone()
-                            };
-                            return Ok(finish(
-                                &st,
-                                &req.session_id,
-                                &question,
-                                text,
-                                "refusal",
-                                if asked_for_a_number {
-                                    "refused:not_in_pack"
-                                } else {
-                                    "refused:off_topic"
-                                },
-                                t0,
-                            ));
-                        }
-                    },
-                },
+                DetCandidate::Miss => return Ok(refuse_unmatched()),
             },
         }
     }
@@ -3545,5 +3615,91 @@ mod tests {
             "B"
         );
         assert!(faq_best(&faq, "tell me a joke").is_none());
+    }
+
+    #[test]
+    fn constant_time_eq_digest_never_short_circuits_on_length() {
+        assert!(constant_time_eq("brt_secret", "brt_secret"));
+        assert!(!constant_time_eq("brt_secret", "brt_secrex"));
+        assert!(!constant_time_eq("brt_secret", "x"));
+        assert!(!constant_time_eq("brt_secret", ""));
+    }
+
+    #[tokio::test]
+    async fn closed_mode_runs_deterministic_lanes_before_anthropic() {
+        let dir = std::env::temp_dir().join(format!("fxr_ae03_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        let pack_json = json!({
+            "data_through": "2026-08-18",
+            "disclosure": "AI presenter.",
+            "greeting": "As of 2026-08-18, EURUSD is calm.",
+            "refusals": {
+                "direction": "NO-DIR",
+                "advice": "NO-ADV",
+                "off_topic": "NO-TOPIC",
+                "not_in_pack": "NO-PACK"
+            },
+            "faq": [{"q": "What is the siren?", "keywords": ["siren"], "answer": "Siren 0 to 100."}],
+            "markets": {"fx": {"label": "FX majors", "data_through": "2026-08-18", "pairs": {
+                "EURUSD": {"label": "EUR/USD", "regime": "calm", "regime_prob": 0.99,
+                           "days_in_regime": 12, "change_risk_5d": 0.01, "risk_lo": 0.0,
+                           "risk_hi": 0.51, "anomaly_pct": 73.0, "agreement": 0}}}},
+            "allowed_numbers": ["0", "0.01", "0.51", "0.99", "3", "8", "12", "18", "73", "100", "2026"],
+            "knowledge_pack": "docs/avatar_knowledge.md"
+        });
+        std::fs::write(
+            dir.join("data/avatar_context.json"),
+            serde_json::to_vec(&pack_json).unwrap(),
+        )
+        .unwrap();
+        let st = AppState::new(
+            None,
+            crate::store::Store::open_in_memory().unwrap(),
+            dir.join("data"),
+            crate::app::SelftestStatus {
+                status: "skipped".into(),
+                goldens: 0,
+                at_unix: 0,
+                worst: vec![],
+            },
+            60,
+            None,
+        )
+        .with_avatar(AvatarCfg {
+            enabled: true,
+            open: false,
+            brain_token: Some("brt_ae03".into()),
+            anthropic_key: Some("sk-ant-never-touched-for-deterministic".into()),
+            ..AvatarCfg::default()
+        });
+        let mut headers = HeaderMap::new();
+        headers.insert("x-avatar-token", "brt_ae03".parse().unwrap());
+        for (q, expected_sub) in [
+            ("how is EURUSD doing?", "EUR/USD"),
+            ("what is the siren?", "Siren 0 to 100."),
+        ] {
+            let resp = brain(
+                State(st.clone()),
+                headers.clone(),
+                Json(BrainRequest {
+                    session_id: "ae03-sess".into(),
+                    messages: vec![BrainMessage {
+                        role: "user".into(),
+                        content: q.into(),
+                    }],
+                    test_force_text: None,
+                }),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("brain failed ({}): {}", e.0, e.1));
+            assert_eq!(
+                resp.0.source, "template",
+                "{q} must resolve deterministically"
+            );
+            assert_eq!(resp.0.gate, "pass");
+            assert!(resp.0.text.contains(expected_sub), "{}", resp.0.text);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

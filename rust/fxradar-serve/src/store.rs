@@ -589,7 +589,8 @@ impl Store {
         Ok(token)
     }
 
-    /// Raw insert (also used by tests to plant an expired session).
+    /// Raw insert (hashes `token` with SHA-256 before writing; also used by tests to plant an
+    /// expired session). Plaintext session tokens never touch SQLite (`RUST-07`).
     pub fn insert_avatar_session(
         &self,
         token: &str,
@@ -597,21 +598,23 @@ impl Store {
         created_ts: u64,
         expires_ts: u64,
     ) -> StoreResult<()> {
+        let token_hash = hash_key(token);
         self.with(|c| {
             c.execute(
                 "INSERT INTO avatar_sessions (token, session_id, created_ts, expires_ts) VALUES (?1, ?2, ?3, ?4)",
-                params![token, session_id, created_ts as i64, expires_ts as i64],
+                params![token_hash, session_id, created_ts as i64, expires_ts as i64],
             )
         })?;
         Ok(())
     }
 
-    /// True iff the token exists and has not expired at `now`.
+    /// True iff the token's SHA-256 hash exists and has not expired at `now`.
     pub fn avatar_session_valid(&self, token: &str, now: u64) -> StoreResult<bool> {
+        let token_hash = hash_key(token);
         self.with(|c| {
             c.query_row(
                 "SELECT expires_ts FROM avatar_sessions WHERE token = ?1",
-                params![token],
+                params![token_hash],
                 |r| r.get::<_, i64>(0),
             )
             .optional()
@@ -781,6 +784,28 @@ mod tests {
         // a later mint prunes the expired row
         let _ = s.create_avatar_session("sess2", 1800).unwrap();
         assert!(!s.avatar_session_valid("deadbeef", now).unwrap());
+    }
+
+    #[test]
+    fn avatar_session_stores_sha256_hash_never_plaintext() {
+        let s = Store::open_in_memory().unwrap();
+        let now = now_unix();
+        let raw_tok = s.create_avatar_session("sess_secure", 1800).unwrap();
+        let expected_hash = hash_key(&raw_tok);
+        let stored: Vec<String> = s
+            .with(|c| {
+                let mut st = c.prepare("SELECT token FROM avatar_sessions")?;
+                let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+                rows.collect()
+            })
+            .unwrap();
+        assert_eq!(stored, vec![expected_hash.clone()]);
+        assert!(!stored.contains(&raw_tok));
+        assert!(s.avatar_session_valid(&raw_tok, now).unwrap());
+        assert!(
+            !s.avatar_session_valid(&expected_hash, now).unwrap(),
+            "the stored SHA-256 digest itself must not authenticate as a bearer token"
+        );
     }
 
     #[test]

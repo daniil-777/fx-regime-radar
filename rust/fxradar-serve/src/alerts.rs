@@ -11,9 +11,11 @@ use crate::metrics as m;
 use crate::store::{Store, Webhook};
 use hmac::{Hmac, Mac};
 use serde_json::{json, Value};
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -349,18 +351,184 @@ pub fn sign(secret: &str, timestamp: u64, body: &[u8]) -> String {
     hex::encode(mac.finalize().into_bytes())
 }
 
+fn ct_eq_bytes(a: &[u8], b: &[u8]) -> bool {
+    let da = Sha256::digest(a);
+    let db = Sha256::digest(b);
+    let mut diff = 0u8;
+    for (x, y) in da.iter().zip(db.iter()) {
+        diff |= std::hint::black_box(*x ^ *y);
+    }
+    std::hint::black_box(diff) == 0
+}
+
 /// Verify a received signature (used by tests; `tools/verify_webhook_sig.py` is the Python twin).
 pub fn verify(secret: &str, timestamp: u64, body: &[u8], header_value: &str) -> bool {
     let Some(hexsig) = header_value.strip_prefix("sha256=") else {
         return false;
     };
     let expected = sign(secret, timestamp, body);
-    hexsig.len() == expected.len()
-        && hexsig
-            .bytes()
-            .zip(expected.bytes())
-            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
-            == 0
+    ct_eq_bytes(hexsig.as_bytes(), expected.as_bytes())
+}
+
+// ---------------------------------------------------------------------------------------------
+// webhook SSRF validation (audit RUST-06)
+// ---------------------------------------------------------------------------------------------
+
+/// True only in unit/debug test builds or when `FXRADAR_ALLOW_LOCAL_WEBHOOKS=1` is explicitly set
+/// (and not `"0"`). Release builds disallow all loopback and non-HTTPS targets by default.
+pub fn allow_local_webhooks() -> bool {
+    match std::env::var("FXRADAR_ALLOW_LOCAL_WEBHOOKS")
+        .ok()
+        .as_deref()
+        .map(str::trim)
+    {
+        Some("1") | Some("true") | Some("TRUE") => true,
+        Some("0") | Some("false") | Some("FALSE") => false,
+        _ => cfg!(test) || cfg!(debug_assertions),
+    }
+}
+
+fn check_ipv4(v4: Ipv4Addr, allow_local: bool) -> Result<(), String> {
+    if v4.is_loopback() {
+        if allow_local && v4 == Ipv4Addr::new(127, 0, 0, 1) {
+            return Ok(());
+        }
+        return Err("webhook url loopback target is forbidden".into());
+    }
+    if v4.is_private() {
+        return Err("webhook url RFC1918 private address is forbidden".into());
+    }
+    if v4.is_link_local() {
+        return Err("webhook url link-local / metadata address is forbidden".into());
+    }
+    let octets = v4.octets();
+    let is_cgnat = octets[0] == 100 && (octets[1] & 0xc0) == 64;
+    if v4.is_unspecified()
+        || octets[0] == 0
+        || is_cgnat
+        || v4.is_broadcast()
+        || v4.is_multicast()
+        || v4.is_documentation()
+    {
+        return Err("webhook url reserved IPv4 address is forbidden".into());
+    }
+    Ok(())
+}
+
+fn check_ipv6(v6: Ipv6Addr, allow_local: bool) -> Result<(), String> {
+    if let Some(v4) = v6.to_ipv4_mapped() {
+        return check_ipv4(v4, allow_local);
+    }
+    if v6.is_loopback() {
+        if allow_local {
+            return Ok(());
+        }
+        return Err("webhook url IPv6 loopback target is forbidden".into());
+    }
+    let seg0 = v6.segments()[0];
+    if (seg0 & 0xffc0) == 0xfe80 {
+        return Err("webhook url IPv6 link-local target is forbidden".into());
+    }
+    if (seg0 & 0xfe00) == 0xfc00 {
+        return Err("webhook url IPv6 unique-local target is forbidden".into());
+    }
+    if v6.is_unspecified() || v6.is_multicast() {
+        return Err("webhook url reserved IPv6 target is forbidden".into());
+    }
+    Ok(())
+}
+
+/// Validate a resolved IP address against the SSRF blocklist.
+pub fn check_webhook_ip(ip: IpAddr, allow_local: bool) -> Result<(), String> {
+    match ip {
+        IpAddr::V4(v4) => check_ipv4(v4, allow_local),
+        IpAddr::V6(v6) => check_ipv6(v6, allow_local),
+    }
+}
+
+/// Validate a webhook URL with an explicit `allow_local` flag (pure, deterministic for unit tests).
+pub fn validate_webhook_url_with(raw_url: &str, allow_local: bool) -> Result<(), String> {
+    let parsed =
+        reqwest::Url::parse(raw_url.trim()).map_err(|e| format!("invalid webhook url: {e}"))?;
+    let scheme = parsed.scheme();
+    if scheme != "https" && scheme != "http" {
+        return Err("webhook url must use https://".into());
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("webhook url must not embed credentials".into());
+    }
+    let raw_host = parsed
+        .host_str()
+        .ok_or_else(|| "webhook url is missing a host".to_string())?;
+    let unbracketed = raw_host.trim_start_matches('[').trim_end_matches(']');
+    let host_lower = unbracketed.trim_end_matches('.').to_ascii_lowercase();
+    if host_lower.is_empty() {
+        return Err("webhook url is missing a host".into());
+    }
+
+    let is_allowed_local_host = if let Ok(ip) = IpAddr::from_str(&host_lower) {
+        check_webhook_ip(ip, allow_local)?;
+        allow_local && (ip == IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)) || ip.is_loopback())
+    } else if host_lower == "localhost" || host_lower.ends_with(".localhost") {
+        if allow_local && host_lower == "localhost" {
+            true
+        } else {
+            return Err("webhook url localhost target is forbidden".into());
+        }
+    } else if host_lower == "metadata.google.internal"
+        || host_lower.ends_with(".internal")
+        || host_lower.ends_with(".local")
+    {
+        return Err("webhook url internal hostname is forbidden".into());
+    } else {
+        false
+    };
+
+    if scheme == "http" && !is_allowed_local_host {
+        return Err("webhook url must use https://".into());
+    }
+    Ok(())
+}
+
+/// Validate a webhook URL under the active runtime policy.
+pub fn validate_webhook_url(raw_url: &str) -> Result<(), String> {
+    validate_webhook_url_with(raw_url, allow_local_webhooks())
+}
+
+async fn validate_delivery_target(raw_url: &str, allow_local: bool) -> Result<(), String> {
+    validate_webhook_url_with(raw_url, allow_local)?;
+    let parsed =
+        reqwest::Url::parse(raw_url.trim()).map_err(|e| format!("invalid webhook url: {e}"))?;
+    let host = parsed
+        .host_str()
+        .unwrap_or("")
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .trim_end_matches('.');
+    if IpAddr::from_str(host).is_ok() {
+        return Ok(());
+    }
+    let port = parsed.port_or_known_default().unwrap_or(443);
+    let addrs = tokio::net::lookup_host((host, port))
+        .await
+        .map_err(|e| format!("webhook DNS lookup failed: {e}"))?;
+    let mut resolved_any = false;
+    for sock in addrs {
+        resolved_any = true;
+        check_webhook_ip(sock.ip(), allow_local)?;
+    }
+    if !resolved_any {
+        return Err("webhook host resolved to no addresses".into());
+    }
+    Ok(())
+}
+
+/// Redirect-disabled HTTP client so a public `https://` endpoint cannot 302 into `169.254.169.254`.
+pub fn safe_http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("reqwest client with redirects disabled")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -397,6 +565,17 @@ pub async fn deliver_with_retry(
     d: Delivery,
     cfg: &DeliveryConfig,
 ) -> bool {
+    let allow_local = allow_local_webhooks();
+    if let Err(reason) = validate_delivery_target(&d.webhook.url, allow_local).await {
+        m::alert_delivery("gave_up");
+        error!(
+            webhook = d.webhook.id,
+            event = %d.event,
+            reason = %reason,
+            "alert delivery blocked by SSRF guard"
+        );
+        return false;
+    }
     for attempt in 1..=cfg.max_tries.max(1) {
         let ts = crate::store::now_unix();
         let sig = sign(&d.webhook.secret, ts, d.body.as_bytes());
@@ -464,7 +643,7 @@ impl AlertEngine {
             store,
             source,
             events_csv: data_dir.join("events.csv"),
-            client: reqwest::Client::new(),
+            client: safe_http_client(),
             cfg,
             tx,
             rx: Mutex::new(Some(rx)),
@@ -737,6 +916,85 @@ mod tests {
             &format!("sha256={sig}")
         ));
         assert!(!verify("whsec_x", 1_700_000_000, body, &sig));
+        assert!(!verify("whsec_x", 1_700_000_000, body, "sha256=deadbeef"));
+        assert!(!verify(
+            "whsec_x",
+            1_700_000_000,
+            body,
+            &format!("sha256={sig}00")
+        ));
+    }
+
+    #[test]
+    fn ssrf_rejects_non_https_loopback_rfc1918_and_metadata_in_prod() {
+        assert!(
+            validate_webhook_url_with("https://hooks.slack.com/services/T0/B0/X", false).is_ok()
+        );
+        assert!(validate_webhook_url_with("https://93.184.216.34/webhook", false).is_ok());
+
+        for bad in [
+            "http://hooks.slack.com/services/T0/B0/X",
+            "ftp://hooks.slack.com/hook",
+            "https://user:pass@hooks.slack.com/hook",
+            "https://localhost/hook",
+            "https://localhost./hook",
+            "https://sub.localhost/hook",
+            "http://localhost:8080/hook",
+            "https://127.0.0.1/hook",
+            "https://127.0.0.5:9000/hook",
+            "http://127.0.0.1:8080/hook",
+            "https://2130706433/hook",
+            "https://[::1]/hook",
+            "https://[::ffff:127.0.0.1]/hook",
+            "https://0.0.0.0/hook",
+            "https://10.0.0.1/hook",
+            "https://10.255.255.254/hook",
+            "https://172.16.0.1/hook",
+            "https://172.31.255.255/hook",
+            "https://192.168.1.1/hook",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://[::ffff:169.254.169.254]/latest/meta-data/",
+            "https://[fe80::1]/hook",
+            "https://[fc00::1]/hook",
+            "https://[fd12:3456:789a::1]/hook",
+            "https://100.64.0.1/hook",
+            "https://metadata.google.internal/computeMetadata/v1/",
+            "https://redis.internal/hook",
+        ] {
+            assert!(
+                validate_webhook_url_with(bad, false).is_err(),
+                "SSRF guard accepted forbidden target in strict mode: {bad}"
+            );
+        }
+        assert!(
+            validate_webhook_url_with("https://172.15.255.254/hook", false).is_ok()
+                && validate_webhook_url_with("https://172.32.0.1/hook", false).is_ok(),
+            "public 172.x outside 172.16.0.0/12 must remain reachable"
+        );
+    }
+
+    #[test]
+    fn ssrf_local_test_policy_allows_only_local_loopback_and_blocks_metadata() {
+        assert!(validate_webhook_url_with("http://127.0.0.1:8080/hook", true).is_ok());
+        assert!(validate_webhook_url_with("http://localhost:8080/hook", true).is_ok());
+        assert!(validate_webhook_url_with("http://[::1]:8080/hook", true).is_ok());
+
+        for still_bad in [
+            "http://hooks.slack.com/services/T0/B0/X",
+            "http://169.254.169.254/latest/meta-data/",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://10.0.0.1/hook",
+            "https://172.20.0.1/hook",
+            "https://192.168.0.1/hook",
+            "https://[fe80::1]/hook",
+            "https://[fd00::1]/hook",
+            "http://127.0.0.2:8080/hook",
+        ] {
+            assert!(
+                validate_webhook_url_with(still_bad, true).is_err(),
+                "local-test mode must still reject {still_bad}"
+            );
+        }
     }
 
     #[test]
