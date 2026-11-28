@@ -33,7 +33,45 @@ def _no_network():
     socket.socket.connect = _REAL_CONNECT
 
 
+_STREAMLIT_HARNESS_WARMED = False
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Pre-load the Streamlit AppTest harness once before `test_app.py` runs so external-drive
+    venv import latency of the test runner itself does not distort page-render timing assertions."""
+    global _STREAMLIT_HARNESS_WARMED
+    if not _STREAMLIT_HARNESS_WARMED and item.path.name == "test_app.py":
+        import plotly.graph_objects  # noqa: F401
+        from streamlit.testing.v1 import AppTest  # noqa: F401
+
+        _STREAMLIT_HARNESS_WARMED = True
+
+
 @pytest.fixture(scope="session")
 def prices_sample() -> pd.DataFrame:
     """~15 months of real daily prices for the three pairs (Oct 2014 – Dec 2015, incl. SNB day)."""
     return pd.read_parquet(FIXTURES / "prices_sample.parquet")
+
+
+@pytest.fixture(scope="session")
+def features_sample(prices_sample: pd.DataFrame) -> pd.DataFrame:
+    """Session-cached feature matrix built from `prices_sample` (read-only)."""
+    from fxradar import features
+
+    return features.build_features(prices_sample)
+
+
+@pytest.fixture(scope="session")
+def toy_regimes_sample(prices_sample: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Session-cached (features, regimes) for EURUSD & GBPUSD on `prices_sample`."""
+    from fxradar import features
+    from fxradar import hmm_model as hm
+
+    feats = features.build_features(prices_sample[prices_sample["pair"] != "USDCHF"])
+    parts = []
+    for _pair, g in feats.groupby("pair"):
+        b = hm.fit_hmm(g.reset_index(drop=True), train_end="2015-12-31", random_state=42)
+        parts.append(hm.score_pair(b, g.reset_index(drop=True)))
+    scored = pd.concat(parts, ignore_index=True)
+    feats = feats.merge(scored[["date", "pair", *hm.POST_HMM_FEATURES]], on=["date", "pair"])
+    return feats, scored[hm.REGIME_COLUMNS]

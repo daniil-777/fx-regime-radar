@@ -1,14 +1,14 @@
 # FX Regime Radar — developer commands. Every target uses the project venv explicitly,
 # so nothing depends on which python happens to be on your PATH.
 PY      ?= python3.11
-VENV    := .venv
+VENV    ?= .venv
 BIN     := $(VENV)/bin
 # the venv's interpreter when it exists; CI runners have no .venv, so fall back to `python`
 PYTHON  := $(if $(wildcard $(BIN)/python),$(BIN)/python,python)
 EVAL_BASE ?= http://127.0.0.1:8090
 AVATAR_BASE ?= http://127.0.0.1:8080
 
-.PHONY: setup test lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate avatar model-lab treasury weekly metrics storms verify-ledger
+.PHONY: setup test test-fast check-all lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate avatar model-lab treasury weekly metrics storms verify-ledger
 
 setup:            ## create venv and install everything (idempotent)
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -31,6 +31,21 @@ docker-down:      ## stop the production stack
 
 test:             ## run the test suite quietly
 	$(PYTHON) -m pytest -q
+
+PYTEST_WORKERS ?= 4
+test-fast:        ## run the test suite in parallel when pytest-xdist is installed
+	@if $(PYTHON) -c "import xdist" 2>/dev/null; then \
+	  $(PYTHON) -m pytest -n $(PYTEST_WORKERS) -q; \
+	else \
+	  $(PYTHON) -m pytest -q; \
+	fi
+
+check-all:        ## run full CI + local gates (lint, pytest, eval-ci, verify-ledger, Rust test/clippy/selftest)
+	$(MAKE) lint
+	$(MAKE) test-fast
+	$(MAKE) eval-ci
+	$(MAKE) verify-ledger
+	cd rust/fxradar-serve && cargo test && cargo clippy -- -D warnings && cargo run --release --bin selftest -- ../../models/bundle_v1.4.0
 
 treasury:         ## rebuild data/treasury_risk.json (regime-conditional VaR/ES + traffic light) from committed artifacts
 	$(PYTHON) -m fxradar.treasury

@@ -21,8 +21,10 @@ def _prices(closes: dict[str, list[float]], start: str = "2020-01-01") -> pd.Dat
 # --------------------------------------------------------------------------------------
 # schema
 # --------------------------------------------------------------------------------------
-def test_schema_matches_contract(prices_sample: pd.DataFrame) -> None:
-    feats = features.build_features(prices_sample)
+def test_schema_matches_contract(
+    prices_sample: pd.DataFrame, features_sample: pd.DataFrame
+) -> None:
+    feats = features_sample
     assert list(feats.columns) == features.FEATURE_COLUMNS
     assert features.FEATURE_COLUMNS == [
         "date", "pair", "ret_1d", "vol_20", "vol_60", "vol_ratio", "mom_20", "rng_hl", "corr_20", "ret_5d_abs",
@@ -35,9 +37,8 @@ def test_schema_matches_contract(prices_sample: pd.DataFrame) -> None:
         assert feats[col].dtype == np.float64
 
 
-def test_no_nans_after_warmup(prices_sample: pd.DataFrame) -> None:
-    feats = features.build_features(prices_sample)
-    assert int(features.nan_report(feats).sum()) == 0
+def test_no_nans_after_warmup(features_sample: pd.DataFrame) -> None:
+    assert int(features.nan_report(features_sample).sum()) == 0
 
 
 # --------------------------------------------------------------------------------------

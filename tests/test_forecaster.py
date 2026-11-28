@@ -5,26 +5,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fxradar import config, features, forecaster
-from fxradar import hmm_model as hm
-
-
-def _regimes_from(prices_sample: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    # USDCHF's 15 months around the SNB shock give a singular state covariance on a tiny sample,
-    # so the toy uses the two other pairs (pair_USDCHF is simply 0 in the matrix)
-    feats = features.build_features(prices_sample[prices_sample["pair"] != "USDCHF"])
-    parts = []
-    for _pair, g in feats.groupby("pair"):
-        b = hm.fit_hmm(g.reset_index(drop=True), train_end="2015-12-31", random_state=42)
-        parts.append(hm.score_pair(b, g.reset_index(drop=True)))
-    scored = pd.concat(parts, ignore_index=True)
-    feats = feats.merge(scored[["date", "pair", *hm.POST_HMM_FEATURES]], on=["date", "pair"])
-    return feats, scored[hm.REGIME_COLUMNS]
+from fxradar import config, forecaster
 
 
 @pytest.fixture(scope="module")
-def toy(prices_sample):
-    return _regimes_from(prices_sample)
+def toy(toy_regimes_sample: tuple[pd.DataFrame, pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    feats, regs = toy_regimes_sample
+    return feats.copy(), regs.copy()
 
 
 def test_labels_exact_semantics() -> None:

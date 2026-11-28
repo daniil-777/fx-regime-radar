@@ -87,22 +87,17 @@ def test_allocation_and_sizing() -> None:
     assert advisor.sizing(10_000, 0.10, 0.20, 0.0)["notional"] == 0.0
 
 
-def test_snapshot_and_template_answers(prices_sample: pd.DataFrame) -> None:
-    from fxradar import features, universes
-    from fxradar import hmm_model as hm
+def test_snapshot_and_template_answers(
+    prices_sample: pd.DataFrame, toy_regimes_sample: tuple[pd.DataFrame, pd.DataFrame]
+) -> None:
+    from fxradar import universes
 
-    feats = features.build_features(prices_sample[prices_sample["pair"] != "USDCHF"])
-    parts = []
-    for _p, g in feats.groupby("pair"):
-        b = hm.fit_hmm(g.reset_index(drop=True), train_end="2015-12-31", random_state=42)
-        parts.append(hm.score_pair(b, g.reset_index(drop=True)))
-    scored = pd.concat(parts, ignore_index=True)
-    regimes = scored[hm.REGIME_COLUMNS].assign(
+    feats, scored = toy_regimes_sample
+    regimes = scored.assign(
         change_risk_5d=0.2,
         anomaly_pct=50.0,
         top_drivers=[["vol_20", "rng_hl", "mom_20"]] * len(scored),
     )
-    feats = feats.merge(scored[["date", "pair", *hm.POST_HMM_FEATURES]], on=["date", "pair"])
     uni = universes.get("fx")
     snap = advisor.snapshot(
         regimes, feats, prices_sample, transmat_diag={"EURUSD": {"calm": 0.97}}, universe=uni
