@@ -33,11 +33,13 @@ use crate::trace::Turn;
 // ---------------------------------------------------------------------------------------------
 
 fn constant_time_eq(a: &str, b: &str) -> bool {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    if a.len() != b.len() {
-        return false;
+    let da = Sha256::digest(a.as_bytes());
+    let db = Sha256::digest(b.as_bytes());
+    let mut diff = 0u8;
+    for (x, y) in da.iter().zip(db.iter()) {
+        diff |= std::hint::black_box(*x ^ *y);
     }
-    a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    std::hint::black_box(diff) == 0
 }
 
 fn key_hash(key: &str) -> String {
@@ -639,4 +641,18 @@ fn render_trace(t: &Turn) -> String {
         id = esc(&t.trace_id)
     ));
     h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constant_time_eq_handles_any_length_without_short_circuit() {
+        assert!(constant_time_eq("ops_secret_123", "ops_secret_123"));
+        assert!(constant_time_eq("", ""));
+        assert!(!constant_time_eq("ops_secret_123", "ops_secret_124"));
+        assert!(!constant_time_eq("ops_secret_123", "short"));
+        assert!(!constant_time_eq("ops_secret_123", ""));
+    }
 }

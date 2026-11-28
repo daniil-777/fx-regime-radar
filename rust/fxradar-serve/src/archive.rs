@@ -110,9 +110,33 @@ pub struct NextEvent {
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
+pub struct SealedLedgerEntry {
+    #[serde(default)]
+    pub regime: String,
+    #[serde(default)]
+    pub change_risk_5d: Option<f64>,
+    #[serde(default)]
+    pub risk_lo: Option<f64>,
+    #[serde(default)]
+    pub risk_hi: Option<f64>,
+    #[serde(default)]
+    pub agreement: Option<i64>,
+    #[serde(default)]
+    pub row_hash: String,
+    #[serde(default)]
+    pub model_version: String,
+    #[serde(default)]
+    pub recorded_at_utc: Option<String>,
+    #[serde(default)]
+    pub outcome: Option<f64>,
+}
+
+#[derive(Deserialize, Clone, Debug, Default)]
 pub struct Archive {
     #[serde(default)]
     pub ledger: LedgerTotals,
+    #[serde(default)]
+    pub sealed_ledger: HashMap<String, HashMap<String, SealedLedgerEntry>>,
     #[serde(default)]
     pub today: HashMap<String, TodayReading>,
     #[serde(default)]
@@ -165,7 +189,7 @@ pub fn looks_historical(q_lower: &str) -> bool {
     // product question that happens to start with "how many" — routing it to the archive and then
     // refusing it REMOVED an answer the FAQ was already giving. A capability that takes away a
     // working answer is a net loss however good its own numbers look.
-    const ALWAYS: [&str; 12] = [
+    const ALWAYS: [&str; 14] = [
         "last month",
         "last week",
         "last year",
@@ -173,6 +197,8 @@ pub fn looks_historical(q_lower: &str) -> bool {
         "a month ago",
         "back in",
         "in 20",
+        "on 20",
+        "what did you say",
         "during",
         "history",
         "since",
@@ -328,7 +354,7 @@ fn detect_date(q: &str) -> (Option<String>, Option<String>, Option<String>) {
 /// rendered VaR bars beside a perfectly good sentence. None lets the selector decide.
 pub fn card_for_shape(shape: &str) -> Option<&'static str> {
     match shape {
-        "regime_on_date" | "regime_on_date_missing" | "value_in_past" => {
+        "sealed_ledger_date" | "regime_on_date" | "regime_on_date_missing" | "value_in_past" => {
             Some("regime_timeline_ribbon")
         }
         "regime_days_month"
@@ -532,13 +558,50 @@ pub fn answer(archive: &Archive, q_lower: &str, named: Option<&str>) -> Option<A
         }
     }
 
-    // --- shape 2: what was the regime on a given date ---------------------------------------------
+    // --- shape 2: what was the regime / sealed forecast on a given date --------------------------
     let (day, month, year) = detect_date(q);
     if let Some(date) = day.clone() {
         let pair = hint
             .clone()
             .or_else(|| detect_pair(q))
             .unwrap_or_else(|| "EURUSD".into());
+        let asks_sealed = q.contains("what did you say")
+            || q.contains("did you seal")
+            || q.contains("sealed")
+            || q.contains("ledger");
+        if let Some(entry) = archive.sealed_ledger.get(&pair).and_then(|m| m.get(&date)) {
+            let mut text = format!(
+                "On {date}, the sealed ledger for {} recorded {}",
+                pretty(&pair),
+                entry.regime
+            );
+            if let Some(r) = entry.change_risk_5d {
+                text.push_str(&format!(", change risk {r:.2}"));
+                if let (Some(lo), Some(hi)) = (entry.risk_lo, entry.risk_hi) {
+                    text.push_str(&format!(" (band {lo:.2} to {hi:.2})"));
+                }
+            }
+            if let Some(s) = archive
+                .pairs
+                .get(&pair)
+                .and_then(|h| h.daily_siren.get(&date))
+                .and_then(|v| *v)
+            {
+                text.push_str(&format!(", siren {s:.0}"));
+            }
+            if let Some(a) = entry.agreement {
+                text.push_str(&format!(", consensus {a} of 3"));
+            }
+            if !entry.row_hash.is_empty() {
+                let rh = &entry.row_hash[..entry.row_hash.len().min(12)];
+                text.push_str(&format!(" (receipt {rh})"));
+            }
+            text.push('.');
+            return Some(ArchiveAnswer {
+                text,
+                shape: "sealed_ledger_date",
+            });
+        }
         if let Some(hist) = archive.pairs.get(&pair) {
             if let Some(regime) = hist.daily.get(&date) {
                 let risk = hist.daily_risk.get(&date).and_then(|v| *v);
@@ -549,6 +612,9 @@ pub fn answer(archive: &Archive, q_lower: &str, named: Option<&str>) -> Option<A
                 }
                 if let Some(s) = siren {
                     text.push_str(&format!(", siren {s:.0}"));
+                }
+                if asks_sealed {
+                    text.push_str(" (causal replay before the live sealed ledger)");
                 }
                 text.push('.');
                 return Some(ArchiveAnswer {
@@ -1100,6 +1166,25 @@ mod tests {
                 live_brier: None,
                 frozen_brier: Some(0.102),
             },
+            sealed_ledger: HashMap::from([(
+                "USDCHF".to_string(),
+                HashMap::from([(
+                    "2026-08-20".to_string(),
+                    SealedLedgerEntry {
+                        regime: "calm".into(),
+                        change_risk_5d: Some(0.6196),
+                        risk_lo: Some(0.1267),
+                        risk_hi: Some(1.0),
+                        agreement: Some(2),
+                        row_hash:
+                            "1fb0f35ac6eace8a57f30e623c0016fb0840dac7bde37a6da1b32fc6fd3f5e81"
+                                .into(),
+                        model_version: "hmm=0.4.0|fc=1.1.0|siren=1.2.0".into(),
+                        recorded_at_utc: Some("2026-08-21T06:49:12Z".into()),
+                        outcome: Some(0.0),
+                    },
+                )]),
+            )]),
             today: HashMap::from([
                 (
                     "EURUSD".to_string(),
@@ -1481,5 +1566,52 @@ mod tests {
         assert_eq!(card_for_shape("metric_week_change"), Some("risk_trace"));
         assert_eq!(card_for_shape("next_event"), Some("event_countdown_strip"));
         assert_eq!(card_for_shape("count_today"), None);
+        assert_eq!(
+            card_for_shape("sealed_ledger_date"),
+            Some("regime_timeline_ribbon")
+        );
+    }
+
+    #[test]
+    fn sealed_ledger_answers_post_deploy_date_with_row_hash_receipt() {
+        let a = answer(
+            &archive(),
+            "what did you say for usdchf on 2026-08-20",
+            None,
+        )
+        .unwrap();
+        assert_eq!(a.shape, "sealed_ledger_date");
+        assert!(a.text.contains("sealed ledger"), "{}", a.text);
+        assert!(a.text.contains("USD/CHF"), "{}", a.text);
+        assert!(a.text.contains("0.62"), "{}", a.text);
+        assert!(a.text.contains("receipt 1fb0f35ac6ea"), "{}", a.text);
+
+        // Spoken post-deploy date resolves identically
+        let spoken = answer(
+            &archive(),
+            "what did you say about the franc on 20 august 2026",
+            None,
+        )
+        .unwrap();
+        assert_eq!(spoken.shape, "sealed_ledger_date");
+        assert!(
+            spoken.text.contains("receipt 1fb0f35ac6ea"),
+            "{}",
+            spoken.text
+        );
+
+        // Pre-deploy date asked with "what did you say" distinguishes causal replay from ledger
+        let pre = answer(
+            &archive(),
+            "what did you say for usdchf on 2015-01-15",
+            None,
+        )
+        .unwrap();
+        assert_eq!(pre.shape, "regime_on_date");
+        assert!(
+            pre.text.contains("crisis") && pre.text.contains("causal replay"),
+            "{}",
+            pre.text
+        );
     }
 }
