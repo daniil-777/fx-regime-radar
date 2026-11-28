@@ -1,4 +1,6 @@
-"""Phase 46 acceptance: 30 pre-registered routes, render + five gates, injection proof.
+"""Phase 46 + Wave-2 (PKG-01, QA-01, QA-02) acceptance:
+30 pre-registered routes, render + five gates, injection proof, `fxradar.ask` package parity,
+all 23 covered markets + uncovered currency detection, and offline `data/cb/*.json` retrieval.
 
 No network: the socket blocker in conftest.py enforces it; FakeModel and FakeTavily stand in.
 """
@@ -20,6 +22,11 @@ from ask import retrieve as RET  # noqa: E402
 from ask.route import route, route_with_meta  # noqa: E402
 from ask.rules import Route, pre_route  # noqa: E402
 
+from fxradar.ask import config as fx_askcfg  # noqa: E402
+from fxradar.ask import render as fx_R  # noqa: E402
+from fxradar.ask import retrieve as fx_RET  # noqa: E402
+from fxradar.ask import route as fx_route_mod  # noqa: E402
+from fxradar.ask import rules as fx_rules  # noqa: E402
 from fxradar.config import DISCLAIMER, PAIRS  # noqa: E402
 
 STATS = {
@@ -210,10 +217,6 @@ def test_fail_closed_and_defence_in_depth() -> None:
     # transport failure -> unclear, never an exception
     broken = lambda q: (_ for _ in ()).throw(TimeoutError())  # noqa: E731
     assert route("tell me something", model=broken).kind == "unclear"
-    # Defence in depth (A.6): if the FIRST rules pass ever misses an advice question (drift,
-    # refactor, encoding bug) while the re-check still catches it, the rule result must win over
-    # the model. pre_route is deterministic today, so the drift is simulated with a stub whose
-    # first call abstains.
     import ask.route as route_mod
 
     calls = {"n": 0}
@@ -245,15 +248,12 @@ def test_decision_support_panel_is_flag_gated_and_gate_clean(monkeypatch) -> Non
     with it ON, the deterministic decision table is voiced — templated, gated, never a model."""
     r = pre_route("Should I buy euros now?")
     assert r is not None and r.kind == "direction_or_advice"
-    # default: no panel, card identical to before
     monkeypatch.delenv("FXRADAR_ASK_ADVICE", raising=False)
     monkeypatch.delenv("FXRADAR_AVATAR_ADVICE", raising=False)
     plain = R.render(r, None, STATS, list(PAIRS), TAG)
     assert plain.advice == {}
-    # flag on: the published row is voiced, and every gate still passes
     monkeypatch.setenv("FXRADAR_ASK_ADVICE", "1")
     card = R.apply_gates(r, R.render(r, None, STATS, list(PAIRS), TAG), None, STATS, TAG)
-    # gate verdict FIRST: a tripped gate must fail the test, never hide behind the skip
     assert card.gate == "none", f"gate {card.gate} tripped on the decision panel"
     if not card.advice:
         pytest.skip("decision_table.json not present in this checkout")
@@ -279,3 +279,176 @@ def test_decision_support_names_the_asked_market(monkeypatch) -> None:
     if not card.advice:
         pytest.skip("decision_table.json not present in this checkout")
     assert "USD/CHF" in card.advice["text"] and "EUR/USD" not in card.advice["text"]
+
+
+# ------------------------------------ Wave-2 PKG-01 / QA-01 / QA-02 tests -----------------------
+
+
+def test_pkg01_fxradar_ask_shim_module_identity() -> None:
+    """Top-level `ask.*` shims alias `fxradar.ask.*` directly so monkeypatches affect both."""
+    assert askcfg is fx_askcfg
+    assert R is fx_R
+    assert RET is fx_RET
+    assert fx_route_mod.route is route
+    assert fx_rules.detect_pair_word is pre_route.__globals__["detect_pair_word"]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_pair", "expected_universe"),
+    [
+        ("What is the regime for USD/JPY today?", "USDJPY", "g10"),
+        ("How unusual is the yen right now?", "USDJPY", "g10"),
+        ("siren for the aussie?", "AUDUSD", "g10"),
+        ("change risk on the loonie?", "USDCAD", "g10"),
+        ("kiwi regime today?", "NZDUSD", "g10"),
+        ("EUR/GBP today?", "EURGBP", "g10"),
+        ("EURJPY regime?", "EURJPY", "g10"),
+        ("Swedish krona change risk?", "USDSEK", "g10"),
+        ("USD/MXN siren?", "USDMXN", "em"),
+        ("How is the Mexican peso today?", "USDMXN", "em"),
+        ("What is the real regime today?", "USDBRL", "em"),
+        ("Brazilian real risk?", "USDBRL", "em"),
+        ("USDZAR today?", "USDZAR", "em"),
+        ("rand regime?", "USDZAR", "em"),
+        ("Polish zloty siren?", "USDPLN", "em"),
+        ("USDRUB regime?", "USDRUB", "em"),
+        ("ruble today?", "USDRUB", "em"),
+        ("BTC-USD regime?", "BTC-USD", "crypto"),
+        ("ETH-USD siren?", "ETH-USD", "crypto"),
+        ("XRP-USD today?", "XRP-USD", "crypto"),
+        ("BNB-USD regime?", "BNB-USD", "crypto"),
+        ("cardano today?", "ADA-USD", "crypto"),
+    ],
+)
+def test_qa01_all_covered_markets_resolved_without_eurusd_fallback(
+    query: str, expected_pair: str, expected_universe: str
+) -> None:
+    assert fx_rules.detect_pair_word(query) == expected_pair
+    res = fx_rules.resolve_market_mention(query)
+    assert res.status == "covered"
+    assert res.pair == expected_pair
+    assert res.universe == expected_universe
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "What is the regime for TRY today?",
+        "How unusual is the Turkish lira?",
+        "USD/NOK change risk today?",
+        "Norwegian krone siren?",
+        "DKK regime today?",
+        "SGD today?",
+        "USD/CNY regime today?",
+        "Chinese yuan siren?",
+        "HKD regime today?",
+        "INR change risk?",
+        "Indian rupee regime?",
+        "EUR/CHF regime today?",
+    ],
+)
+def test_qa01_uncovered_currencies_declined_never_mapped_to_eurusd(query: str) -> None:
+    assert fx_rules.detect_pair_word(query) is None
+    res = fx_rules.resolve_market_mention(query)
+    assert res.status == "uncovered" and res.pair is None
+    routed = pre_route(query)
+    assert routed is not None and routed.kind == "out_of_scope"
+
+
+def test_qa02_offline_local_cb_retrieval_without_tavily_key(
+    cache_tmp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setattr(fx_askcfg, "tavily_key", lambda: None)
+
+    for inst, expected_domain in [
+        ("SNB", "snb.ch"),
+        ("ECB", "ecb.europa.eu"),
+        ("Fed", "federalreserve.gov"),
+        ("BoE", "bankofengland.co.uk"),
+    ]:
+        slip = Route(kind="official_fact", institution=inst, doc_type="decision", window="none")
+        ev = fx_RET.find_official(
+            slip,
+            day="20261128",
+            query=f"What did the {inst} decide on interest rates?",
+            cb_dir=ROOT / "data" / "cb",
+        )
+        assert ev is not None, f"expected offline CB statement for {inst}"
+        assert ev.domain == expected_domain
+        assert ev.published_at != ""
+        # Generic "What did the <inst> decide on interest rates?" must surface recent (2026) docs,
+        # never a 2020 doc due to boilerplate BM25 density!
+        assert ev.published_at[:4] in {
+            "2025",
+            "2026",
+        }, f"{inst} generic query returned old {ev.published_at}"
+        assert len(ev.content_sha256) == 64
+        assert len(ev.passage) > 40
+        assert ev.latency_ms.get("source") == "local_cb"
+
+        card = fx_R.apply_gates(
+            slip, fx_R.render(slip, ev, STATS, list(PAIRS), TAG), ev, STATS, TAG
+        )
+        assert card.gate == "none", f"{inst} local CB card tripped {card.gate}"
+        assert card.quote == ev.passage
+        assert any(c.startswith("published ") for c in card.receipts)
+
+    # Local CB search must NEVER write cache files into CACHE_DIR
+    assert not (cache_tmp / "ask_cache").exists() or list((cache_tmp / "ask_cache").glob("*")) == []
+
+
+def test_qa02_as_of_ny_close_cutoff_and_cache_key_isolation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression test for post-17:00-NY look-ahead on date-only `as_of` and `as_of` cache isolation."""
+    monkeypatch.setattr(fx_askcfg, "CACHE_DIR", tmp_path / "ask_cache")
+    cb_tmp = tmp_path / "cb"
+    cb_tmp.mkdir()
+    # Early doc: 2025-05-07 14:00 EDT (before 17:00 NY -> effective 2025-05-07)
+    (cb_tmp / "FOMC_2025-05-07.json").write_text(
+        json.dumps(
+            {
+                "bank": "FOMC",
+                "type": "fomc_statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250507a.htm",
+                "published_at": "2025-05-07T14:00:00-04:00",
+                "text": "The Federal Open Market Committee decided to maintain the target range in May.",
+                "sha256": "a" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+    # After-close doc: 2025-06-05 18:30 EDT (>= 17:00 NY -> effective 2025-06-06, NOT 2025-06-05!)
+    (cb_tmp / "FOMC_2025-06-05.json").write_text(
+        json.dumps(
+            {
+                "bank": "FOMC",
+                "type": "fomc_statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250605a.htm",
+                "published_at": "2025-06-05T18:30:00-04:00",
+                "text": "Emergency post-close June release after the 17:00 New York cutoff.",
+                "sha256": "b" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    slip = Route(kind="official_fact", institution="Fed", doc_type="decision", window="none")
+
+    # 1. Calling with later as_of first, then earlier as_of on the SAME `day` must NEVER leak!
+    ev_late = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2025-06-06")
+    assert ev_late is not None and ev_late.published_at.startswith("2025-06-05")
+
+    # On date-only as_of="2025-06-05", the 18:30 EDT statement is AFTER the 17:00 NY close, so only
+    # the 2025-05-07 statement is known at the 2025-06-05 close!
+    ev_on_day = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2025-06-05")
+    assert ev_on_day is not None and ev_on_day.published_at.startswith("2025-05-07")
+
+    ev_2021 = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2021-12-31")
+    assert ev_2021 is None
+
+    # Cache path includes `as_of` when provided
+    p1 = fx_RET._cache_path(slip, "20261128", as_of="2026-11-01")
+    p2 = fx_RET._cache_path(slip, "20261128", as_of="2021-12-31")
+    assert p1 != p2
