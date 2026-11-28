@@ -8,7 +8,7 @@ PYTHON  := $(if $(wildcard $(BIN)/python),$(BIN)/python,python)
 EVAL_BASE ?= http://127.0.0.1:8090
 AVATAR_BASE ?= http://127.0.0.1:8080
 
-.PHONY: setup test test-fast check-all lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate avatar model-lab treasury weekly metrics storms verify-ledger
+.PHONY: setup test test-fast check-all lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate docs-mood diagnose-data avatar model-lab treasury weekly metrics storms verify-ledger
 
 setup:            ## create venv and install everything (idempotent)
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -80,6 +80,12 @@ cb-features:      ## lexicon-score data/cb/ -> data/cb_features.parquet + event 
 
 cb-gate:          ## print the Stage-2 gate with the real live counts (never scores when closed)
 	$(PYTHON) -m fxradar.cb_llm
+
+docs-mood:        ## print latest institutional document mood index and per-bank communication tone
+	$(PYTHON) -m fxradar mood
+
+diagnose-data:    ## audit external market/macro/CB data freshness, release lags, and schema health
+	$(PYTHON) -m fxradar diagnose-data
 
 # `make avatar` starts the presenter in OPEN conversation mode (any topic; the direction and
 # advice bans stay — they are the constitution). Keys are picked up from the environment or from

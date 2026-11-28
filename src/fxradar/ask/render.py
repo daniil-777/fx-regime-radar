@@ -133,8 +133,10 @@ def _receipt_chips(ev: Evidence) -> list:
         chips.append(f"published {pub_date}")
     else:
         chips.append(f"seen {ev.seen_date}")
+    if ev.section:
+        chips.append(f"section {ev.section}")
     if ev.mood:
-        chips.append(f"tone {ev.mood}")
+        chips.append(f"mood {ev.mood}")
     if ev.receipt_id:
         chips.append(f"receipt {ev.receipt_id[:8]}")
     chips.append(f"sha {ev.content_sha256[:8]}")

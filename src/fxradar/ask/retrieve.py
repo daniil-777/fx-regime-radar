@@ -1,31 +1,36 @@
-"""Official-document retrieval: daily cache -> local `data/cb/*.json` -> allow-listed Tavily.
+"""Official-document retrieval: daily cache -> local `fxradar.docs` index -> allow-listed Tavily.
 
-Audit QA-02 fix:
+Audit QA-02 + Wave 3B integration:
 * When custom `search`/`extract` callables are passed (unit tests), runs them unchanged.
 * When `search is None`, checks the daily cache first, then searches the local repository of
-  official central-bank statements (`data/cb/*.json`) deterministically (BM25 + recency +
-  institution + doc_type, extracting exact `published_at`, verbatim best passage, `sha256`, and
-  allow-listed domain) BEFORE optionally calling Tavily when `TAVILY_API_KEY` is configured.
+  official central-bank & macro documents (`data/cb/*.json` + `data/docs/*.json`) deterministically
+  via `fxradar.docs.search.DocumentSearchIndex`, scoring mood via `fxradar.docs.mood.DocMoodScorer`
+  and extracting structured policy facts via `fxradar.docs.understand.extract_facts` under strict
+  `17:00 America/New_York` `as_of` causality BEFORE optionally calling Tavily when `TAVILY_API_KEY`
+  is configured.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import re
 import time
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
-import pandas as pd
 import requests
 
 from fxradar import config as fxconfig
 from fxradar.ask import config as askcfg
 from fxradar.ask.rules import Route
-from fxradar.cb_features import effective_date as cb_effective_date
+from fxradar.docs.ingest import coerce_as_of_date, load_all_documents
+from fxradar.docs.mood import DocMoodScorer
+from fxradar.docs.schema import DocumentRecord, sha256_text
+from fxradar.docs.search import DocumentSearchIndex
+from fxradar.docs.understand import extract_facts
 from fxradar.external.atomic import atomic_write_text
 
 ALLOWLIST = ["snb.ch", "ecb.europa.eu", "federalreserve.gov", "bankofengland.co.uk", "bis.org"]
@@ -83,6 +88,40 @@ _STOPWORDS = frozenset(
     }
 )
 
+_MONTH_NAMES: dict[str, int] = {
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
+    "januar": 1,
+    "februar": 2,
+    "märz": 3,
+    "juni": 6,
+    "juli": 7,
+    "oktober": 10,
+    "dezember": 12,
+    "janvier": 1,
+    "février": 2,
+    "mars": 3,
+    "avril": 4,
+    "mai": 5,
+    "juin": 6,
+    "juillet": 7,
+    "août": 8,
+    "septembre": 9,
+    "octobre": 10,
+    "novembre": 11,
+    "décembre": 12,
+}
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -97,6 +136,10 @@ class Evidence:
     latency_ms: dict
     published_at: str = ""
     mood: str = ""
+    section: str = ""
+    passage_sha256: str = ""
+    doc_mood: dict[str, Any] | None = None
+    facts: list[dict[str, Any]] = field(default_factory=list)
 
 
 def build_search_payload(route: Route) -> dict:
@@ -165,36 +208,6 @@ def pick_passage(text: str, route: Route, query: str | None = None) -> str:
     return cut[: end + 1] if end > 0 else cut
 
 
-def _score_lexicon_mood(text: str) -> str:
-    """Read-only deterministic tone tag from frozen `data/lexicon/{hawkish,dovish}.txt` if present."""
-    lex_dir = fxconfig.ROOT / "data" / "lexicon"
-    hawk_path = lex_dir / "hawkish.txt"
-    dove_path = lex_dir / "dovish.txt"
-    if not hawk_path.exists() or not dove_path.exists():
-        return ""
-    try:
-        hawks = [
-            ln.strip().lower()
-            for ln in hawk_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip() and not ln.startswith("#")
-        ]
-        doves = [
-            ln.strip().lower()
-            for ln in dove_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip() and not ln.startswith("#")
-        ]
-        low = text.lower()
-        h_hits = sum(1 for phrase in hawks if phrase in low)
-        d_hits = sum(1 for phrase in doves if phrase in low)
-        if h_hits > d_hits + 1:
-            return "hawkish"
-        if d_hits > h_hits + 1:
-            return "dovish"
-        return "neutral"
-    except Exception:
-        return ""
-
-
 def _resolve_cb_dir(cb_dir: Path | None) -> Path:
     if cb_dir is not None:
         return Path(cb_dir)
@@ -255,6 +268,134 @@ _GENERIC_CB_BOILERPLATE = frozenset(
     }
 )
 
+_LOCAL_INDEX_CACHE: dict[
+    tuple[Any, ...],
+    tuple[DocumentSearchIndex, dict[str, DocumentRecord], dict[str, str]],
+] = {}
+_FACTS_CACHE: dict[tuple[str, str], list[dict[str, Any]]] = {}
+
+
+def _fact_to_dict(fact: Any) -> dict[str, Any]:
+    return {
+        "fact_type": fact.fact_type,
+        "value": fact.value,
+        "unit": fact.unit,
+        "raw_span": fact.raw_span,
+        "section_type": fact.section_type,
+        "char_start": fact.char_start,
+        "char_end": fact.char_end,
+        "attributes": fact.attrs_dict(),
+    }
+
+
+def _load_records_from_custom_dir(
+    folder: Path,
+) -> tuple[list[DocumentRecord], dict[str, str]]:
+    """Load `DocumentRecord`s from a custom/synthetic `cb_dir` even without `index.json`."""
+    records: list[DocumentRecord] = []
+    stored_sha: dict[str, str] = {}
+    for path in sorted(folder.glob("*.json")):
+        if path.name == "index.json" or path.name.startswith("."):
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        text = str(doc.get("text") or "").strip()
+        url = str(doc.get("url") or "").strip()
+        pub_raw = str(doc.get("published_at") or "").strip()
+        if not text or not url or not pub_raw:
+            continue
+        try:
+            domain = url.split("/")[2].removeprefix("www.").lower()
+        except IndexError:
+            continue
+        if domain not in ALLOWLIST:
+            continue
+        try:
+            pub_dt = datetime.fromisoformat(pub_raw.replace("Z", "+00:00"))
+            if pub_dt.tzinfo is None:
+                pub_dt = pub_dt.replace(tzinfo=UTC)
+            pub_iso = pub_dt.isoformat()
+        except ValueError:
+            continue
+
+        real_sha = sha256_text(text)
+        raw_sha = str(doc.get("sha256") or real_sha)
+        normalized = {**doc, "text": text, "url": url, "published_at": pub_iso, "sha256": real_sha}
+        try:
+            rec = DocumentRecord.from_dict(normalized)
+        except Exception:
+            continue
+        records.append(rec)
+        stored_sha[rec.doc_id] = raw_sha
+    return records, stored_sha
+
+
+def _get_local_search_index(
+    folder: Path,
+) -> tuple[DocumentSearchIndex, dict[str, DocumentRecord], dict[str, str]]:
+    """Return a cached `(DocumentSearchIndex, rec_by_id, stored_sha_by_id)` for `folder`."""
+    idx_path = folder / "index.json"
+    docs_dir = folder.parent / "docs"
+    docs_sig: tuple[Any, ...] = ()
+    if docs_dir.exists():
+        docs_sig = tuple(
+            (p.name, p.stat().st_mtime_ns, p.stat().st_size)
+            for p in sorted(docs_dir.glob("*.json"))
+            if not p.name.startswith(".") and p.name != "index.json"
+        )
+
+    if idx_path.exists():
+        st = idx_path.stat()
+        cache_key: tuple[Any, ...] = (
+            "idx",
+            str(folder.resolve()),
+            st.st_mtime_ns,
+            st.st_size,
+            docs_sig,
+        )
+    else:
+        file_sig = tuple(
+            (p.name, p.stat().st_mtime_ns, p.stat().st_size)
+            for p in sorted(folder.glob("*.json"))
+            if not p.name.startswith(".") and p.name != "index.json"
+        )
+        cache_key = ("glob", str(folder.resolve()), file_sig, docs_sig)
+
+    cached = _LOCAL_INDEX_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    if idx_path.exists():
+        all_recs = load_all_documents(cb_dir=folder, docs_dir=docs_dir)
+        records = [r for r in all_recs if r.domain in ALLOWLIST]
+        stored_sha = {r.doc_id: r.sha256 for r in records}
+    else:
+        records, stored_sha = _load_records_from_custom_dir(folder)
+
+    scorer = DocMoodScorer()
+    index = DocumentSearchIndex(
+        records,
+        scorer=scorer,
+        max_chunk_chars=580,
+        include_boilerplate=False,
+    )
+    rec_by_id = {r.doc_id: r for r in records}
+    bundle = (index, rec_by_id, stored_sha)
+    _LOCAL_INDEX_CACHE[cache_key] = bundle
+    return bundle
+
+
+def _get_doc_facts(rec: DocumentRecord) -> list[dict[str, Any]]:
+    key = (rec.doc_id, rec.sha256)
+    cached = _FACTS_CACHE.get(key)
+    if cached is not None:
+        return list(cached)
+    extracted = [_fact_to_dict(f) for f in extract_facts(rec)]
+    _FACTS_CACHE[key] = extracted
+    return list(extracted)
+
 
 def _search_local_cb(
     route: Route,
@@ -263,221 +404,155 @@ def _search_local_cb(
     cb_dir: Path | None = None,
     as_of: str | None = None,
 ) -> Evidence | None:
-    """Deterministic BM25 + recency + institution + doc_type search over local `data/cb/*.json`."""
+    """Deterministic `fxradar.docs` search + mood + fact extraction over local official documents."""
     t0 = time.perf_counter()
     folder = _resolve_cb_dir(cb_dir)
     if not folder.exists():
         return None
 
-    # Note: local statements are Monetary Policy Statements / Decisions / Press Releases / Summaries;
-    # explicit `minutes` or `speech` requests only match local docs that carry that type unless no
-    # stricter type exists.
-    if route.doc_type in {"minutes", "speech"}:
-        wanted_types: set[str] | None = {route.doc_type}
-    else:
-        wanted_types = None
-
-    wanted_bank = _INST_TO_CB_BANK.get(route.institution) if route.institution != "none" else None
-    cutoff_dt: datetime | None = None
-    cutoff_eff_day: pd.Timestamp | None = None
-    if as_of:
-        if "T" in as_of:
-            parsed_as_of = datetime.fromisoformat(as_of)
-            if parsed_as_of.tzinfo is None:
-                parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
-            cutoff_dt = parsed_as_of
-        else:
-            cutoff_eff_day = pd.Timestamp(as_of).normalize()
-
-    candidates: list[tuple[datetime, dict]] = []
-    for path in sorted(folder.glob("*.json")):
-        if path.name == "index.json" or path.name.startswith("._"):
-            continue
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        bank = str(doc.get("bank") or "")
-        text = str(doc.get("text") or "").strip()
-        url = str(doc.get("url") or "")
-        pub_raw = str(doc.get("published_at") or "")
-        if not text or not url or not pub_raw:
-            continue
-        if wanted_bank and bank.upper() != wanted_bank.upper():
-            continue
-        doc_type_val = str(doc.get("type") or "").lower()
-        if wanted_types is not None and not any(wt in doc_type_val for wt in wanted_types):
-            continue
-        try:
-            domain = url.split("/")[2].removeprefix("www.")
-        except IndexError:
-            continue
-        if domain not in ALLOWLIST:
-            continue
-        try:
-            pub_dt = datetime.fromisoformat(pub_raw)
-            if pub_dt.tzinfo is None:
-                pub_dt = pub_dt.replace(tzinfo=UTC)
-        except ValueError:
-            continue
-        if cutoff_dt is not None and pub_dt > cutoff_dt:
-            continue
-        if cutoff_eff_day is not None and cb_effective_date(pub_dt) > cutoff_eff_day:
-            continue
-        candidates.append((pub_dt, doc))
-
-    if not candidates:
+    index, rec_by_id, stored_sha = _get_local_search_index(folder)
+    if index.n_documents == 0:
         return None
 
-    newest_dt = max(dt for dt, _ in candidates)
-    if route.window in _WINDOW_DAYS and query is None:
-        win_days = _WINDOW_DAYS[route.window]
-        ref_dt = (
-            cutoff_dt
-            if cutoff_dt is not None
-            else (
-                datetime(
-                    cutoff_eff_day.year,
-                    cutoff_eff_day.month,
-                    cutoff_eff_day.day,
-                    23,
-                    59,
-                    59,
-                    tzinfo=UTC,
-                )
-                if cutoff_eff_day is not None
-                else newest_dt
-            )
-        )
-        windowed = [
-            (dt, d)
-            for dt, d in candidates
-            if (ref_dt - dt.astimezone(UTC)) <= timedelta(days=win_days)
-        ]
-        if windowed:
-            candidates = windowed
-        elif route.window == "today":
+    inst_filter = _INST_TO_CB_BANK.get(route.institution) if route.institution != "none" else None
+    dtype_filter = route.doc_type if route.doc_type in {"minutes", "speech"} else None
+
+    active_index = index
+    if as_of and "T" in as_of:
+        parsed_as_of = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+        if parsed_as_of.tzinfo is None:
+            parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
+        sub_recs = [r for r in rec_by_id.values() if r.pub_datetime <= parsed_as_of]
+        if not sub_recs:
             return None
+        active_index = DocumentSearchIndex(
+            sub_recs,
+            scorer=index.scorer,
+            max_chunk_chars=580,
+            include_boilerplate=False,
+        )
+        search_as_of: str | None = max(r.effective_date_str for r in sub_recs)
+    elif as_of:
+        search_as_of = as_of
+    else:
+        search_as_of = max((r.effective_date_str for r in rec_by_id.values()), default=None)
 
     # Detect explicit year / month mentions in query (e.g. "June", "March 2025", "2024")
     year_mentions = set(re.findall(r"\b(20\d{2})\b", query or ""))
-    month_names = {
-        "january": 1,
-        "february": 2,
-        "march": 3,
-        "april": 4,
-        "may": 5,
-        "june": 6,
-        "july": 7,
-        "august": 8,
-        "september": 9,
-        "october": 10,
-        "november": 11,
-        "december": 12,
-        "januar": 1,
-        "februar": 2,
-        "märz": 3,
-        "juni": 6,
-        "juli": 7,
-        "oktober": 10,
-        "dezember": 12,
-        "janvier": 1,
-        "février": 2,
-        "mars": 3,
-        "avril": 4,
-        "mai": 5,
-        "juin": 6,
-        "juillet": 7,
-        "août": 8,
-        "septembre": 9,
-        "octobre": 10,
-        "novembre": 11,
-        "décembre": 12,
-    }
     q_low = (query or "").lower()
-    mentioned_months = {m_num for m_name, m_num in month_names.items() if m_name in q_low}
+    mentioned_months = {m_num for m_name, m_num in _MONTH_NAMES.items() if m_name in q_low}
 
-    # Extract topical query terms strictly from user query (excluding generic CB/routing words
-    # and date tokens) so generic "What did the ECB decide?" queries rank by recency rather than
-    # matching boilerplate density on older 2020 statements.
+    if year_mentions or mentioned_months:
+        cutoff_ts = coerce_as_of_date(search_as_of) if search_as_of else None
+        date_matched = [
+            r
+            for r in rec_by_id.values()
+            if (cutoff_ts is None or r.effective_timestamp <= cutoff_ts)
+            and (inst_filter is None or r.institution == inst_filter)
+            and (
+                dtype_filter is None
+                or dtype_filter in {r.doc_type, r.raw_doc_type}
+                or dtype_filter in r.raw_doc_type.lower()
+            )
+            and (not year_mentions or str(r.pub_date.year) in year_mentions)
+            and (not mentioned_months or r.pub_date.month in mentioned_months)
+        ]
+        if date_matched:
+            active_index = DocumentSearchIndex(
+                date_matched,
+                scorer=index.scorer,
+                max_chunk_chars=580,
+                include_boilerplate=False,
+            )
+
+    # Strip generic central-bank boilerplate and calendar words so generic "What did the ECB decide?"
+    # queries rank newest policy `decision` sections first instead of older high-density statements.
     q_terms = [
         t
         for t in (_tokenize(query) if query else [])
-        if t not in _GENERIC_CB_BOILERPLATE and t not in month_names and t not in year_mentions
+        if t not in _GENERIC_CB_BOILERPLATE and t not in _MONTH_NAMES and t not in year_mentions
     ]
+    clean_query = " ".join(q_terms)
+    window_arg = (
+        f"{_WINDOW_DAYS[route.window]}d"
+        if (route.window in _WINDOW_DAYS and query is None)
+        else None
+    )
 
-    doc_tokens = [_tokenize(d["text"]) for _, d in candidates]
-    n_docs = len(candidates)
-    avgdl = max(1.0, sum(len(toks) for toks in doc_tokens) / n_docs)
-    df_counts: dict[str, int] = {}
-    for toks in doc_tokens:
-        for term in set(toks):
-            df_counts[term] = df_counts.get(term, 0) + 1
-
-    k1 = 1.5
-    b = 0.75
-    best_idx = 0
-    best_score = -1e9
-    for idx, ((pub_dt, doc), toks) in enumerate(zip(candidates, doc_tokens, strict=True)):
-        bm25 = 0.0
-        if q_terms:
-            tf_map: dict[str, int] = {}
-            for t in toks:
-                tf_map[t] = tf_map.get(t, 0) + 1
-            dl = max(1, len(toks))
-            for qt in q_terms:
-                tf = tf_map.get(qt, 0)
-                if tf == 0:
-                    continue
-                df_t = df_counts.get(qt, 0)
-                idf = math.log(1.0 + (n_docs - df_t + 0.5) / (df_t + 0.5))
-                denom = tf + k1 * (1.0 - b + b * (dl / avgdl))
-                bm25 += idf * (tf * (k1 + 1.0)) / denom
-
-        # Saturated BM25 keeps multi-term rare topic queries decisive while preventing boilerplate
-        # frequency from swamping recency on generic "latest decision" queries.
-        bm25_norm = 6.0 * (bm25 / (bm25 + 4.0)) if bm25 > 0.0 else 0.0
-        age_days = max(0.0, (newest_dt - pub_dt).total_seconds() / 86400.0)
-        recency = 4.0 * math.exp(-age_days / 180.0)
-
-        date_bonus = 0.0
-        if str(pub_dt.year) in year_mentions:
-            date_bonus += 8.0
-        if pub_dt.month in mentioned_months:
-            date_bonus += 6.0
-
-        doc_type_bonus = (
-            1.5
-            if route.doc_type != "none" and route.doc_type in str(doc.get("type", "")).lower()
-            else 0.0
+    hits = active_index.search(
+        clean_query,
+        as_of=search_as_of,
+        institution=inst_filter,
+        doc_type=dtype_filter,
+        window=window_arg,
+        top_k=5,
+        max_chunks_per_doc=2,
+    )
+    if not hits and clean_query:
+        hits = active_index.search(
+            "",
+            as_of=search_as_of,
+            institution=inst_filter,
+            doc_type=dtype_filter,
+            window=window_arg,
+            top_k=5,
+            max_chunks_per_doc=2,
         )
-        total = bm25_norm + recency + date_bonus + doc_type_bonus
-        if (total, pub_dt) > (best_score, candidates[best_idx][0]):
-            best_score = total
-            best_idx = idx
+    if not hits and window_arg is not None and route.window != "today":
+        hits = active_index.search(
+            clean_query,
+            as_of=search_as_of,
+            institution=inst_filter,
+            doc_type=dtype_filter,
+            window=None,
+            top_k=5,
+            max_chunks_per_doc=2,
+        )
+        if not hits and clean_query:
+            hits = active_index.search(
+                "",
+                as_of=search_as_of,
+                institution=inst_filter,
+                doc_type=dtype_filter,
+                window=None,
+                top_k=5,
+                max_chunks_per_doc=2,
+            )
 
-    chosen_dt, chosen_doc = candidates[best_idx]
-    raw_text = str(chosen_doc["text"])
-    url = str(chosen_doc["url"])
-    domain = url.split("/")[2].removeprefix("www.")
-    sha = str(chosen_doc.get("sha256") or hashlib.sha256(raw_text.encode("utf-8")).hexdigest())
-    pub_iso = str(chosen_doc.get("published_at") or chosen_dt.isoformat())
-    bank_label = _INSTITUTION_NAMES.get(route.institution) or str(chosen_doc.get("bank") or "")
-    doc_label = str(chosen_doc.get("type") or "statement").replace("_", " ")
+    if not hits:
+        return None
+
+    top_hit = hits[0]
+    rec = rec_by_id[top_hit.doc_id]
+    reading = top_hit.mood or active_index.scorer.score_document(rec)
+    doc_sha = stored_sha.get(rec.doc_id, rec.sha256)
+    mood_payload = {
+        **reading.to_dict(),
+        "stress": reading.stress_score,
+        "sha256": doc_sha,
+    }
+    doc_facts = _get_doc_facts(rec)
+    pub_dt = rec.pub_datetime
+    bank_label = _INSTITUTION_NAMES.get(route.institution) or rec.institution
+    doc_label = (rec.raw_doc_type or rec.doc_type).replace("_", " ")
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return Evidence(
-        url=url,
-        domain=domain,
-        title=f"{bank_label} — {doc_label} ({chosen_dt.strftime('%Y-%m-%d')})",
-        seen_date=chosen_dt.strftime("%d %b %Y"),
-        passage=pick_passage(raw_text, route, query=query),
-        content_sha256=sha,
-        receipt_id=f"local-{chosen_doc.get('bank', 'cb').lower()}-{chosen_dt.strftime('%Y%m%d')}",
+        url=top_hit.url,
+        domain=top_hit.domain,
+        title=f"{bank_label} — {doc_label} ({pub_dt.strftime('%Y-%m-%d')})",
+        seen_date=pub_dt.strftime("%d %b %Y"),
+        passage=top_hit.passage,
+        content_sha256=doc_sha,
+        receipt_id=f"local-{rec.institution.lower()}-{pub_dt.strftime('%Y%m%d')}",
         credits=0.0,
         latency_ms={"search": elapsed_ms, "extract": 0.0, "source": "local_cb"},
-        published_at=pub_iso,
-        mood=_score_lexicon_mood(raw_text),
+        published_at=top_hit.published_at,
+        mood=reading.chip_text,
+        section=top_hit.section,
+        passage_sha256=top_hit.passage_sha256,
+        doc_mood=mood_payload,
+        facts=doc_facts,
     )
 
 
@@ -491,7 +566,7 @@ def find_official(
     cb_dir: Path | None = None,
     as_of: str | None = None,
 ) -> Evidence | None:
-    """One allow-listed search (local `data/cb/*.json` first when live, then Tavily), per-day cache."""
+    """One allow-listed search (local `fxradar.docs` corpus first when live, then Tavily), per-day cache."""
     day = day or datetime.now(UTC).strftime("%Y%m%d")
     cache = _cache_path(route, day, query=query, as_of=as_of)
     if cache.exists():
@@ -551,16 +626,18 @@ def find_official(
         if not raw:
             return None
         usage = found.get("usage") or {}
+        passage = pick_passage(raw, route, query=query)
         ev = Evidence(
             url=top["url"],
             domain=domain,
             title=top.get("title", ""),
             seen_date=datetime.now(UTC).strftime("%d %b %Y"),
-            passage=pick_passage(raw, route, query=query),
+            passage=passage,
             content_sha256=hashlib.sha256(raw.encode()).hexdigest(),
             receipt_id=str(found.get("request_id", "")),
             credits=float(usage.get("credits", 0) or 0),
             latency_ms={"search": round(t_search, 1), "extract": round(t_extract, 1)},
+            passage_sha256=sha256_text(passage) if passage else "",
         )
         atomic_write_text(cache, json.dumps(asdict(ev), sort_keys=True))
         return ev

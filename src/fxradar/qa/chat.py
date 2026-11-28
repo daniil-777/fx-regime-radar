@@ -131,6 +131,9 @@ class ChatTurnResponse:
     scenario: dict[str, Any] | None = None
     archive_hit: dict[str, Any] | None = None
     evidence: ask_retrieve.Evidence | None = None
+    section: str = ""
+    doc_mood: dict[str, Any] | None = None
+    facts: list[dict[str, Any]] = field(default_factory=list)
     gate_report: gates.GateReport = field(
         default_factory=lambda: gates.GateReport(passed=True, failed_gate=None)
     )
@@ -233,10 +236,12 @@ class RadarChatSession:
         avatar_pack: dict | None = None,
         cb_dir: Path | str | None = None,
         advice_enabled: bool = False,
+        as_of: str | None = None,
     ) -> None:
         self.data_dir = Path(data_dir) if data_dir is not None else config.ROOT / "data"
         self.cb_dir = Path(cb_dir) if cb_dir is not None else self.data_dir / "cb"
         self.advice_enabled = bool(advice_enabled)
+        self.as_of = as_of
         self._archive_doc = archive_doc
         self._treasury_doc = treasury_doc
         self._decision_doc = decision_doc
@@ -482,6 +487,9 @@ class RadarChatSession:
         scenario_data: dict[str, Any] | None = None,
         archive_hit: dict[str, Any] | None = None,
         evidence: ask_retrieve.Evidence | None = None,
+        section: str = "",
+        doc_mood: dict[str, Any] | None = None,
+        facts: list[dict[str, Any]] | None = None,
         update_state: bool = True,
     ) -> ChatTurnResponse:
         report = gates.run_all_gates(
@@ -539,12 +547,15 @@ class RadarChatSession:
             scenario=scenario_data,
             archive_hit=archive_hit,
             evidence=evidence,
+            section=section,
+            doc_mood=dict(doc_mood) if doc_mood is not None else None,
+            facts=list(facts or []),
             gate_report=report,
         )
         self.history.append(resp)
         return resp
 
-    def ask(self, utterance: str) -> ChatTurnResponse:
+    def ask(self, utterance: str, *, as_of: str | None = None) -> ChatTurnResponse:
         """Process one conversational turn through guards, reference resolution, routing, and gates."""
         turn_idx = len(self.history) + 1
         raw_q = (utterance or "").strip()
@@ -692,30 +703,43 @@ class RadarChatSession:
                 doc_type="decision",
                 window="none",
             )
-            ev = ask_retrieve.find_official(slip, query=resolved_q, cb_dir=self.cb_dir)
+            eff_as_of = as_of or self.as_of
+            ev = ask_retrieve.find_official(
+                slip, query=resolved_q, cb_dir=self.cb_dir, as_of=eff_as_of
+            )
             if ev is not None:
                 pub_short = ev.published_at[:10] if ev.published_at else ev.seen_date
-                tone_clause = f", lexical tone {ev.mood}" if ev.mood else ""
+                sec_clause = f", section {ev.section.replace('_', ' ')}" if ev.section else ""
+                stance = str((ev.doc_mood or {}).get("stance_label") or ev.mood or "")
+                tone_clause = f", communication stance {stance}" if stance else ""
                 body_text = (
-                    f"From {ev.domain} (published {pub_short}{tone_clause}, "
+                    f"From {ev.domain} (published {pub_short}{sec_clause}{tone_clause}, "
                     f"sha {ev.content_sha256[:8]}):"
                 )
                 chips = [
                     ev.domain,
                     f"published {pub_short}",
-                    f"sha {ev.content_sha256[:8]}",
                 ]
+                if ev.section:
+                    chips.append(f"section {ev.section}")
                 if ev.mood:
-                    chips.append(f"tone {ev.mood}")
+                    chips.append(f"mood {ev.mood}")
+                chips.append(f"sha {ev.content_sha256[:8]}")
+                locator: dict[str, Any] = {
+                    "artifact": "data/cb/index.json",
+                    "url": ev.url,
+                    "sha256": ev.content_sha256,
+                }
+                if ev.section:
+                    locator["section"] = ev.section
+                if ev.passage_sha256:
+                    locator["passage_sha256"] = ev.passage_sha256
                 prov = _make_provenance(
                     kind="document_chunk",
-                    locator={
-                        "artifact": "data/cb/index.json",
-                        "url": ev.url,
-                        "sha256": ev.content_sha256,
-                    },
+                    locator=locator,
                     as_of=pub_short,
-                    display_label="an official central-bank statement",
+                    display_label="official central bank statement",
+                    source_tier="official_institution",
                 )
                 return self._finalize(
                     turn_index=turn_idx,
@@ -724,9 +748,18 @@ class RadarChatSession:
                     route="official_fact",
                     text=body_text,
                     quote=ev.passage,
-                    allowed_sources=[pub_short, ev.seen_date, ev.content_sha256[:8]],
+                    allowed_sources=[
+                        pub_short,
+                        ev.seen_date,
+                        ev.content_sha256[:8],
+                        ev.mood,
+                        ev.doc_mood,
+                    ],
                     institution=inst,
                     evidence=ev,
+                    section=ev.section,
+                    doc_mood=ev.doc_mood,
+                    facts=ev.facts,
                     provenance=[prov],
                     receipts=chips,
                 )

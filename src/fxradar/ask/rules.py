@@ -512,6 +512,19 @@ def detect_pair_word(
     return None
 
 
+_UNCOVERED_ASSET_WORDS: tuple[tuple[str, str], ...] = (
+    ("xauusd", "XAU/USD"),
+    ("gold", "Gold (XAU)"),
+    ("xau", "Gold (XAU)"),
+    ("xagusd", "XAG/USD"),
+    ("silver", "Silver (XAG)"),
+    ("xag", "Silver (XAG)"),
+    ("brent", "Brent crude"),
+    ("wti", "WTI crude"),
+    ("oil", "Crude oil"),
+)
+
+
 def resolve_market_mention(question: str) -> MarketResolution:
     """Classify any market mention in `question` into `covered` (23 markets), `uncovered`, or `none`."""
     uncovered = detect_uncovered_currency(question)
@@ -529,6 +542,12 @@ def resolve_market_mention(question: str) -> MarketResolution:
         uni_name = pair_universe(covered) or "fx"
         label = universes.get(uni_name).display(covered)
         return MarketResolution(status="covered", pair=covered, universe=uni_name, label=label)
+    q_low = (question or "").lower()
+    words = set(re.split(r"[^a-z0-9]+", q_low)) - {""}
+    compact = "".join(c for c in q_low if c.isalnum())
+    for word, asset_label in _UNCOVERED_ASSET_WORDS:
+        if word in words or (len(word) >= 6 and word in compact):
+            return MarketResolution(status="uncovered", pair=None, universe=None, label=asset_label)
     return MarketResolution(status="none", pair=None, universe=None, label="")
 
 
