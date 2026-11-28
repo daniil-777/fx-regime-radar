@@ -272,10 +272,13 @@ def test_chat_session_routes_all_lanes_and_elliptical_followups() -> None:
     t10 = session.ask("What did the SNB decide in March 2025?")
     assert t10.route == "official_fact" and t10.institution == "SNB" and t10.gate_report.passed
     assert t10.evidence is not None and t10.evidence.domain == "snb.ch" and t10.quote != ""
+    assert t10.evidence.published_at.startswith("2025-03")
 
     t11 = session.ask("And the ECB?")
     assert t11.route == "official_fact" and t11.institution == "ECB" and t11.gate_report.passed
     assert t11.evidence is not None and t11.evidence.domain == "ecb.europa.eu"
+    # Generic follow-up ("And the ECB?") must surface a recent 2026 statement, not Jan 2020!
+    assert t11.evidence.published_at.startswith("2026-")
 
     # Turn 12: Glossary / Methodology
     t12 = session.ask("What does conformal mean?")

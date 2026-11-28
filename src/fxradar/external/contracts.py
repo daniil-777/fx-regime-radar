@@ -36,8 +36,8 @@ class ReleaseLagRule:
     * `weekly_weekday_release`: CFTC COT report "as of Tuesday" (`report_weekday=1`) released Friday
       15:30 ET (`release_weekday=4`, `+3` days; never usable on Wednesday or Thursday).
     * `ny_close_cutoff`: timestamped official statement is usable on trading day `t` iff published
-      at or before `17:00 America/New_York` on `t`; releases after 17:00 NY or on weekends roll
-      forward to the next weekday FX session.
+      strictly before `17:00 America/New_York` on `t`; releases at or after 17:00 NY or on weekends
+      roll forward to the next weekday FX session (matching `cb_features.effective_date`).
     """
 
     kind: Literal["calendar_days", "weekly_weekday_release", "ny_close_cutoff"]
@@ -66,7 +66,7 @@ class ReleaseLagRule:
             ny_day = ny_dt.date()
             if ny_day.weekday() >= 5:
                 return pd.Timestamp(_next_weekday(ny_day))
-            after_close = (ny_dt.hour, ny_dt.minute, ny_dt.second, ny_dt.microsecond) > (
+            after_close = (ny_dt.hour, ny_dt.minute, ny_dt.second, ny_dt.microsecond) >= (
                 self.cutoff_hour_ny,
                 0,
                 0,
@@ -280,7 +280,7 @@ EXTERNAL_SERIES_REGISTRY: dict[str, ExternalSeriesSpec] = {
         release_lag=ReleaseLagRule(
             kind="ny_close_cutoff",
             cutoff_hour_ny=NY_CLOSE_HOUR,
-            rationale="Statements published <= 17:00 America/New_York map to same day; > 17:00 NY to next weekday.",
+            rationale="Statements published < 17:00 America/New_York map to same day; >= 17:00 NY to next weekday.",
         ),
         description="Official FOMC, ECB, SNB, and BoE monetary-policy statements.",
     ),

@@ -234,14 +234,20 @@ def test_point_in_time_release_lag_rules_cover_fred_cot_and_ny_close() -> None:
         assert not rule.is_usable_on("2026-03-02", "2026-03-02")
         assert rule.is_usable_on("2026-03-02", "2026-03-03")
 
-    # CB 17:00 America/New_York FX close cutoff
+    # CB 17:00 America/New_York FX close cutoff (< 17:00 same day; >= 17:00 next weekday)
     cb_rule = get_series_spec("cb_statements").release_lag
     # 14:00 NY (scheduled FOMC) -> same trading day
     assert cb_rule.available_date("2025-03-19T14:00:00-04:00") == pd.Timestamp("2025-03-19")
+    # 16:59:59 NY -> same trading day
+    assert cb_rule.available_date("2025-03-19T16:59:59-04:00") == pd.Timestamp("2025-03-19")
+    # Exact 17:00:00 NY on weekday -> rolls to next weekday (matches cb_features.effective_date)
+    assert cb_rule.available_date("2025-03-19T17:00:00-04:00") == pd.Timestamp("2025-03-20")
     # 09:30 Zurich (04:30 NY) SNB -> same trading day
     assert cb_rule.available_date("2025-03-20T09:30:00+01:00") == pd.Timestamp("2025-03-20")
     # 17:30 NY (after FX close) -> next weekday
     assert cb_rule.available_date("2025-03-19T17:30:00-04:00") == pd.Timestamp("2025-03-20")
+    # Friday 17:00 NY -> rolls to Monday
+    assert cb_rule.available_date("2025-03-21T17:00:00-04:00") == pd.Timestamp("2025-03-24")
     # Friday 18:00 NY -> rolls to Monday
     assert cb_rule.available_date("2025-03-21T18:00:00-04:00") == pd.Timestamp("2025-03-24")
     # Sunday emergency FOMC (2020-03-15) -> Monday 2020-03-16

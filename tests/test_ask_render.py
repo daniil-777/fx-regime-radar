@@ -377,6 +377,12 @@ def test_qa02_offline_local_cb_retrieval_without_tavily_key(
         assert ev is not None, f"expected offline CB statement for {inst}"
         assert ev.domain == expected_domain
         assert ev.published_at != ""
+        # Generic "What did the <inst> decide on interest rates?" must surface recent (2026) docs,
+        # never a 2020 doc due to boilerplate BM25 density!
+        assert ev.published_at[:4] in {
+            "2025",
+            "2026",
+        }, f"{inst} generic query returned old {ev.published_at}"
         assert len(ev.content_sha256) == 64
         assert len(ev.passage) > 40
         assert ev.latency_ms.get("source") == "local_cb"
@@ -387,3 +393,62 @@ def test_qa02_offline_local_cb_retrieval_without_tavily_key(
         assert card.gate == "none", f"{inst} local CB card tripped {card.gate}"
         assert card.quote == ev.passage
         assert any(c.startswith("published ") for c in card.receipts)
+
+    # Local CB search must NEVER write cache files into CACHE_DIR
+    assert not (cache_tmp / "ask_cache").exists() or list((cache_tmp / "ask_cache").glob("*")) == []
+
+
+def test_qa02_as_of_ny_close_cutoff_and_cache_key_isolation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression test for post-17:00-NY look-ahead on date-only `as_of` and `as_of` cache isolation."""
+    monkeypatch.setattr(fx_askcfg, "CACHE_DIR", tmp_path / "ask_cache")
+    cb_tmp = tmp_path / "cb"
+    cb_tmp.mkdir()
+    # Early doc: 2025-05-07 14:00 EDT (before 17:00 NY -> effective 2025-05-07)
+    (cb_tmp / "FOMC_2025-05-07.json").write_text(
+        json.dumps(
+            {
+                "bank": "FOMC",
+                "type": "fomc_statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250507a.htm",
+                "published_at": "2025-05-07T14:00:00-04:00",
+                "text": "The Federal Open Market Committee decided to maintain the target range in May.",
+                "sha256": "a" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+    # After-close doc: 2025-06-05 18:30 EDT (>= 17:00 NY -> effective 2025-06-06, NOT 2025-06-05!)
+    (cb_tmp / "FOMC_2025-06-05.json").write_text(
+        json.dumps(
+            {
+                "bank": "FOMC",
+                "type": "fomc_statement",
+                "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250605a.htm",
+                "published_at": "2025-06-05T18:30:00-04:00",
+                "text": "Emergency post-close June release after the 17:00 New York cutoff.",
+                "sha256": "b" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    slip = Route(kind="official_fact", institution="Fed", doc_type="decision", window="none")
+
+    # 1. Calling with later as_of first, then earlier as_of on the SAME `day` must NEVER leak!
+    ev_late = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2025-06-06")
+    assert ev_late is not None and ev_late.published_at.startswith("2025-06-05")
+
+    # On date-only as_of="2025-06-05", the 18:30 EDT statement is AFTER the 17:00 NY close, so only
+    # the 2025-05-07 statement is known at the 2025-06-05 close!
+    ev_on_day = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2025-06-05")
+    assert ev_on_day is not None and ev_on_day.published_at.startswith("2025-05-07")
+
+    ev_2021 = fx_RET.find_official(slip, day="20261128", cb_dir=cb_tmp, as_of="2021-12-31")
+    assert ev_2021 is None
+
+    # Cache path includes `as_of` when provided
+    p1 = fx_RET._cache_path(slip, "20261128", as_of="2026-11-01")
+    p2 = fx_RET._cache_path(slip, "20261128", as_of="2021-12-31")
+    assert p1 != p2

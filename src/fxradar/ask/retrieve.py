@@ -19,11 +19,13 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pandas as pd
 import requests
 
 from fxradar import config as fxconfig
 from fxradar.ask import config as askcfg
 from fxradar.ask.rules import Route
+from fxradar.cb_features import effective_date as cb_effective_date
 from fxradar.external.atomic import atomic_write_text
 
 ALLOWLIST = ["snb.ch", "ecb.europa.eu", "federalreserve.gov", "bankofengland.co.uk", "bis.org"]
@@ -115,9 +117,15 @@ def build_search_payload(route: Route) -> dict:
     return body
 
 
-def _cache_path(route: Route, day: str, query: str | None = None) -> Path:
-    if query:
-        qhash = hashlib.sha256(query.strip().lower().encode("utf-8")).hexdigest()[:10]
+def _cache_path(
+    route: Route,
+    day: str,
+    query: str | None = None,
+    as_of: str | None = None,
+) -> Path:
+    if query or as_of:
+        raw_key = f"{(query or '').strip().lower()}|{(as_of or '').strip()}"
+        qhash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:12]
         return (
             askcfg.CACHE_DIR
             / f"{day}_{route.institution}_{route.doc_type}_{route.window}_{qhash}.json"
@@ -196,6 +204,58 @@ def _resolve_cb_dir(cb_dir: Path | None) -> Path:
     return fxconfig.ROOT / "data" / "cb"
 
 
+_GENERIC_CB_BOILERPLATE = frozenset(
+    {
+        "monetary",
+        "policy",
+        "decision",
+        "decisions",
+        "decide",
+        "decided",
+        "rate",
+        "rates",
+        "interest",
+        "central",
+        "bank",
+        "banks",
+        "swiss",
+        "national",
+        "european",
+        "federal",
+        "reserve",
+        "england",
+        "settlements",
+        "international",
+        "snb",
+        "ecb",
+        "ezb",
+        "bce",
+        "fed",
+        "fomc",
+        "boe",
+        "mpc",
+        "bis",
+        "statement",
+        "statements",
+        "press",
+        "release",
+        "summary",
+        "assessment",
+        "minutes",
+        "speech",
+        "announce",
+        "announced",
+        "publish",
+        "published",
+        "meeting",
+        "committee",
+        "governing",
+        "council",
+        "board",
+    }
+)
+
+
 def _search_local_cb(
     route: Route,
     *,
@@ -219,15 +279,15 @@ def _search_local_cb(
 
     wanted_bank = _INST_TO_CB_BANK.get(route.institution) if route.institution != "none" else None
     cutoff_dt: datetime | None = None
+    cutoff_eff_day: pd.Timestamp | None = None
     if as_of:
-        parsed_as_of = (
-            datetime.fromisoformat(as_of)
-            if "T" in as_of
-            else datetime.fromisoformat(f"{as_of}T23:59:59+00:00")
-        )
-        if parsed_as_of.tzinfo is None:
-            parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
-        cutoff_dt = parsed_as_of
+        if "T" in as_of:
+            parsed_as_of = datetime.fromisoformat(as_of)
+            if parsed_as_of.tzinfo is None:
+                parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
+            cutoff_dt = parsed_as_of
+        else:
+            cutoff_eff_day = pd.Timestamp(as_of).normalize()
 
     candidates: list[tuple[datetime, dict]] = []
     for path in sorted(folder.glob("*.json")):
@@ -262,6 +322,8 @@ def _search_local_cb(
             continue
         if cutoff_dt is not None and pub_dt > cutoff_dt:
             continue
+        if cutoff_eff_day is not None and cb_effective_date(pub_dt) > cutoff_eff_day:
+            continue
         candidates.append((pub_dt, doc))
 
     if not candidates:
@@ -269,30 +331,34 @@ def _search_local_cb(
 
     newest_dt = max(dt for dt, _ in candidates)
     if route.window in _WINDOW_DAYS and query is None:
-        # When a strict recent window ("today", "week") is requested, honour it relative to the
-        # corpus horizon if matching docs exist; for "today" require within window so live Tavily
-        # can still run if configured when no statement came out on that day.
         win_days = _WINDOW_DAYS[route.window]
-        ref_dt = cutoff_dt or newest_dt
-        windowed = [(dt, d) for dt, d in candidates if (ref_dt - dt) <= timedelta(days=win_days)]
+        ref_dt = (
+            cutoff_dt
+            if cutoff_dt is not None
+            else (
+                datetime(
+                    cutoff_eff_day.year,
+                    cutoff_eff_day.month,
+                    cutoff_eff_day.day,
+                    23,
+                    59,
+                    59,
+                    tzinfo=UTC,
+                )
+                if cutoff_eff_day is not None
+                else newest_dt
+            )
+        )
+        windowed = [
+            (dt, d)
+            for dt, d in candidates
+            if (ref_dt - dt.astimezone(UTC)) <= timedelta(days=win_days)
+        ]
         if windowed:
             candidates = windowed
         elif route.window == "today":
             return None
 
-    # Build BM25 corpus statistics over candidate statements
-    q_text = " ".join(
-        filter(
-            None,
-            [
-                query or "",
-                _INSTITUTION_NAMES.get(route.institution, ""),
-                _DOC_WORDS.get(route.doc_type, "monetary policy decision"),
-                "policy rate inflation",
-            ],
-        )
-    )
-    q_terms = _tokenize(q_text)
     # Detect explicit year / month mentions in query (e.g. "June", "March 2025", "2024")
     year_mentions = set(re.findall(r"\b(20\d{2})\b", query or ""))
     month_names = {
@@ -331,6 +397,15 @@ def _search_local_cb(
     q_low = (query or "").lower()
     mentioned_months = {m_num for m_name, m_num in month_names.items() if m_name in q_low}
 
+    # Extract topical query terms strictly from user query (excluding generic CB/routing words
+    # and date tokens) so generic "What did the ECB decide?" queries rank by recency rather than
+    # matching boilerplate density on older 2020 statements.
+    q_terms = [
+        t
+        for t in (_tokenize(query) if query else [])
+        if t not in _GENERIC_CB_BOILERPLATE and t not in month_names and t not in year_mentions
+    ]
+
     doc_tokens = [_tokenize(d["text"]) for _, d in candidates]
     n_docs = len(candidates)
     avgdl = max(1.0, sum(len(toks) for toks in doc_tokens) / n_docs)
@@ -344,37 +419,39 @@ def _search_local_cb(
     best_idx = 0
     best_score = -1e9
     for idx, ((pub_dt, doc), toks) in enumerate(zip(candidates, doc_tokens, strict=True)):
-        tf_map: dict[str, int] = {}
-        for t in toks:
-            tf_map[t] = tf_map.get(t, 0) + 1
-        dl = max(1, len(toks))
         bm25 = 0.0
-        for qt in q_terms:
-            tf = tf_map.get(qt, 0)
-            if tf == 0:
-                continue
-            df_t = df_counts.get(qt, 0)
-            idf = math.log(1.0 + (n_docs - df_t + 0.5) / (df_t + 0.5))
-            denom = tf + k1 * (1.0 - b + b * (dl / avgdl))
-            bm25 += idf * (tf * (k1 + 1.0)) / denom
+        if q_terms:
+            tf_map: dict[str, int] = {}
+            for t in toks:
+                tf_map[t] = tf_map.get(t, 0) + 1
+            dl = max(1, len(toks))
+            for qt in q_terms:
+                tf = tf_map.get(qt, 0)
+                if tf == 0:
+                    continue
+                df_t = df_counts.get(qt, 0)
+                idf = math.log(1.0 + (n_docs - df_t + 0.5) / (df_t + 0.5))
+                denom = tf + k1 * (1.0 - b + b * (dl / avgdl))
+                bm25 += idf * (tf * (k1 + 1.0)) / denom
 
-        # Recency score (exponential decay, 180d half-life) so unspecific "latest decision" queries
-        # deterministically surface the newest statement for that central bank.
+        # Saturated BM25 keeps multi-term rare topic queries decisive while preventing boilerplate
+        # frequency from swamping recency on generic "latest decision" queries.
+        bm25_norm = 6.0 * (bm25 / (bm25 + 4.0)) if bm25 > 0.0 else 0.0
         age_days = max(0.0, (newest_dt - pub_dt).total_seconds() / 86400.0)
         recency = 4.0 * math.exp(-age_days / 180.0)
 
         date_bonus = 0.0
         if str(pub_dt.year) in year_mentions:
-            date_bonus += 6.0
+            date_bonus += 8.0
         if pub_dt.month in mentioned_months:
-            date_bonus += 5.0
+            date_bonus += 6.0
 
         doc_type_bonus = (
             1.5
             if route.doc_type != "none" and route.doc_type in str(doc.get("type", "")).lower()
             else 0.0
         )
-        total = bm25 + recency + date_bonus + doc_type_bonus
+        total = bm25_norm + recency + date_bonus + doc_type_bonus
         if (total, pub_dt) > (best_score, candidates[best_idx][0]):
             best_score = total
             best_idx = idx
@@ -416,7 +493,7 @@ def find_official(
 ) -> Evidence | None:
     """One allow-listed search (local `data/cb/*.json` first when live, then Tavily), per-day cache."""
     day = day or datetime.now(UTC).strftime("%Y%m%d")
-    cache = _cache_path(route, day, query=query)
+    cache = _cache_path(route, day, query=query, as_of=as_of)
     if cache.exists():
         try:
             stored = json.loads(cache.read_text(encoding="utf-8"))
@@ -426,10 +503,11 @@ def find_official(
             pass
     try:
         # When no test double is injected, search committed local central-bank statements first!
+        # Do not write local CB hits into `data/ask_cache/` (local corpus is already on disk in <5ms
+        # and writing cache files dirties tracked `data/` during live/CLI runs).
         if search is None and extract is None:
             local_ev = _search_local_cb(route, query=query, cb_dir=cb_dir, as_of=as_of)
             if local_ev is not None:
-                atomic_write_text(cache, json.dumps(asdict(local_ev), sort_keys=True))
                 return local_ev
 
         key = askcfg.tavily_key()
