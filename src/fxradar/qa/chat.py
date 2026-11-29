@@ -569,10 +569,26 @@ class RadarChatSession:
                         extra_news = tuple(dict.fromkeys([*extra_news, *src_news]))
                 except Exception:
                     pass
-                allowed_doms = (*official_set, *extra_news)
+                base_doms: tuple[str, ...] = (*official_set, *extra_news)
             else:
                 # Official routes NEVER permit commercial news domains!
-                allowed_doms = official_set
+                base_doms = official_set
+
+            ev_raw = (evidence.domain or "").strip()
+            ev_dom = ev_raw.lower().removeprefix("www.").rstrip(".")
+            if (
+                ev_dom
+                and not ev_dom.startswith(".")
+                and ".." not in ev_dom
+                and any(
+                    ev_dom == d.lower().removeprefix("www.").rstrip(".")
+                    or ev_dom.endswith("." + d.lower().removeprefix("www.").rstrip("."))
+                    for d in base_doms
+                )
+            ):
+                allowed_doms = tuple(dict.fromkeys([*base_doms, evidence.domain]))
+            else:
+                allowed_doms = base_doms
 
         report = gates.run_all_gates(
             text,
@@ -1438,6 +1454,10 @@ class RadarChatSession:
             "economist",
             "cnbc",
             "marketwatch",
+            "investing.com",
+            "ap news",
+            "apnews",
+            "bbc",
         )
         if not any(c in res_low for c in news_cues):
             return None

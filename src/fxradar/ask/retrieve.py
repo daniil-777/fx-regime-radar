@@ -27,10 +27,8 @@ from fxradar.ask import config as askcfg
 from fxradar.ask.rules import Route
 from fxradar.docs.ingest import load_all_documents
 from fxradar.docs.mood import DocMoodScorer
-from fxradar.docs.retriever import is_historical_as_of
 from fxradar.docs.schema import DocumentRecord, SearchHit, sha256_text
 from fxradar.docs.search import _STOPWORDS, DocumentSearchIndex
-from fxradar.docs.tavily import TavilyClient, TavilySearchRequest
 from fxradar.docs.understand import extract_facts
 from fxradar.external.atomic import atomic_write_text
 
@@ -581,6 +579,9 @@ def find_official(
             local_ev = _search_local_cb(route, query=query, cb_dir=cb_dir, as_of=as_of)
             if local_ev is not None:
                 return local_ev
+            from fxradar.docs.retriever import is_historical_as_of  # noqa: PLC0415
+            from fxradar.docs.tavily import TavilyClient, TavilySearchRequest  # noqa: PLC0415
+
             # Never call live Tavily on historical `as_of` queries!
             if is_historical_as_of(as_of):
                 return None

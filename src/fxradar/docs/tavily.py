@@ -29,7 +29,6 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import requests
 
-from fxradar.ask import config as ask_config
 from fxradar.docs.schema import (
     DocumentRecord,
     extract_domain,
@@ -520,6 +519,8 @@ class TavilyClient:
         env_val = (os.environ.get("TAVILY_API_KEY") or "").strip()
         if env_val:
             return env_val
+        from fxradar.ask import config as ask_config  # noqa: PLC0415
+
         ask_val = ask_config.tavily_key()
         return ask_val.strip() if ask_val and ask_val.strip() else None
 

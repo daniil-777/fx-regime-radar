@@ -658,3 +658,153 @@ def test_persist_dir_and_ingest_live_to_index_opt_in(tmp_path: Path) -> None:
     assert idx.n_documents == 2  # dynamically ingested into index
     saved_files = list(persist.glob("RIKSBANK_*.json"))
     assert len(saved_files) == 1
+
+
+def test_cold_subprocess_import_no_circular_dependency() -> None:
+    """Pin that cold-importing `fxradar.docs.retriever` or `fxradar.docs.tavily` in a fresh
+    interpreter never triggers circular `ImportError` via `fxradar.ask`."""
+    import os
+    import subprocess
+    import sys
+
+    src_root = str(Path(__file__).resolve().parents[1] / "src")
+    env = {**os.environ, "PYTHONPATH": src_root}
+    for stmt in (
+        "from fxradar.docs.retriever import HybridRetriever, is_historical_as_of",
+        "from fxradar.docs.tavily import TavilyClient, TavilySearchRequest",
+        "from fxradar.ask import retrieve; from fxradar.docs.retriever import HybridRetriever",
+    ):
+        proc = subprocess.run(
+            [sys.executable, "-c", stmt],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        assert proc.returncode == 0, f"cold import failed for {stmt!r}: {proc.stderr}"
+
+
+def test_chat_subdomain_gate_g2_macro_news_vs_official_fact() -> None:
+    """Pin Gate G2 subdomain handling in `RadarChatSession._finalize`:
+    1. Valid news subdomains (`uk.investing.com`, `markets.ft.com`) pass G2 on `macro_news`.
+    2. News subdomains (`uk.investing.com`) are STILL rejected by G2 on `official_fact`!
+    3. Official subdomains (`data.ecb.europa.eu`) pass G2 on `official_fact`.
+    4. Lookalike domains (`evilinvesting.com`) are rejected by G2 on `macro_news`.
+    """
+    from fxradar.ask import retrieve as ask_retrieve
+
+    ref_now = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+
+    def _news_sub_transport(
+        url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float
+    ):
+        return 200, {
+            "request_id": "sub-news-1",
+            "usage": {"credits": 1.0},
+            "results": [
+                {
+                    "title": "UK Investing FX Macro Wire",
+                    "url": "https://uk.investing.com/news/forex-news/central-bank-liquidity-2026",
+                    "content": "Allow-listed macro news desk notes steady central-bank liquidity conditions.",
+                    "published_date": "2026-11-29T09:00:00Z",
+                }
+            ],
+        }
+
+    tavily_sub = TavilyClient(
+        api_key="tvly-test", transport=_news_sub_transport, now_fn=lambda: ref_now
+    )
+    ret_sub = HybridRetriever(
+        DocumentSearchIndex([]), tavily_client=tavily_sub, now_fn=lambda: ref_now
+    )
+    sess = RadarChatSession(retriever=ret_sub, allow_live_search=True)
+
+    # 1. `uk.investing.com` passes Gate G2 on `macro_news`
+    resp_news = sess.ask("What are the latest FX news headlines on Investing.com?")
+    assert resp_news.route == "macro_news"
+    assert resp_news.evidence is not None
+    assert resp_news.evidence.domain == "uk.investing.com"
+    assert resp_news.gate_report is not None and resp_news.gate_report.passed
+
+    # 2. `uk.investing.com` is STILL strictly rejected by Gate G2 on `official_fact`!
+    spoof_ev = ask_retrieve.Evidence(
+        url="https://uk.investing.com/news/forex-news/spoof",
+        domain="uk.investing.com",
+        title="Commercial News Article",
+        seen_date="2026-11-29",
+        passage="Commercial news quote.",
+        content_sha256="a" * 64,
+        receipt_id="spoof-1",
+        credits=0.0,
+        latency_ms={},
+        published_at="2026-11-29T09:00:00+00:00",
+    )
+    resp_official_spoof = sess._finalize(
+        turn_index=99,
+        raw_question="What did the ECB decide?",
+        resolved_question="What did the ECB decide?",
+        route="official_fact",
+        text="From uk.investing.com (published 2026-11-29, sha aaaaaaaa):",
+        quote="Commercial news quote.",
+        allowed_sources=["2026-11-29", "aaaaaaaa"],
+        institution="ECB",
+        evidence=spoof_ev,
+    )
+    assert resp_official_spoof.route == "unclear"
+    assert resp_official_spoof.gate_report is not None
+    assert resp_official_spoof.gate_report.failed_gate == "G2"
+
+    # 3. Official subdomain `data.ecb.europa.eu` passes Gate G2 on `official_fact`
+    ecb_sub_ev = ask_retrieve.Evidence(
+        url="https://data.ecb.europa.eu/publications/monetary-policy-2026",
+        domain="data.ecb.europa.eu",
+        title="ECB Data Portal Monetary Policy Release",
+        seen_date="2026-11-29",
+        passage="The Governing Council decided to keep the three key ECB interest rates unchanged.",
+        content_sha256="b" * 64,
+        receipt_id="ecb-sub-1",
+        credits=0.0,
+        latency_ms={},
+        published_at="2026-11-29T13:15:00+00:00",
+    )
+    resp_ecb_sub = sess._finalize(
+        turn_index=100,
+        raw_question="What did the ECB decide?",
+        resolved_question="What did the ECB decide?",
+        route="official_fact",
+        text="From data.ecb.europa.eu (published 2026-11-29, sha bbbbbbbb):",
+        quote=ecb_sub_ev.passage,
+        allowed_sources=["2026-11-29", "bbbbbbbb"],
+        institution="ECB",
+        evidence=ecb_sub_ev,
+    )
+    assert resp_ecb_sub.route == "official_fact"
+    assert resp_ecb_sub.gate_report is not None and resp_ecb_sub.gate_report.passed
+
+    # 4. Lookalike `evilinvesting.com` is rejected by Gate G2 even on `macro_news`
+    evil_ev = ask_retrieve.Evidence(
+        url="https://evilinvesting.com/news",
+        domain="evilinvesting.com",
+        title="Lookalike Domain",
+        seen_date="2026-11-29",
+        passage="Lookalike passage.",
+        content_sha256="c" * 64,
+        receipt_id="evil-1",
+        credits=0.0,
+        latency_ms={},
+        published_at="2026-11-29T09:00:00+00:00",
+    )
+    resp_evil = sess._finalize(
+        turn_index=101,
+        raw_question="Latest FX news?",
+        resolved_question="Latest FX news?",
+        route="macro_news",
+        text="From allow-listed financial news on evilinvesting.com (published 2026-11-29, sha cccccccc):",
+        quote="Lookalike passage.",
+        allowed_sources=["2026-11-29", "cccccccc"],
+        evidence=evil_ev,
+    )
+    assert resp_evil.route == "unclear"
+    assert resp_evil.gate_report is not None
+    assert resp_evil.gate_report.failed_gate == "G2"
