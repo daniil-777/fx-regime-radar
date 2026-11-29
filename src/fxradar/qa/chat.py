@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,6 +37,7 @@ CHAT_ROUTES: frozenset[str] = frozenset(
         "scenario",
         "official_fact",
         "institutional_mood",
+        "macro_news",
         "glossary",
         "direction_or_advice",
         "uncovered_market",
@@ -176,6 +178,11 @@ def _detect_all_institutions(q_lower: str) -> list[str]:
         ("federal reserve", "Fed"),
         ("european central bank", "ECB"),
         ("bank for international settlements", "BIS"),
+        ("bank of japan", "BoJ"),
+        ("bank of canada", "BoC"),
+        ("reserve bank of australia", "RBA"),
+        ("reserve bank of new zealand", "RBNZ"),
+        ("sveriges riksbank", "Riksbank"),
         ("fomc", "Fed"),
         ("snb", "SNB"),
         ("ecb", "ECB"),
@@ -185,6 +192,11 @@ def _detect_all_institutions(q_lower: str) -> list[str]:
         ("boe", "BoE"),
         ("mpc", "BoE"),
         ("bis", "BIS"),
+        ("boj", "BoJ"),
+        ("boc", "BoC"),
+        ("rba", "RBA"),
+        ("rbnz", "RBNZ"),
+        ("riksbank", "Riksbank"),
     )
     words = set(re.split(r"[^a-z0-9]+", q_lower))
     found: list[str] = []
@@ -252,11 +264,15 @@ class RadarChatSession:
         cb_dir: Path | str | None = None,
         advice_enabled: bool = False,
         as_of: str | None = None,
+        retriever: Any | None = None,
+        allow_live_search: bool = False,
     ) -> None:
         self.data_dir = Path(data_dir) if data_dir is not None else config.ROOT / "data"
         self.cb_dir = Path(cb_dir) if cb_dir is not None else self.data_dir / "cb"
         self.advice_enabled = bool(advice_enabled)
         self.as_of = as_of
+        self.allow_live_search = bool(allow_live_search)
+        self._retriever = retriever
         self._archive_doc = archive_doc
         self._treasury_doc = treasury_doc
         self._decision_doc = decision_doc
@@ -264,6 +280,16 @@ class RadarChatSession:
         self._faq_cache: list[dict[str, Any]] | None = None
         self.state = ChatSessionState()
         self.history: list[ChatTurnResponse] = []
+
+    def _get_retriever(self) -> Any:
+        if self._retriever is None:
+            from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
+
+            self._retriever = HybridRetriever.from_directories(
+                cb_dir=self.cb_dir,
+                docs_dir=self.data_dir / "docs",
+            )
+        return self._retriever
 
     def reset(self) -> None:
         """Clear conversational state and turn history."""
@@ -523,6 +549,47 @@ class RadarChatSession:
         facts: list[dict[str, Any]] | None = None,
         update_state: bool = True,
     ) -> ChatTurnResponse:
+        allowed_doms: Sequence[str] | None = None
+        if evidence is not None:
+            from fxradar.docs.tavily import (  # noqa: PLC0415
+                DEFAULT_NEWS_DOMAINS,
+                DEFAULT_OFFICIAL_DOMAINS,
+            )
+
+            official_set = tuple(
+                dict.fromkeys([*ask_retrieve.ALLOWLIST, *DEFAULT_OFFICIAL_DOMAINS])
+            )
+            if route == "macro_news":
+                extra_news: tuple[str, ...] = DEFAULT_NEWS_DOMAINS
+                try:
+                    from fxradar.docs import sources as doc_sources  # noqa: PLC0415
+
+                    src_news = getattr(doc_sources, "NEWS_ALLOWLIST_DOMAINS", ())
+                    if src_news:
+                        extra_news = tuple(dict.fromkeys([*extra_news, *src_news]))
+                except Exception:
+                    pass
+                base_doms: tuple[str, ...] = (*official_set, *extra_news)
+            else:
+                # Official routes NEVER permit commercial news domains!
+                base_doms = official_set
+
+            ev_raw = (evidence.domain or "").strip()
+            ev_dom = ev_raw.lower().removeprefix("www.").rstrip(".")
+            if (
+                ev_dom
+                and not ev_dom.startswith(".")
+                and ".." not in ev_dom
+                and any(
+                    ev_dom == d.lower().removeprefix("www.").rstrip(".")
+                    or ev_dom.endswith("." + d.lower().removeprefix("www.").rstrip("."))
+                    for d in base_doms
+                )
+            ):
+                allowed_doms = tuple(dict.fromkeys([*base_doms, evidence.domain]))
+            else:
+                allowed_doms = base_doms
+
         report = gates.run_all_gates(
             text,
             allowed_sources=allowed_sources,
@@ -530,7 +597,7 @@ class RadarChatSession:
             route_kind=route,
             valid_kinds=set(CHAT_ROUTES),
             evidence_domain=evidence.domain if evidence is not None else None,
-            allowed_domains=ask_retrieve.ALLOWLIST if evidence is not None else None,
+            allowed_domains=allowed_doms,
             quote=quote,
             source_passage=evidence.passage if evidence is not None else "",
             strict_llm=(source == "llm"),
@@ -716,7 +783,7 @@ class RadarChatSession:
         if mood_resp is not None:
             return mood_resp
 
-        # 5B. Lane B2: Official Central-Bank Statements (`data/cb/*.json`)
+        # 5B. Lane B2: Official Central-Bank Statements (`data/cb/*.json` + G10 `HybridRetriever`)
         inst = _detect_institution(res_low)
         doc_cues = (
             "did",
@@ -737,18 +804,56 @@ class RadarChatSession:
             "hike",
         )
         if inst is not None and any(c in res_low for c in doc_cues):
-            slip = ask_rules._fact_slip(
-                res_low, ask_rules.detect_language(res_low)
-            ) or ask_rules.Route(
-                kind="official_fact",
-                institution=inst,
-                doc_type="decision",
-                window="none",
-            )
             eff_as_of = as_of or self.as_of
-            ev = ask_retrieve.find_official(
-                slip, query=resolved_q, cb_dir=self.cb_dir, as_of=eff_as_of
-            )
+            ev: ask_retrieve.Evidence | None = None
+            if inst in ask_rules.INSTITUTIONS:
+                slip = ask_rules._fact_slip(
+                    res_low, ask_rules.detect_language(res_low)
+                ) or ask_rules.Route(
+                    kind="official_fact",
+                    institution=inst,
+                    doc_type="decision",
+                    window="none",
+                )
+                ev = ask_retrieve.find_official(
+                    slip, query=resolved_q, cb_dir=self.cb_dir, as_of=eff_as_of
+                )
+            if ev is None:
+                ret_res = self._get_retriever().retrieve(
+                    resolved_q,
+                    institution=inst,
+                    as_of=eff_as_of,
+                    live=self.allow_live_search,
+                    include_news=False,
+                    top_k=1,
+                )
+                if ret_res.hits:
+                    hit0 = ret_res.hits[0]
+                    mood0 = (
+                        {
+                            **hit0.mood.to_dict(),
+                            "stress": hit0.mood.stress_score,
+                            "sha256": hit0.sha256,
+                        }
+                        if hit0.mood is not None
+                        else None
+                    )
+                    ev = ask_retrieve.Evidence(
+                        url=hit0.url,
+                        domain=hit0.domain,
+                        title=hit0.title,
+                        seen_date=hit0.published_at[:10],
+                        passage=hit0.passage,
+                        content_sha256=hit0.sha256,
+                        receipt_id=f"hybrid-{hit0.institution.lower()}",
+                        credits=ret_res.diagnostics.credits_spent,
+                        latency_ms=ret_res.diagnostics.latency_ms,
+                        published_at=hit0.published_at,
+                        mood=hit0.mood.chip_text if hit0.mood is not None else "",
+                        section=hit0.section,
+                        passage_sha256=hit0.passage_sha256,
+                        doc_mood=mood0,
+                    )
             if ev is not None:
                 pub_short = ev.published_at[:10] if ev.published_at else ev.seen_date
                 sec_clause = f", section {ev.section.replace('_', ' ')}" if ev.section else ""
@@ -805,6 +910,18 @@ class RadarChatSession:
                     provenance=[prov],
                     receipts=chips,
                 )
+
+        # 5C. Lane B3: Allow-Listed Macro & Financial News (`macro_news`)
+        news_resp = self._maybe_answer_macro_news(
+            turn_idx=turn_idx,
+            raw_q=raw_q,
+            resolved_q=resolved_q,
+            res_low=res_low,
+            target_pair=target_pair,
+            as_of=as_of,
+        )
+        if news_resp is not None:
+            return news_resp
 
         # 6. Lane C: Deterministic Scenario Exposure Pricing (`fxradar.scenario`)
         invalid_scen = scenario.detect_invalid_scenario_query(resolved_q)
@@ -1167,7 +1284,18 @@ class RadarChatSession:
         if comp is None:
             return None
 
-        inst_to_bank = {"SNB": "SNB", "ECB": "ECB", "Fed": "FOMC", "BoE": "BOE", "BIS": "BIS"}
+        inst_to_bank = {
+            "SNB": "SNB",
+            "ECB": "ECB",
+            "Fed": "FOMC",
+            "BoE": "BOE",
+            "BIS": "BIS",
+            "BoJ": "BOJ",
+            "BoC": "BOC",
+            "RBA": "RBA",
+            "RBNZ": "RBNZ",
+            "Riksbank": "RIKSBANK",
+        }
         requested_banks = [inst_to_bank[i] for i in insts if i in inst_to_bank]
         if not requested_banks:
             requested_banks = [b for b, _ in comp.bank_tones] or ["FOMC", "ECB", "SNB", "BOE"]
@@ -1296,6 +1424,142 @@ class RadarChatSession:
             doc_mood=mood_payload,
             facts=all_facts,
             provenance=provs,
+            receipts=chips,
+        )
+
+    def _maybe_answer_macro_news(
+        self,
+        *,
+        turn_idx: int,
+        raw_q: str,
+        resolved_q: str,
+        res_low: str,
+        target_pair: str | None,
+        as_of: str | None,
+    ) -> ChatTurnResponse | None:
+        """Handle allow-listed macro & financial news queries (`route='macro_news'`)."""
+        news_cues = (
+            "news",
+            "headline",
+            "headlines",
+            "press coverage",
+            "wire",
+            "reuters",
+            "bloomberg",
+            "financial times",
+            "wsj",
+            "swissinfo",
+            "fxstreet",
+            "forexlive",
+            "economist",
+            "cnbc",
+            "marketwatch",
+            "investing.com",
+            "ap news",
+            "apnews",
+            "bbc",
+        )
+        if not any(c in res_low for c in news_cues):
+            return None
+
+        eff_as_of = as_of or self.as_of
+        retriever = self._get_retriever()
+        res = retriever.retrieve_news(
+            resolved_q,
+            as_of=eff_as_of,
+            live=self.allow_live_search,
+            top_k=3,
+        )
+        if not res.hits:
+            reason = res.diagnostics.live_blocked_reason or "empty"
+            status_note = (
+                "live search blocked for historical as_of"
+                if reason == "historical_as_of"
+                else "live search disabled or no matching articles"
+            )
+            no_hit_text = (
+                f"No allow-listed macro news articles matched ({status_note}). "
+                "Ask about official central-bank statements or published regime readings across "
+                "the 23 covered pairs."
+            )
+            return self._finalize(
+                turn_index=turn_idx,
+                raw_question=raw_q,
+                resolved_question=resolved_q,
+                route="macro_news",
+                text=no_hit_text,
+                allowed_sources=[{"markets": 23}],
+                pair=target_pair,
+                update_state=False,
+            )
+
+        top = res.hits[0]
+        pub_short = top.published_at[:10] if top.published_at else top.effective_date
+        mood_dict = (
+            {
+                **top.mood.to_dict(),
+                "stress": top.mood.stress_score,
+                "sha256": top.sha256,
+            }
+            if top.mood is not None
+            else None
+        )
+        stance = str((mood_dict or {}).get("stance_label") or "")
+        stance_clause = f", communication stance {stance}" if stance else ""
+        body_text = (
+            f"From allow-listed financial news on {top.domain} "
+            f"(published {pub_short}{stance_clause}, sha {top.sha256[:8]}):"
+        )
+        ev = ask_retrieve.Evidence(
+            url=top.url,
+            domain=top.domain,
+            title=top.title,
+            seen_date=pub_short,
+            passage=top.passage,
+            content_sha256=top.sha256,
+            receipt_id=f"news-{top.institution.lower()}-{pub_short.replace('-', '')}",
+            credits=res.diagnostics.credits_spent,
+            latency_ms=res.diagnostics.latency_ms,
+            published_at=top.published_at,
+            mood=top.mood.chip_text if top.mood is not None else "",
+            section=top.section,
+            passage_sha256=top.passage_sha256,
+            doc_mood=mood_dict,
+        )
+        chips = [
+            top.domain,
+            f"published {pub_short}",
+            "tier financial_news",
+        ]
+        if ev.mood:
+            chips.append(f"mood {ev.mood}")
+        chips.append(f"sha {top.sha256[:8]}")
+        prov = _make_provenance(
+            kind="document_chunk",
+            locator={
+                "artifact": top.artifact_path,
+                "url": top.url,
+                "domain": top.domain,
+                "sha256": top.sha256,
+                "passage_sha256": top.passage_sha256,
+            },
+            as_of=pub_short,
+            display_label="allow-listed macro news article",
+            source_tier="financial_news",
+        )
+        return self._finalize(
+            turn_index=turn_idx,
+            raw_question=raw_q,
+            resolved_question=resolved_q,
+            route="macro_news",
+            text=body_text,
+            quote=top.passage,
+            allowed_sources=[pub_short, top.sha256[:8], ev.mood, mood_dict],
+            pair=target_pair,
+            evidence=ev,
+            section=top.section,
+            doc_mood=mood_dict,
+            provenance=[prov],
             receipts=chips,
         )
 

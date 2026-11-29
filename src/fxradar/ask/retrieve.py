@@ -1,13 +1,13 @@
-"""Official-document retrieval: daily cache -> local `fxradar.docs` index -> allow-listed Tavily.
+"""Official-document retrieval: daily cache -> local `fxradar.docs` index -> `TavilyClient`.
 
-Audit QA-02 + Wave 3B integration:
-* When custom `search`/`extract` callables are passed (unit tests), runs them unchanged.
-* When `search is None`, checks the daily cache first, then searches the local repository of
-  official central-bank & macro documents (`data/cb/*.json` + `data/docs/*.json`) deterministically
-  via `fxradar.docs.search.DocumentSearchIndex`, scoring mood via `fxradar.docs.mood.DocMoodScorer`
-  and extracting structured policy facts via `fxradar.docs.understand.extract_facts` under strict
-  `17:00 America/New_York` `as_of` causality BEFORE optionally calling Tavily when `TAVILY_API_KEY`
-  is configured.
+Audit QA-02 + Wave 5 integration:
+* Preserves 100% backwards compatibility (`ALLOWLIST`, `Evidence`, `build_search_payload`,
+  `pick_passage`, `find_official`, `latest_cached`).
+* Deduplicates tokenization/stopwords via `fxradar.docs.search` and executes `_search_local_cb`
+  directly over `DocumentSearchIndex.search(as_of=...)` (`O(log N)` causal prefix for both date and
+  timestamp `as_of`, zero index rebuilds).
+* When `search` and `extract` test doubles are omitted, delegates the live network fallback (only
+  when local search returns `None` AND `as_of` is not historical) to `fxradar.docs.tavily.TavilyClient`.
 """
 
 from __future__ import annotations
@@ -21,15 +21,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import requests
-
+from fxradar import cb_lexicon
 from fxradar import config as fxconfig
 from fxradar.ask import config as askcfg
 from fxradar.ask.rules import Route
-from fxradar.docs.ingest import coerce_as_of_date, load_all_documents
+from fxradar.docs.ingest import load_all_documents
 from fxradar.docs.mood import DocMoodScorer
-from fxradar.docs.schema import DocumentRecord, sha256_text
-from fxradar.docs.search import DocumentSearchIndex
+from fxradar.docs.schema import DocumentRecord, SearchHit, sha256_text
+from fxradar.docs.search import _STOPWORDS, DocumentSearchIndex
 from fxradar.docs.understand import extract_facts
 from fxradar.external.atomic import atomic_write_text
 
@@ -58,35 +57,7 @@ _DOC_WORDS = {
 }
 _TIME_RANGE = {"today": "day", "week": "week", "month": "month"}
 _WINDOW_DAYS = {"today": 2, "week": 10, "month": 45}
-_TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
-_STOPWORDS = frozenset(
-    {
-        "the",
-        "and",
-        "for",
-        "that",
-        "this",
-        "with",
-        "from",
-        "what",
-        "did",
-        "does",
-        "say",
-        "said",
-        "about",
-        "its",
-        "last",
-        "at",
-        "in",
-        "on",
-        "to",
-        "of",
-        "is",
-        "are",
-        "was",
-        "were",
-    }
-)
+_EXTRA_QUERY_STOPWORDS = frozenset({"what", "did", "does", "say", "said", "about", "last"})
 
 _MONTH_NAMES: dict[str, int] = {
     "january": 1,
@@ -168,7 +139,7 @@ def _cache_path(
 ) -> Path:
     if query or as_of:
         raw_key = f"{(query or '').strip().lower()}|{(as_of or '').strip()}"
-        qhash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:12]
+        qhash = hashlib.sha256(raw_key.encode()).hexdigest()[:12]
         return (
             askcfg.CACHE_DIR
             / f"{day}_{route.institution}_{route.doc_type}_{route.window}_{qhash}.json"
@@ -177,7 +148,11 @@ def _cache_path(
 
 
 def _tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN_RE.findall(text.lower()) if t not in _STOPWORDS]
+    return [
+        t
+        for t in cb_lexicon.tokenize(text)
+        if len(t) >= 2 and t not in _STOPWORDS and t not in _EXTRA_QUERY_STOPWORDS
+    ]
 
 
 def pick_passage(text: str, route: Route, query: str | None = None) -> str:
@@ -392,7 +367,9 @@ def _get_local_search_index(
 
     if idx_path.exists():
         all_recs = load_all_documents(cb_dir=folder, docs_dir=docs_dir)
-        records = [r for r in all_recs if r.domain in ALLOWLIST]
+        records = [
+            r for r in all_recs if r.domain in ALLOWLIST and r.source_tier == "official_institution"
+        ]
         stored_sha = {r.doc_id: r.sha256 for r in records}
     else:
         records, stored_sha = _load_records_from_custom_dir(folder)
@@ -420,6 +397,23 @@ def _get_doc_facts(rec: DocumentRecord) -> list[dict[str, Any]]:
     return list(extracted)
 
 
+def _filter_hits_by_calendar_mentions(
+    hits: list[SearchHit],
+    rec_by_id: dict[str, DocumentRecord],
+    year_mentions: set[str],
+    mentioned_months: set[int],
+) -> list[SearchHit]:
+    if not year_mentions and not mentioned_months:
+        return hits
+    matched = [
+        h
+        for h in hits
+        if (not year_mentions or str(rec_by_id[h.doc_id].pub_date.year) in year_mentions)
+        and (not mentioned_months or rec_by_id[h.doc_id].pub_date.month in mentioned_months)
+    ]
+    return matched if matched else hits
+
+
 def _search_local_cb(
     route: Route,
     *,
@@ -427,7 +421,7 @@ def _search_local_cb(
     cb_dir: Path | None = None,
     as_of: str | None = None,
 ) -> Evidence | None:
-    """Deterministic `fxradar.docs` search + mood + fact extraction over local official documents."""
+    """Deterministic `fxradar.docs` search + mood + fact extraction without index rebuilds."""
     t0 = time.perf_counter()
     folder = _resolve_cb_dir(cb_dir)
     if not folder.exists():
@@ -440,62 +434,18 @@ def _search_local_cb(
     inst_filter = _INST_TO_CB_BANK.get(route.institution) if route.institution != "none" else None
     dtype_filter = route.doc_type if route.doc_type in {"minutes", "speech"} else None
 
-    active_index = index
-    as_of_clean = as_of.strip() if isinstance(as_of, str) else None
-    if as_of_clean and ("T" in as_of_clean or " " in as_of_clean):
-        parsed_as_of = datetime.fromisoformat(as_of_clean.replace("Z", "+00:00"))
-        if parsed_as_of.tzinfo is None:
-            parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
-        causal_recs = [r for r in rec_by_id.values() if r.pub_datetime <= parsed_as_of]
-        if not causal_recs:
-            return None
-        active_index = DocumentSearchIndex(
-            causal_recs,
-            scorer=index.scorer,
-            max_chunk_chars=580,
-            include_boilerplate=False,
-        )
-        search_as_of: str | None = max(r.effective_date_str for r in causal_recs)
-    elif as_of_clean:
-        cutoff_ts = coerce_as_of_date(as_of_clean)
-        causal_recs = [r for r in rec_by_id.values() if r.effective_timestamp <= cutoff_ts]
-        if not causal_recs:
-            return None
-        search_as_of = as_of_clean
+    as_of_clean = as_of.strip() if isinstance(as_of, str) and as_of.strip() else None
+    if as_of_clean is not None:
+        search_as_of: str | None = as_of_clean
     else:
-        causal_recs = list(rec_by_id.values())
-        search_as_of = max((r.effective_date_str for r in causal_recs), default=None)
+        search_as_of = max((r.effective_date_str for r in rec_by_id.values()), default=None)
 
-    # Detect explicit year / month mentions in query (e.g. "June", "March 2025", "2024").
-    # CRITICAL: filter strictly over `causal_recs` (never `rec_by_id.values()`) so timestamp or
-    # NY-close `as_of` cutoffs can NEVER be bypassed by naming a future month/year in `query`!
     year_mentions = set(re.findall(r"\b(20\d{2})\b", query or ""))
     q_low = (query or "").lower()
     mentioned_months = {m_num for m_name, m_num in _MONTH_NAMES.items() if m_name in q_low}
+    has_calendar_mention = bool(year_mentions or mentioned_months)
+    pool_k = max(50, index.n_documents * 2) if has_calendar_mention else 5
 
-    if year_mentions or mentioned_months:
-        date_matched = [
-            r
-            for r in causal_recs
-            if (inst_filter is None or r.institution == inst_filter)
-            and (
-                dtype_filter is None
-                or dtype_filter in {r.doc_type, r.raw_doc_type}
-                or dtype_filter in r.raw_doc_type.lower()
-            )
-            and (not year_mentions or str(r.pub_date.year) in year_mentions)
-            and (not mentioned_months or r.pub_date.month in mentioned_months)
-        ]
-        if date_matched:
-            active_index = DocumentSearchIndex(
-                date_matched,
-                scorer=index.scorer,
-                max_chunk_chars=580,
-                include_boilerplate=False,
-            )
-
-    # Strip generic central-bank boilerplate and calendar words so generic "What did the ECB decide?"
-    # queries rank newest policy `decision` sections first instead of older high-density statements.
     q_terms = [
         t
         for t in (_tokenize(query) if query else [])
@@ -508,52 +458,70 @@ def _search_local_cb(
         else None
     )
 
-    hits = active_index.search(
-        clean_query,
-        as_of=search_as_of,
-        institution=inst_filter,
-        doc_type=dtype_filter,
-        window=window_arg,
-        top_k=5,
-        max_chunks_per_doc=2,
-    )
+    def _run_search(q_str: str, win: str | None) -> list[SearchHit]:
+        raw_hits = index.search(
+            q_str,
+            as_of=search_as_of,
+            institution=inst_filter,
+            doc_type=dtype_filter,
+            window=win,
+            top_k=pool_k,
+            max_chunks_per_doc=2,
+        )
+        if not raw_hits:
+            return []
+        if has_calendar_mention:
+            cal_hits = [
+                h
+                for h in raw_hits
+                if (not year_mentions or str(rec_by_id[h.doc_id].pub_date.year) in year_mentions)
+                and (not mentioned_months or rec_by_id[h.doc_id].pub_date.month in mentioned_months)
+            ]
+            if cal_hits:
+                return cal_hits
+            # If `q_str` had topical terms that missed the requested month/year doc, check `""` on
+            # the causal pool first before falling back outside the requested month/year.
+            if q_str:
+                browse_hits = index.search(
+                    "",
+                    as_of=search_as_of,
+                    institution=inst_filter,
+                    doc_type=dtype_filter,
+                    window=win,
+                    top_k=pool_k,
+                    max_chunks_per_doc=2,
+                )
+                cal_browse = [
+                    h
+                    for h in browse_hits
+                    if (
+                        not year_mentions or str(rec_by_id[h.doc_id].pub_date.year) in year_mentions
+                    )
+                    and (
+                        not mentioned_months
+                        or rec_by_id[h.doc_id].pub_date.month in mentioned_months
+                    )
+                ]
+                if cal_browse:
+                    return cal_browse
+        return _filter_hits_by_calendar_mentions(
+            raw_hits, rec_by_id, year_mentions, mentioned_months
+        )
+
+    hits = _run_search(clean_query, window_arg)
     if not hits and clean_query:
-        hits = active_index.search(
-            "",
-            as_of=search_as_of,
-            institution=inst_filter,
-            doc_type=dtype_filter,
-            window=window_arg,
-            top_k=5,
-            max_chunks_per_doc=2,
-        )
+        hits = _run_search("", window_arg)
     if not hits and window_arg is not None and route.window != "today":
-        hits = active_index.search(
-            clean_query,
-            as_of=search_as_of,
-            institution=inst_filter,
-            doc_type=dtype_filter,
-            window=None,
-            top_k=5,
-            max_chunks_per_doc=2,
-        )
+        hits = _run_search(clean_query, None)
         if not hits and clean_query:
-            hits = active_index.search(
-                "",
-                as_of=search_as_of,
-                institution=inst_filter,
-                doc_type=dtype_filter,
-                window=None,
-                top_k=5,
-                max_chunks_per_doc=2,
-            )
+            hits = _run_search("", None)
 
     if not hits:
         return None
 
     top_hit = hits[0]
     rec = rec_by_id[top_hit.doc_id]
-    reading = top_hit.mood or active_index.scorer.score_document(rec)
+    reading = top_hit.mood or index.scorer.score_document(rec)
     doc_sha = stored_sha.get(rec.doc_id, rec.sha256)
     mood_payload = {
         **reading.to_dict(),
@@ -595,7 +563,7 @@ def find_official(
     cb_dir: Path | None = None,
     as_of: str | None = None,
 ) -> Evidence | None:
-    """One allow-listed search (local `fxradar.docs` corpus first when live, then Tavily), per-day cache."""
+    """One allow-listed search (local `fxradar.docs` corpus first when live, then `TavilyClient`)."""
     day = day or datetime.now(UTC).strftime("%Y%m%d")
     cache = _cache_path(route, day, query=query, as_of=as_of)
     if cache.exists():
@@ -606,30 +574,69 @@ def find_official(
         except Exception:
             pass
     try:
-        # When no test double is injected, search committed local central-bank statements first!
-        # Do not write local CB hits into `data/ask_cache/` (local corpus is already on disk in <5ms
-        # and writing cache files dirties tracked `data/` during live/CLI runs).
+        # 1. When no test double is injected, search committed local central-bank statements first!
         if search is None and extract is None:
             local_ev = _search_local_cb(route, query=query, cb_dir=cb_dir, as_of=as_of)
             if local_ev is not None:
                 return local_ev
+            from fxradar.docs.retriever import is_historical_as_of  # noqa: PLC0415
+            from fxradar.docs.tavily import TavilyClient, TavilySearchRequest  # noqa: PLC0415
 
-        key = askcfg.tavily_key()
+            # Never call live Tavily on historical `as_of` queries!
+            if is_historical_as_of(as_of):
+                return None
+
+            client = TavilyClient(timeout_s=float(askcfg.SEARCH_TIMEOUT_S))
+            if not client.is_configured:
+                return None
+            payload_spec = build_search_payload(route)
+            req = TavilySearchRequest(
+                query=payload_spec["query"],
+                topic=payload_spec["topic"],
+                search_depth=payload_spec["search_depth"],
+                max_results=payload_spec["max_results"],
+                include_domains=tuple(ALLOWLIST),
+                time_range=payload_spec.get("time_range"),
+                include_raw_content=False,
+                include_answer=False,
+            )
+            s_resp = client.search(req, use_cache=False)
+            if not s_resp.results:
+                return None
+            top_item = s_resp.results[0]
+            e_resp = client.extract(
+                [top_item.url],
+                allowed_domains=ALLOWLIST,
+                extract_depth="basic",
+                use_cache=False,
+            )
+            raw_txt = e_resp.results.get(top_item.url, "") or top_item.best_text
+            if not raw_txt:
+                return None
+            passage = pick_passage(raw_txt, route, query=query)
+            ev = Evidence(
+                url=top_item.url,
+                domain=top_item.domain,
+                title=top_item.title,
+                seen_date=datetime.now(UTC).strftime("%d %b %Y"),
+                passage=passage,
+                content_sha256=hashlib.sha256(raw_txt.encode()).hexdigest(),
+                receipt_id=s_resp.request_id,
+                credits=round(s_resp.credits + e_resp.credits, 4),
+                latency_ms={
+                    "search": round(s_resp.latency_ms, 1),
+                    "extract": round(e_resp.latency_ms, 1),
+                },
+                published_at=top_item.published_at,
+                passage_sha256=sha256_text(passage) if passage else "",
+            )
+            atomic_write_text(cache, json.dumps(asdict(ev), sort_keys=True))
+            return ev
+
+        # 2. Injected unit-test double path (`FakeTavily`): preserved 100% unchanged!
         payload = build_search_payload(route)
         t0 = time.perf_counter()
-        if search is None:  # pragma: no cover - live path, never in pytest
-            if not key:
-                return None
-            r = requests.post(
-                askcfg.TAVILY_SEARCH_URL,
-                headers={"Authorization": f"Bearer {key}"},
-                json=payload,
-                timeout=askcfg.SEARCH_TIMEOUT_S,
-            )
-            r.raise_for_status()
-            found = r.json()
-        else:
-            found = search(payload)
+        found = search(payload)
         t_search = (time.perf_counter() - t0) * 1000
         results = found.get("results") or []
         if not results:
@@ -639,17 +646,7 @@ def find_official(
         if domain not in ALLOWLIST:
             return None
         t1 = time.perf_counter()
-        if extract is None:  # pragma: no cover - live path, never in pytest
-            r2 = requests.post(
-                askcfg.TAVILY_EXTRACT_URL,
-                headers={"Authorization": f"Bearer {key}"},
-                json={"urls": [top["url"]], "extract_depth": "basic"},
-                timeout=askcfg.EXTRACT_TIMEOUT_S,
-            )
-            r2.raise_for_status()
-            extracted = r2.json()
-        else:
-            extracted = extract(top["url"])
+        extracted = extract(top["url"])
         t_extract = (time.perf_counter() - t1) * 1000
         raw = (extracted.get("results") or [{}])[0].get("raw_content") or ""
         if not raw:

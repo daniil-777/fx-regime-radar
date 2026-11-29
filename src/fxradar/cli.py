@@ -345,65 +345,41 @@ def _cmd_mood(args: argparse.Namespace) -> int:
     return 0
 
 
-_CLI_SEARCH_CACHE: dict[tuple[Any, ...], Any] = {}
-
-
 def _cmd_docs_search(args: argparse.Namespace) -> int:
-    from fxradar.docs.search import DocumentSearchIndex  # noqa: PLC0415
+    from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
 
     data_dir = _resolve_data_dir(args.data_dir)
-    cb_dir = data_dir / "cb"
-    docs_dir = data_dir / "docs"
-    idx_path = cb_dir / "index.json"
-    cache_key = (
-        str(cb_dir.resolve()),
-        idx_path.stat().st_mtime_ns if idx_path.exists() else 0,
-        docs_dir.stat().st_mtime_ns if docs_dir.exists() else 0,
+    retriever = HybridRetriever.from_directories(
+        cb_dir=data_dir / "cb",
+        docs_dir=data_dir / "docs",
     )
-    index = _CLI_SEARCH_CACHE.get(cache_key)
-    if index is None:
-        index = DocumentSearchIndex.from_directories(cb_dir=cb_dir, docs_dir=docs_dir)
-        _CLI_SEARCH_CACHE[cache_key] = index
-
-    ao_arg = args.as_of
-    active_index = index
-    if ao_arg and ("T" in ao_arg or " " in ao_arg.strip()):
-        from fxradar.docs.ingest import load_all_documents  # noqa: PLC0415
-        from fxradar.docs.schema import effective_date  # noqa: PLC0415
-
-        parsed_dt = datetime.fromisoformat(ao_arg.strip().replace("Z", "+00:00"))
-        if parsed_dt.tzinfo is None:
-            parsed_dt = parsed_dt.replace(tzinfo=UTC)
-        sub = [
-            d
-            for d in load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
-            if d.pub_datetime <= parsed_dt
-        ]
-        active_index = DocumentSearchIndex(sub, scorer=index.scorer)
-        ao_search: Any = str(effective_date(parsed_dt).date())
-    else:
-        ao_search = ao_arg
-
-    hits = active_index.search(
+    res = retriever.retrieve(
         args.query or "",
         institution=args.institution,
         doc_type=args.doc_type,
         section=args.section,
-        as_of=ao_search,
+        window=getattr(args, "window", None),
+        as_of=args.as_of,
         top_k=args.k,
+        live=bool(getattr(args, "live", False)),
+        include_news=bool(getattr(args, "include_news", False)),
+        expand_query=not bool(getattr(args, "no_expand", False)),
     )
+    hits = list(res.hits)
     payload = {
         "query": args.query or "",
         "institution": args.institution,
         "as_of": args.as_of,
         "count": len(hits),
         "hits": [h.to_dict() for h in hits],
+        "diagnostics": res.diagnostics.to_dict(),
     }
 
     lines = [
         f"Document search: {len(hits)} hit(s) for {args.query!r}"
         + (f" (institution={args.institution})" if args.institution else "")
         + (f" (as_of={args.as_of})" if args.as_of else "")
+        + f" [mode={res.diagnostics.mode}]"
     ]
     for h in hits:
         mood_str = h.mood.chip_text if h.mood is not None else "n/a"
@@ -413,6 +389,51 @@ def _cmd_docs_search(args: argparse.Namespace) -> int:
         lines.append(
             f"  [{h.rank}] {h.institution} · {h.published_at[:10]} · {h.section} · "
             f"mood {mood_str} · sha {h.sha256[:12]}"
+        )
+        lines.append(f'      "{snippet}"')
+    _emit(payload, as_json=bool(args.json), human_lines=lines)
+    return 0
+
+
+def _cmd_news_search(args: argparse.Namespace) -> int:
+    from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
+
+    data_dir = _resolve_data_dir(args.data_dir)
+    retriever = HybridRetriever.from_directories(
+        cb_dir=data_dir / "cb",
+        docs_dir=data_dir / "docs",
+    )
+    res = retriever.retrieve_news(
+        args.query or "",
+        as_of=args.as_of,
+        days=args.days,
+        top_k=args.k,
+        live=bool(args.live),
+    )
+    hits = list(res.hits)
+    payload = {
+        "query": args.query or "",
+        "as_of": args.as_of,
+        "days": args.days,
+        "count": len(hits),
+        "hits": [h.to_dict() for h in hits],
+        "diagnostics": res.diagnostics.to_dict(),
+    }
+
+    lines = [
+        f"News search: {len(hits)} hit(s) for {args.query!r} "
+        f"(days={args.days}, live={bool(args.live)})"
+        + (f" (as_of={args.as_of})" if args.as_of else "")
+    ]
+    if res.diagnostics.live_blocked_reason and args.live:
+        lines.append(f"  note: live search skipped ({res.diagnostics.live_blocked_reason})")
+    for h in hits:
+        mood_str = h.mood.chip_text if h.mood is not None else "n/a"
+        snippet = h.passage.replace("\n", " ")
+        if len(snippet) > 180:
+            snippet = snippet[:177] + "..."
+        lines.append(
+            f"  [{h.rank}] {h.domain} · {h.published_at[:10]} · mood {mood_str} · sha {h.sha256[:12]}"
         )
         lines.append(f'      "{snippet}"')
     _emit(payload, as_json=bool(args.json), human_lines=lines)
@@ -594,17 +615,68 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_docs_search.add_argument("query", nargs="?", default="", help="search query string")
     p_docs_search.add_argument(
-        "--institution", default=None, help="filter by institution (e.g. ECB, FOMC, SNB, BOE)"
+        "--institution", default=None, help="filter by institution (e.g. ECB, FOMC, SNB, BOE, BOJ)"
     )
     p_docs_search.add_argument("--doc-type", default=None, help="filter by document type")
     p_docs_search.add_argument("--section", default=None, help="filter by discourse section")
     p_docs_search.add_argument(
-        "--as-of", default=None, help="point-in-time cutoff date (YYYY-MM-DD)"
+        "--window", default=None, help="recency window (e.g. week, month, 30d, year)"
+    )
+    p_docs_search.add_argument(
+        "--as-of", default=None, help="point-in-time cutoff date or timestamp"
     )
     p_docs_search.add_argument(
         "--k", type=int, default=5, help="maximum number of hits (default: 5)"
     )
+    p_docs_search.add_argument(
+        "--live",
+        action="store_true",
+        default=False,
+        help="augment local corpus with allow-listed live Tavily search when non-historical",
+    )
+    p_docs_search.add_argument(
+        "--include-news",
+        action="store_true",
+        default=False,
+        help="also include allow-listed financial news tier when --live is enabled",
+    )
+    p_docs_search.add_argument(
+        "--no-expand",
+        action="store_true",
+        default=False,
+        help="disable multilingual and FX synonym query expansion",
+    )
     p_docs_search.set_defaults(func=_cmd_docs_search)
+
+    p_news = sub.add_parser(
+        "news",
+        help="search allow-listed financial and macro news",
+    )
+    p_news.add_argument("--json", dest="_news_json", action="store_true", default=False)
+    p_news.add_argument("--data-dir", dest="_news_data_dir", type=Path, default=None)
+    news_sub = p_news.add_subparsers(dest="news_command", required=True)
+    p_news_search = news_sub.add_parser(
+        "search",
+        parents=[leaf_shared],
+        help="point-in-time search over allow-listed macro and FX news",
+    )
+    p_news_search.add_argument("query", nargs="?", default="", help="news search query string")
+    p_news_search.add_argument(
+        "--live",
+        action="store_true",
+        default=False,
+        help="query allow-listed live Tavily news when non-historical",
+    )
+    p_news_search.add_argument(
+        "--days", type=int, default=7, help="lookback window in days (default: 7)"
+    )
+    p_news_search.add_argument(
+        "--k", type=int, default=5, help="maximum number of hits (default: 5)"
+    )
+    p_news_search.add_argument(
+        "--as-of", default=None, help="point-in-time cutoff date or timestamp"
+    )
+    p_news_search.set_defaults(func=_cmd_news_search)
 
     p_ask = sub.add_parser(
         "ask",
@@ -643,11 +715,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.json = bool(
         getattr(args, "json", False)
         or getattr(args, "_docs_json", False)
+        or getattr(args, "_news_json", False)
         or getattr(args, "_root_json", False)
     )
     args.data_dir = (
         getattr(args, "data_dir", None)
         or getattr(args, "_docs_data_dir", None)
+        or getattr(args, "_news_data_dir", None)
         or getattr(args, "_root_data_dir", None)
     )
     return int(args.func(args))

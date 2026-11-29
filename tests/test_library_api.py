@@ -326,7 +326,7 @@ def test_cli_all_six_subcommands_json_and_human(
     assert bad_json["valid"] is False
 
 
-def test_python_m_fxradar_entrypoint() -> None:
+def test_python_m_fxradar_entrypoint(capsys: pytest.CaptureFixture[str]) -> None:
     proc = subprocess.run(
         [sys.executable, "-m", "fxradar", "--version"],
         capture_output=True,
@@ -337,3 +337,12 @@ def test_python_m_fxradar_entrypoint() -> None:
         check=True,
     )
     assert proc.stdout.strip() == "fxradar 2.42.0"
+
+    # Verify new Wave 5 `news search` and extended `docs search` diagnostics in CLI
+    rc = cli.main(
+        ["--json", "news", "search", "inflation", "--days", "7", "--data-dir", str(ROOT / "data")]
+    )
+    assert rc == 0
+    news_payload = json.loads(capsys.readouterr().out)
+    assert news_payload["diagnostics"]["mode"] == "news_only"
+    assert news_payload["diagnostics"]["live_blocked_reason"] == "disabled"
