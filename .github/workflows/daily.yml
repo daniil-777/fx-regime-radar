@@ -45,6 +45,12 @@ jobs:
           # narrator uses its deterministic template — the run still succeeds.
           # The key only ever lives in memory; nothing writes it to files or logs.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+
+      - name: Refresh cross-universe market mood & prediction pulse (soft-fails offline)
+        run: python -m fxradar.realtime --once --allow-live-if-configured --write --fetch-feeds || echo "realtime pulse refresh skipped"
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
 
       - name: Commit refreshed artifacts (+ the README live-record block and badge JSON)
         run: |

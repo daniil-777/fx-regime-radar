@@ -1,0 +1,55 @@
+name: deploy-fly
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-fly
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check FLY_API_TOKEN configuration
+        id: fly_gate
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "${FLY_API_TOKEN:-}" ]; then
+            echo "FLY_API_TOKEN secret is unset — skipping Fly.io deployment."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.fly_gate.outputs.enabled == 'true'
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.fly_gate.outputs.enabled == 'true'
+
+      - name: Deploy Rust presenter & API service (deploy/fly/presenter.toml)
+        if: steps.fly_gate.outputs.enabled == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --config deploy/fly/presenter.toml --dockerfile deploy/render/serve.Dockerfile --remote-only
+
+      - name: Deploy Streamlit dashboard service (deploy/fly/app.toml)
+        if: steps.fly_gate.outputs.enabled == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          APP_CFG="deploy/fly/app.toml"
+          if [ ! -f "$APP_CFG" ]; then
+            APP_CFG="deploy/fly/dashboard.toml"
+          fi
+          flyctl deploy --config "$APP_CFG" --dockerfile deploy/Dockerfile --remote-only
