@@ -590,10 +590,13 @@ def parse_feed_xml(
                     link = candidate
             elif cname in {"pubdate", "published", "updated", "date"} and ctext and not pub_raw:
                 pub_raw = ctext
-            elif cname in {"description", "summary", "content", "encoded"} and ctext:
-                if len(ctext) > len(summary):
-                    _, stripped = strip_html_boilerplate(f"<p>{ctext}</p>")
-                    summary = stripped or re.sub(r"<[^>]+>", " ", ctext).strip()
+            elif (
+                cname in {"description", "summary", "content", "encoded"}
+                and ctext
+                and len(ctext) > len(summary)
+            ):
+                _, stripped = strip_html_boilerplate(f"<p>{ctext}</p>")
+                summary = stripped or re.sub(r"<[^>]+>", " ", ctext).strip()
 
         if not link or not pub_raw:
             continue

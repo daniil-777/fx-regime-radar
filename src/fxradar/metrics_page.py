@@ -97,10 +97,11 @@ def _partners(tracking_path: Path) -> tuple[int, float]:
             if (row.get("status") or "").strip().lower() != "signed":
                 continue
             n += 1
+            raw_chf = (row.get("monthly_chf") or "0").strip()
             try:
-                chf += float(row.get("monthly_chf") or 0)
+                chf += float(raw_chf)
             except ValueError:
-                pass
+                continue
     return n, round(chf, 2)
 
 

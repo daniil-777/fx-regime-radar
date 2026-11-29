@@ -109,6 +109,7 @@ class Evidence:
     mood: str = ""
     section: str = ""
     passage_sha256: str = ""
+    source_tier: str = "official_institution"
     doc_mood: dict[str, Any] | None = None
     facts: list[dict[str, Any]] = field(default_factory=list)
 
@@ -548,6 +549,7 @@ def _search_local_cb(
         mood=reading.chip_text,
         section=top_hit.section,
         passage_sha256=top_hit.passage_sha256,
+        source_tier=top_hit.source_tier,
         doc_mood=mood_payload,
         facts=doc_facts,
     )
@@ -629,6 +631,7 @@ def find_official(
                 },
                 published_at=top_item.published_at,
                 passage_sha256=sha256_text(passage) if passage else "",
+                source_tier=top_item.source_tier,
             )
             atomic_write_text(cache, json.dumps(asdict(ev), sort_keys=True))
             return ev

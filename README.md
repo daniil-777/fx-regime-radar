@@ -2,7 +2,7 @@
 
 **[Library Reference →](docs/LIBRARY.md)** · **[Grounded Q&A Architecture →](docs/AGENTIC_SEARCH.md)** · **[2026-11 System Audit →](docs/AUDIT_2026_11.md)** · **[Document Mood Study →](reports/doc_mood_study.md)**
 
-[![ci](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml) [![daily refresh](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml) [![rust engine](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml) [![live record](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/daniil-777/fx-regime-radar/main/data/badges/live_record.json&style=flat-square)](#track-record--frozen-test-vs-live-forward-record) ![python](https://img.shields.io/badge/python-3.11-8A94A6?style=flat-square) ![version](https://img.shields.io/badge/version-2.42.0-8A94A6?style=flat-square) ![use](https://img.shields.io/badge/use-educational-8A94A6?style=flat-square)
+[![ci](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml) [![daily refresh](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml) [![rust engine](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml) [![live record](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/daniil-777/fx-regime-radar/main/data/badges/live_record.json&style=flat-square)](#track-record--frozen-test-vs-live-forward-record) ![python](https://img.shields.io/badge/python-3.11-8A94A6?style=flat-square) ![version](https://img.shields.io/badge/version-2.43.0-8A94A6?style=flat-square) ![use](https://img.shields.io/badge/use-educational-8A94A6?style=flat-square)
 
 <sub>Badges are real: <code>ci</code> runs lint + the full test suite on every push, <code>daily refresh</code> is the 06:00 UTC pipeline, <code>rust engine</code> replays 302 golden vectors against frozen weights, and <code>live record</code> is regenerated daily from the SHA-256 hash-chained ledger below.</sub>
 
@@ -21,7 +21,7 @@ A **weather station for currency markets** — shipped as both a **PEP 561 typed
 
 | Pillar | What It Does | Key Engineering Guarantee |
 |---|---|---|
-| **1. `fxradar` Python Library & CLI** ([`docs/LIBRARY.md`](docs/LIBRARY.md)) | Lazy-imported (`<20 ms`) SDK for official document understanding & causal mood (`fxradar.docs`), sub-ms hybrid search (`DocumentSearchIndex`), multi-turn grounded Q&A (`RadarChatSession`), regime-conditional VaR/ES (`price_exposure`), and point-in-time data validation (`diagnose_all`). | Zero eager ML/LLM imports; `17:00 America/New_York` close & exact-instant `as_of` causality; SHA-256 passage receipts. |
+| **1. `fxradar` Python Library & CLI** ([`docs/LIBRARY.md`](docs/LIBRARY.md)) | Lazy-imported (`<10 ms`) SDK for 14-institution official documents & curated financial news (`fxradar.docs`, `fxradar.news`), multilingual RRF hybrid search (`HybridRetriever`, `TavilyClient`), multi-turn grounded Q&A (`RadarChatSession`), regime-conditional VaR/ES (`price_exposure`), and PIT data validation (`diagnose_all`). | Zero eager ML/LLM imports; two-tier domain isolation (`ALLOWLIST_DOMAINS` vs `NEWS_ALLOWLIST_DOMAINS`); historical `as_of` blocks live web calls (`0` sockets); SHA-256 receipts. |
 | **2. Causal Market Models & Live Ledger** ([`src/fxradar/`](src/fxradar/)) | Filtered 4-state Gaussian HMM (*nowcast*), calibrated XGBoost + Mondrian conformal band (*5-day regime-change risk*), calm-only MLP autoencoder (*anomaly siren*), and Adams–MacKay BOCPD (*3-vote consensus*). | Truncation-invariant bit-for-bit; 5-day split embargo; every weekday forecast sealed in an append-only SHA-256 chain before outcomes exist. |
 | **3. Rust `axum` Serving Wall & Grounded Presenter** ([`rust/fxradar-serve/`](rust/fxradar-serve/)) | Standalone Rust inference (`0.43 ms`/row), tiered API keys, SSRF-hardened signed webhooks, `/api/treasury`, and a voice/text AI presenter ([`docs/AGENTIC_SEARCH.md`](docs/AGENTIC_SEARCH.md)). | Replays 302 golden vectors on boot (`1e-8` feature / `1e-6` output parity or `exit(1)`); 5 output gates block ungrounded numbers and direction words. |
 
@@ -35,37 +35,36 @@ Install in editable mode (`Python 3.11+`):
 make setup   # or: pip install -r requirements.txt && pip install -e .
 ```
 
-### 10-Line Python Tour (`import fxradar` in `<20 ms`)
+### 10-Line Python Tour (`import fxradar` in `<10 ms`)
 
 ```python
 import fxradar
 
-docs = fxradar.docs.load_all_documents(as_of="2026-11-05")
-brief = fxradar.docs.summarize_mood_briefing(docs, as_of="2026-11-05")
-hits = fxradar.DocumentSearchIndex(docs).search("policy rate inflation", institution="ECB", as_of="2026-11-05")
+retriever = fxradar.HybridRetriever.from_directories()
+res = retriever.retrieve("Leitzins Teuerung", institution="SNB", as_of="2026-11-05", live=True)  # historical as_of blocks live web (0 calls)!
+news_item = fxradar.docs.score_news_item("SNB holds policy rate", "Policy rate kept at 0.0% amid low inflation.", url="https://www.reuters.com/markets/snb/", published_at="2026-11-05T09:30:00+01:00")
+news_snap = fxradar.summarize_news_mood([news_item], as_of="2026-11-05")
 
 chat = fxradar.RadarChatSession(as_of="2026-11-26")
-turn1 = chat.ask("What is the regime on USD/JPY?")
-turn2 = chat.ask("What did the SNB decide?")  # verified passage + SHA-256 receipt
-
-hedge = fxradar.price_exposure("EURUSD", amount=800_000, home_ccy="CHF", horizon_weeks=2)
-health = fxradar.diagnose_all()
-print(brief.dispersion_alert.level, hits[0].doc_id, turn1.route, turn2.receipts[0], hedge.var_99_home, health["overall_status"])
+turn1, turn2 = chat.ask("What is the regime on USD/JPY?"), chat.ask("What did the SNB decide?")
+hedge, health = fxradar.price_exposure("EURUSD", amount=800_000, home_ccy="CHF", horizon_weeks=2), fxradar.diagnose_all()
+print(res.hits[0].doc_id, res.diagnostics.live_blocked_reason, round(news_snap.news_mood_index, 1), turn1.route, turn2.receipts[0], hedge.var_99_home, health["overall_status"])
 ```
 
 Full API signatures, dataclasses, and causality rules: **[`docs/LIBRARY.md`](docs/LIBRARY.md)**.
 
-### 6-Command CLI (`fxradar` / `python -m fxradar`)
+### 7-Command CLI (`fxradar` / `python -m fxradar`)
 
-Every subcommand runs offline against local artifacts and supports `--json` and `--data-dir`:
+Every subcommand runs offline by default against local artifacts and supports `--json` and `--data-dir` (opt-in `--live` calls allow-listed Tavily only on non-historical `as_of`):
 
 ```bash
-fxradar status                                              # regimes, stability index, data_through, live ledger summary
-fxradar mood --briefing                                     # institutional mood index, policy dispersion, per-bank stance & facts
-fxradar docs search "policy rate" --institution ECB --k 3   # sub-ms point-in-time BM25F + char 4-gram search with SHA-256 receipts
-fxradar ask "What did the SNB decide?"                      # 5-gate grounded Q&A across 23 pairs, ledger, VaR, and CB statements
-fxradar diagnose-data                                       # external series freshness, release-lag, gap, and bound diagnostics
-fxradar verify-ledger                                       # pure-stdlib SHA-256 hash-chain verification (435 rows)
+fxradar status                                                    # regimes, stability index, data_through, live ledger summary
+fxradar mood --briefing                                           # institutional mood index, policy dispersion, per-bank stance & facts
+fxradar docs search "Leitzins" --institution SNB --k 3            # multilingual BM25F + char 4-gram + optional --live / --include-news RRF
+fxradar news search "inflation policy rate" --days 7              # allow-listed financial & macro news search (local + optional --live)
+fxradar ask "What did the SNB decide?"                            # 5-gate grounded Q&A across 23 pairs, ledger, VaR, CB docs, and macro news
+fxradar diagnose-data                                             # external series freshness, release-lag, gap, and bound diagnostics
+fxradar verify-ledger                                             # pure-stdlib SHA-256 hash-chain verification (435 rows)
 ```
 
 ---
@@ -114,8 +113,8 @@ flowchart LR
     end
 
     subgraph surfaces ["3 · Grounded Surfaces (Read Artifacts Only)"]
-        ATOMIC --> LIB["fxradar Python SDK & CLI<br/>DocumentSearchIndex (0.57 ms p50)<br/>RadarChatSession · price_exposure"]
-        ATOMIC --> APP["Streamlit Console<br/>Zero runtime hmmlearn<br/>Design-token CSS"]
+        ATOMIC --> LIB["fxradar Python SDK & CLI<br/>HybridRetriever (RRF + Tavily)<br/>RadarChatSession · docs.news · price_exposure"]
+        ATOMIC --> APP["Streamlit Console<br/>Zero runtime hmmlearn<br/>Source-tier & mood chips"]
         ATOMIC --> AVATAR["Grounded AI Presenter<br/>Deterministic lanes first<br/>5 Output Gates + Receipts"]
         AXUM --> AVATAR
         AXUM --> APP
@@ -143,17 +142,18 @@ flowchart LR
 
 The Rust service imports nothing from Python. On startup it verifies SHA-256 hashes for all 9 files in `models/bundle_v1.4.0` and replays **302 golden vectors** from raw price windows through feature extraction, HMM forward filtering, and ONNX models (`max_abs_diff <= 1.9e-13` on features, `3.8e-7` on `change_risk_5d`); any mismatch aborts startup with `exit(1)`.
 
-- **Security & Hardening (`v2.42.0`)**: SHA-256 hashed API keys and `avatar_sessions` in SQLite (raw secret returned once at creation), fixed 32-byte SHA-256 digest comparisons across auth/Stripe/ops/webhook signatures, and dual registration + pre-delivery DNS IP validation on webhooks (`https://` required, redirects disabled, loopback/RFC1918/link-local/metadata ranges blocked).
+- **Security & Hardening (`v2.43.0`)**: SHA-256 hashed API keys and `avatar_sessions` in SQLite (raw secret returned once at creation), fixed 32-byte SHA-256 digest comparisons across auth/Stripe/ops/webhook signatures, and dual registration + pre-delivery DNS IP validation on webhooks (`https://` required, redirects disabled, loopback/RFC1918/link-local/metadata ranges blocked).
 - **Latency**: `0.43 ms` single-row scoring (`p50 = 0.42 ms`, `p99 = 0.48 ms`, `~2,260 rows/s` single-threaded; [`rust/BENCH.md`](rust/BENCH.md)).
 
-### Grounded AI Presenter, Q&A & Document Intelligence
+### Grounded AI Presenter, Q&A, Official Documents & Financial News
 
 Both the Rust voice/text presenter (`/api/avatar/*`, [`docs/AGENTIC_SEARCH.md`](docs/AGENTIC_SEARCH.md)) and the Python `RadarChatSession` / Streamlit **Ask** surface follow the same safety architecture:
 
 1. **Raw-utterance guards first**: EN/DE/FR price-direction and personal trade-advice prompts are refused *before* elliptical reference resolution (`"Will EUR/USD rally?"` followed by `"And USD/CHF?"` cannot launder a forecast request).
-2. **Deterministic lanes before any LLM**: Market conditions across all 23 covered pairs (with explicit refusals on uncovered currencies such as `TRY`, `NOK`, `CNY`, or commodities — never silently substituting `EUR/USD`), sealed-ledger & archive lookups, `fxradar.scenario` exposure VaR/ES tables, cross-bank mood briefings, and sub-millisecond `DocumentSearchIndex` (`p50 = 0.57 ms` on APFS) run deterministically; the LLM is strictly an optional novel-question tail.
-3. **Parametric-memory wall ([`docs/why-we-refuse-the-backtest.md`](docs/why-we-refuse-the-backtest.md))**: Historical central-bank statements (`data/cb/*.json`) are scored exclusively by the memoryless, negation-aware, section-weighted `DocMoodScorer` over SHA-256-pinned lexicons (`data/lexicon/*`). Neural/LLM scorers (`FinBERT`, `claude-haiku-4-5`) enforce `published_at >= 2026-08-17` via `assert_live_only`.
-4. **Five post-generation gates (`G1`–`G5`)**: Schema/enum validation, official HTTPS domain allowlist, verbatim passage SHA-256 match, direction/advice vocabulary ban, and canonical numeric grounding against published artifacts (blocking user-planted numbers in sycophantic LLM replies).
+2. **Deterministic lanes before any LLM**: Market conditions across all 23 covered pairs (with explicit refusals on uncovered currencies such as `TRY`, `NOK`, `CNY`, or commodities — never silently substituting `EUR/USD`), sealed-ledger & archive lookups, `fxradar.scenario` exposure VaR/ES tables, cross-bank mood briefings, wire-deduplicated macro news (`fxradar.docs.news`), and multilingual `HybridRetriever` (`p50 = 0.57 ms` local inverted index + Reciprocal Rank Fusion over allow-listed `TavilyClient`) run deterministically; the LLM is strictly an optional novel-question tail.
+3. **Two-tier source isolation & historical `as_of` firewall**: Tier-1 official institutions (`14` G10 central banks + multilateral/statistical agencies in `ALLOWLIST_DOMAINS`) and Tier-2 curated financial news outlets (`13` outlets in `NEWS_ALLOWLIST_DOMAINS`) are strictly separated — `official_fact` never admits commercial news URLs, and `HybridRetriever` makes **zero** live Tavily calls whenever `as_of` is historical (`live_blocked_reason == "historical_as_of"`).
+4. **Parametric-memory wall ([`docs/why-we-refuse-the-backtest.md`](docs/why-we-refuse-the-backtest.md))**: Historical central-bank statements (`data/cb/*.json`) are scored exclusively by the memoryless, negation-aware, section-weighted `DocMoodScorer` over SHA-256-pinned lexicons (`data/lexicon/*`). Neural/LLM scorers (`FinBERT`, `claude-haiku-4-5`) enforce `published_at >= 2026-08-17` via `assert_live_only`.
+5. **Five post-generation gates (`G1`–`G5`)**: Schema/enum validation, tier-isolated HTTPS domain allowlist, verbatim passage SHA-256 match, direction/advice vocabulary ban, and canonical numeric grounding against published artifacts (blocking user-planted numbers in sycophantic LLM replies).
 
 ---
 
@@ -219,7 +219,7 @@ data/                Committed Parquet/JSON artifacts, 191+ official CB statemen
 models/              Frozen champion weights & models/bundle_v1.4.0 (manifest + SHA-256 + 302 goldens)
 reports/             Frozen & live validation scoreboards, calibration plots, doc_mood_study.md
 docs/                LIBRARY.md, AGENTIC_SEARCH.md, AUDIT_2026_11.md, API.md, TREASURY.md, 53-pp PDF
-tests/               500+ Python tests + 154 Rust unit/integration tests (offline, deterministic)
+tests/               640+ Python tests + 154 Rust unit/integration tests (offline, deterministic)
 ```
 
 ---

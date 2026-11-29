@@ -181,68 +181,6 @@ def _cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
-def _build_fallback_mood_briefing(
-    docs: Sequence[Any],
-    comp: Any,
-    *,
-    as_of: str | None = None,
-) -> dict[str, Any]:
-    """Deterministic cross-bank briefing payload used when `fxradar.docs.briefing` is not present."""
-    from fxradar.docs.mood import DocMoodScorer  # noqa: PLC0415
-    from fxradar.docs.understand import chunk_document, extract_facts  # noqa: PLC0415
-
-    scorer = DocMoodScorer()
-    latest_by_inst: dict[str, Any] = {}
-    for rec in docs:
-        prev = latest_by_inst.get(rec.institution)
-        if prev is None or rec.published_at >= prev.published_at:
-            latest_by_inst[rec.institution] = rec
-
-    institutions_out: dict[str, Any] = {}
-    for inst in sorted(latest_by_inst):
-        rec = latest_by_inst[inst]
-        rdg = scorer.score_document(rec)
-        chunks = chunk_document(rec, max_chars=450, include_boilerplate=False)
-        facts = [
-            {
-                "fact_type": f.fact_type,
-                "value": f.value,
-                "unit": f.unit,
-                "raw_span": f.raw_span,
-                "section_type": f.section_type,
-            }
-            for f in extract_facts(rec)
-        ]
-        institutions_out[inst] = {
-            "doc_id": rec.doc_id,
-            "published_at": rec.published_at,
-            "stance_label": rdg.stance_label,
-            "tone": round(rdg.tone, 4),
-            "uncertainty": round(rdg.uncertainty, 4),
-            "stress_score": round(rdg.stress_score, 4),
-            "lead_passage": chunks[0].passage if chunks else "",
-            "sha256": rec.sha256,
-            "facts": facts,
-        }
-
-    disp = float(comp.policy_dispersion) if comp is not None else 0.0
-    alert = "elevated_dispersion" if disp >= 0.35 else "aligned"
-    summary_text = (
-        f"As of {comp.date if comp is not None else (as_of or 'unknown')}, institutional document "
-        f"mood index is {comp.mood_index:.1f}/100 with cross-bank policy dispersion {disp:.3f} "
-        f"({alert.replace('_', ' ')})."
-        if comp is not None
-        else "No active central-bank mood composite available."
-    )
-    return {
-        "as_of": comp.date if comp is not None else as_of,
-        "dispersion_alert": alert,
-        "summary_text": summary_text,
-        "summary": summary_text,
-        "institutions": institutions_out,
-    }
-
-
 def _cmd_mood(args: argparse.Namespace) -> int:
     import pandas as pd  # noqa: PLC0415
 
@@ -304,18 +242,9 @@ def _cmd_mood(args: argparse.Namespace) -> int:
 
     briefing_dict: dict[str, Any] | None = None
     if getattr(args, "briefing", False):
-        try:
-            from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+        from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
 
-            raw_brief = summarize_mood_briefing(docs, as_of=args.as_of)
-            if hasattr(raw_brief, "to_dict"):
-                briefing_dict = raw_brief.to_dict()
-            elif isinstance(raw_brief, dict):
-                briefing_dict = dict(raw_brief)
-            else:
-                briefing_dict = {"summary": str(raw_brief)}
-        except ImportError:
-            briefing_dict = _build_fallback_mood_briefing(docs, comp, as_of=args.as_of)
+        briefing_dict = summarize_mood_briefing(docs, as_of=args.as_of).to_dict()
         payload["briefing"] = briefing_dict
 
     if comp is None:

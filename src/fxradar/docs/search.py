@@ -108,19 +108,6 @@ _SECTION_PRIORITY: dict[str, float] = {
     "boilerplate": 0.10,
 }
 
-_EXTENDED_INSTITUTION_ALIASES: dict[str, str] = {
-    "boj": "BOJ",
-    "bank of japan": "BOJ",
-    "boc": "BOC",
-    "bank of canada": "BOC",
-    "rba": "RBA",
-    "reserve bank of australia": "RBA",
-    "rbnz": "RBNZ",
-    "reserve bank of new zealand": "RBNZ",
-    "riksbank": "RIKSBANK",
-    "sveriges riksbank": "RIKSBANK",
-}
-
 # Multilingual (EN/DE/FR) macro, monetary-policy, and FX slang query expansions.
 # Expanded tokens receive weight `0.45` (vs `1.0` for literal query tokens) so exact matches
 # always outrank synonym expansions while non-English/acronym queries achieve high recall.
@@ -522,7 +509,7 @@ class DocumentSearchIndex:
         cleaned = raw.strip()
         if not cleaned or cleaned.lower() in {"all", "none", "*"}:
             return None
-        return _EXTENDED_INSTITUTION_ALIASES.get(cleaned.lower()) or cleaned.upper()
+        return cleaned.upper()
 
     def _resolve_institutions(
         self, institution: str | Sequence[str] | None

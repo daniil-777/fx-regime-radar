@@ -28,7 +28,7 @@ from fxradar.external.atomic import atomic_write_bytes, atomic_write_json
 
 log = logging.getLogger(__name__)
 
-DEFAULT_USER_AGENT = "fx-regime-radar/2.42.0 (educational research; polite conditional caching)"
+DEFAULT_USER_AGENT = "fx-regime-radar/2.43.0 (educational research; polite conditional caching)"
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({408, 429, 500, 502, 503, 504})
 
 

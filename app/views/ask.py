@@ -1,14 +1,13 @@
 """Ask — one input, five outcomes, every answer templated from data with receipts (phase 46).
 
 Routing is rules first and a small model second; the model only ever emits an enum. Documents
-come from five official central-bank sites, cached per day, quoted verbatim with receipts.
+come from allow-listed official central-bank sites, cached per day, quoted verbatim with receipts.
 This page computes no numbers: it reads the daily artifact and fetches documents.
 """
 
 from __future__ import annotations
 
 import html
-import re
 import subprocess
 import sys
 import time
@@ -22,26 +21,19 @@ _APP_DIR = Path(__file__).resolve().parents[1]
 if str(_APP_DIR) not in sys.path:
     sys.path.insert(0, str(_APP_DIR))
 
-try:
-    from fxradar.ask import log as asklog
-    from fxradar.ask import render as askrender
-    from fxradar.ask import retrieve as askretrieve
-    from fxradar.ask import rules as askrules
-    from fxradar.ask.route import route_with_meta
-except ImportError:  # pragma: no cover — pre-merge compatibility shim
-    _ROOT_DIR = Path(__file__).resolve().parents[2]
-    if str(_ROOT_DIR) not in sys.path:
-        sys.path.insert(0, str(_ROOT_DIR))
-    from ask import log as asklog  # type: ignore[no-redef]
-    from ask import render as askrender  # type: ignore[no-redef]
-    from ask import retrieve as askretrieve  # type: ignore[no-redef]
-    from ask import rules as askrules  # type: ignore[no-redef]
-    from ask.route import route_with_meta  # type: ignore[no-redef]
-
 import fxradar  # noqa: E402
 import ui  # noqa: E402
 from fxradar import config, universes  # noqa: E402
+from fxradar.ask import log as asklog  # noqa: E402
+from fxradar.ask import render as askrender  # noqa: E402
+from fxradar.ask import retrieve as askretrieve  # noqa: E402
+from fxradar.ask import rules as askrules  # noqa: E402
+from fxradar.ask.route import route_with_meta  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
+from fxradar.docs.sources import (  # noqa: E402
+    infer_institution_from_url,
+    infer_news_source_from_url,
+)
 
 _PRESS = {
     "SNB": "https://www.snb.ch/en/news-publications/press-releases",
@@ -58,117 +50,6 @@ _DOMAIN = {
     "BIS": "bis.org",
 }
 
-_COVERED_WORDS: tuple[tuple[str, str, str], ...] = (
-    ("eurusd", "EURUSD", "fx"),
-    ("euro", "EURUSD", "fx"),
-    ("euros", "EURUSD", "fx"),
-    ("eur", "EURUSD", "fx"),
-    ("usdchf", "USDCHF", "fx"),
-    ("franc", "USDCHF", "fx"),
-    ("francs", "USDCHF", "fx"),
-    ("swissie", "USDCHF", "fx"),
-    ("swissy", "USDCHF", "fx"),
-    ("chf", "USDCHF", "fx"),
-    ("gbpusd", "GBPUSD", "fx"),
-    ("pound", "GBPUSD", "fx"),
-    ("pounds", "GBPUSD", "fx"),
-    ("sterling", "GBPUSD", "fx"),
-    ("cable", "GBPUSD", "fx"),
-    ("gbp", "GBPUSD", "fx"),
-    ("usdjpy", "USDJPY", "g10"),
-    ("yen", "USDJPY", "g10"),
-    ("jpy", "USDJPY", "g10"),
-    ("audusd", "AUDUSD", "g10"),
-    ("aussie", "AUDUSD", "g10"),
-    ("aud", "AUDUSD", "g10"),
-    ("usdcad", "USDCAD", "g10"),
-    ("loonie", "USDCAD", "g10"),
-    ("cad", "USDCAD", "g10"),
-    ("nzdusd", "NZDUSD", "g10"),
-    ("kiwi", "NZDUSD", "g10"),
-    ("nzd", "NZDUSD", "g10"),
-    ("eurgbp", "EURGBP", "g10"),
-    ("eurjpy", "EURJPY", "g10"),
-    ("usdsek", "USDSEK", "g10"),
-    ("krona", "USDSEK", "g10"),
-    ("sek", "USDSEK", "g10"),
-    ("usdmxn", "USDMXN", "em"),
-    ("peso", "USDMXN", "em"),
-    ("pesos", "USDMXN", "em"),
-    ("mxn", "USDMXN", "em"),
-    ("usdbrl", "USDBRL", "em"),
-    ("brazilian", "USDBRL", "em"),
-    ("brl", "USDBRL", "em"),
-    ("usdzar", "USDZAR", "em"),
-    ("rand", "USDZAR", "em"),
-    ("zar", "USDZAR", "em"),
-    ("usdpln", "USDPLN", "em"),
-    ("zloty", "USDPLN", "em"),
-    ("pln", "USDPLN", "em"),
-    ("usdrub", "USDRUB", "em"),
-    ("ruble", "USDRUB", "em"),
-    ("rouble", "USDRUB", "em"),
-    ("rub", "USDRUB", "em"),
-    ("btcusd", "BTC-USD", "crypto"),
-    ("bitcoin", "BTC-USD", "crypto"),
-    ("btc", "BTC-USD", "crypto"),
-    ("ethusd", "ETH-USD", "crypto"),
-    ("ethereum", "ETH-USD", "crypto"),
-    ("ether", "ETH-USD", "crypto"),
-    ("eth", "ETH-USD", "crypto"),
-    ("xrpusd", "XRP-USD", "crypto"),
-    ("ripple", "XRP-USD", "crypto"),
-    ("xrp", "XRP-USD", "crypto"),
-    ("bnbusd", "BNB-USD", "crypto"),
-    ("binance", "BNB-USD", "crypto"),
-    ("bnb", "BNB-USD", "crypto"),
-    ("adausd", "ADA-USD", "crypto"),
-    ("cardano", "ADA-USD", "crypto"),
-    ("ada", "ADA-USD", "crypto"),
-)
-
-_UNCOVERED_MARKETS: tuple[tuple[str, str], ...] = (
-    ("lira", "The Turkish lira (TRY)"),
-    ("turkish", "The Turkish lira (TRY)"),
-    ("try", "TRY"),
-    ("usdtry", "USD/TRY"),
-    ("krone", "The Norwegian krone (NOK)"),
-    ("norwegian", "The Norwegian krone (NOK)"),
-    ("nok", "NOK"),
-    ("usdnok", "USD/NOK"),
-    ("danish", "The Danish krone (DKK)"),
-    ("dkk", "DKK"),
-    ("singapore", "The Singapore dollar (SGD)"),
-    ("sgd", "SGD"),
-    ("yuan", "The Chinese yuan (CNY)"),
-    ("renminbi", "The Chinese yuan (CNY)"),
-    ("cny", "CNY"),
-    ("hkd", "HKD"),
-    ("rupee", "The Indian rupee (INR)"),
-    ("inr", "INR"),
-    ("won", "The Korean won (KRW)"),
-    ("krw", "KRW"),
-    ("baht", "The Thai baht (THB)"),
-    ("thb", "THB"),
-    ("shekel", "The Israeli shekel (ILS)"),
-    ("ils", "ILS"),
-    ("forint", "The Hungarian forint (HUF)"),
-    ("huf", "HUF"),
-    ("koruna", "The Czech koruna (CZK)"),
-    ("czk", "CZK"),
-    ("gold", "Gold (XAU)"),
-    ("xau", "Gold (XAU)"),
-    ("xauusd", "XAU/USD"),
-    ("silver", "Silver (XAG)"),
-    ("xag", "Silver (XAG)"),
-    ("oil", "Crude oil"),
-    ("brent", "Brent crude"),
-    ("wti", "WTI crude"),
-    ("solana", "Solana (SOL)"),
-    ("dogecoin", "Dogecoin (DOGE)"),
-    ("doge", "Dogecoin (DOGE)"),
-)
-
 
 @dataclass(frozen=True)
 class MarketLookup:
@@ -181,53 +62,16 @@ class MarketLookup:
 def resolve_question_market(question: str) -> MarketLookup:
     """Resolve any named market across all 23 covered pairs or explicitly flag uncovered markets.
 
-    Delegates to `fxradar.ask.rules.resolve_market_mention` when available so both the library and
-    the Streamlit surface enforce one rule: never substitute `EUR/USD` for another named market.
+    Delegates to `fxradar.ask.rules.resolve_market_mention` so both the library and the Streamlit
+    surface enforce one rule: never substitute `EUR/USD` for another named market.
     """
-    resolver = getattr(askrules, "resolve_market_mention", None)
-    if callable(resolver):
-        res = resolver(question)
-        status = str(getattr(res, "status", "none"))
-        pair = getattr(res, "pair", None)
-        uni = getattr(res, "universe", None)
-        label = str(getattr(res, "label", "") or (pair or ""))
-        if status in {"covered", "uncovered", "none"}:
-            return MarketLookup(status=status, pair=pair, universe=uni, label=label)
-
-    q = (question or "").lower()
-    compact = "".join(c for c in q if c.isalnum())
-    words = set(re.split(r"[^a-z0-9]+", q)) - {""}
-
-    for uni_name, uni_spec in universes.UNIVERSES.items():
-        for pair in uni_spec.pairs:
-            code = pair.lower().replace("-", "")
-            if code in compact:
-                return MarketLookup(
-                    status="covered",
-                    pair=pair,
-                    universe=uni_name,
-                    label=uni_spec.display(pair),
-                )
-
-    for word, pair, uni_name in _COVERED_WORDS:
-        if word in words:
-            # Bare "try" is an English verb ("try one of the examples") unless uppercase TRY or lira
-            return MarketLookup(
-                status="covered",
-                pair=pair,
-                universe=uni_name,
-                label=universes.get(uni_name).display(pair),
-            )
-
-    raw_words = set(re.split(r"[^A-Za-z0-9]+", question or "")) - {""}
-    for word, label in _UNCOVERED_MARKETS:
-        if word == "try":
-            if "TRY" in raw_words or "usdtry" in compact or "eurtry" in compact:
-                return MarketLookup(status="uncovered", label="TRY")
-            continue
-        if word in words or (len(word) >= 6 and word in compact):
-            return MarketLookup(status="uncovered", label=label)
-
+    res = askrules.resolve_market_mention(question)
+    status = str(getattr(res, "status", "none"))
+    pair = getattr(res, "pair", None)
+    uni = getattr(res, "universe", None)
+    label = str(getattr(res, "label", "") or (pair or ""))
+    if status in {"covered", "uncovered", "none"}:
+        return MarketLookup(status=status, pair=pair, universe=uni, label=label)
     return MarketLookup(status="none")
 
 
@@ -282,7 +126,7 @@ def _all_latest_stats(stamps: tuple[tuple[str, float], ...]) -> dict[str, dict]:
 
 
 def _stats_for(question: str) -> tuple[dict | None, MarketLookup]:
-    """Return `(stats_dict, MarketLookup)` without ever substituting `EUR/USD` for another market."""
+    """Return `(stats_dict, MarketLookup)` without substituting `EUR/USD` for another market."""
     lookup = resolve_question_market(question)
     if lookup.status == "uncovered":
         return None, lookup
@@ -311,19 +155,57 @@ def _chip(text: str, accent: bool = False) -> str:
     )
 
 
+def _resolve_source_tier_chip(card, evidence) -> str:
+    """Resolve `'official'` or `'news'` tier badge from `evidence` or `card.source_url`."""
+    raw_tier = str(getattr(evidence, "source_tier", "") or "").strip().lower()
+    if raw_tier in {"financial_news", "news"}:
+        return "news"
+    if raw_tier in {"official_institution", "official"}:
+        return "official"
+
+    candidates: list[str] = []
+    ev_url = str(getattr(evidence, "url", "") or "").strip()
+    if ev_url:
+        candidates.append(ev_url)
+    ev_dom = str(getattr(evidence, "domain", "") or "").strip().lstrip(".")
+    if ev_dom:
+        candidates.append(f"https://{ev_dom}/")
+    card_url = str(getattr(card, "source_url", "") or "").strip()
+    if card_url:
+        candidates.append(card_url)
+
+    for probe in candidates:
+        if infer_news_source_from_url(probe) is not None:
+            return "news"
+        if infer_institution_from_url(probe) is not None:
+            return "official"
+    return ""
+
+
 def _evidence_chips(card, evidence=None) -> list[tuple[str, bool]]:
-    """Combine `card.receipts` with publication date and document mood chips when available."""
+    """Combine `card.receipts` with source-tier, publication-date, and document-mood chips."""
     chips: list[tuple[str, bool]] = [
         (str(c), str(c).lower().startswith("mood")) for c in card.receipts
     ]
-    existing_lower = " ".join(c.lower() for c, _ in chips)
+    existing_exact = {c.strip().lower() for c, _ in chips}
+    existing_joined = " ".join(c.lower() for c, _ in chips)
+
+    if evidence is not None or getattr(card, "source_url", ""):
+        tier_label = _resolve_source_tier_chip(card, evidence)
+        if (
+            tier_label
+            and tier_label not in existing_exact
+            and f"tier {tier_label}" not in existing_exact
+        ):
+            chips.append((tier_label, tier_label == "official"))
+
     if evidence is not None:
         pub = str(
             getattr(evidence, "published_at", "") or getattr(evidence, "pub_date", "") or ""
         ).strip()
         if pub:
             pub_day = pub[:10]
-            if pub_day.lower() not in existing_lower and "published" not in existing_lower:
+            if pub_day.lower() not in existing_joined and "published" not in existing_joined:
                 chips.append((f"published {pub_day}", False))
         mood = str(
             getattr(evidence, "mood", "")
@@ -331,7 +213,7 @@ def _evidence_chips(card, evidence=None) -> list[tuple[str, bool]]:
             or getattr(evidence, "doc_mood", "")
             or ""
         ).strip()
-        if mood and mood.lower() not in existing_lower:
+        if mood and mood.lower() not in existing_joined:
             label = mood if mood.lower().startswith("mood") else f"mood {mood}"
             chips.append((label, True))
     return chips
@@ -351,12 +233,14 @@ def _card_html(card, evidence=None) -> str:
         _chip(text, accent=is_accent) for text, is_accent in _evidence_chips(card, evidence)
     )
     src = (
-        f'&nbsp;<a href="{html.escape(card.source_url)}" style="color:{ui.ACCENT};font-size:12px;">view source ↗</a>'
+        f'&nbsp;<a href="{html.escape(card.source_url)}" '
+        f'style="color:{ui.ACCENT};font-size:12px;">view source ↗</a>'
         if card.source_url
         else ""
     )
     receipts = (
-        f'<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">{chips}{src}</div>'
+        f'<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">'
+        f"{chips}{src}</div>"
         if chips or src
         else ""
     )
@@ -372,7 +256,8 @@ def _card_html(card, evidence=None) -> str:
             f'text-transform:uppercase;color:{ui.DIM};">{html.escape(a["heading"])}</div>'
             f'<div style="margin:8px 0 6px;"><span style="color:{lcolor};font-weight:500;'
             f'font-size:17px;">{html.escape(a["light"].upper())}</span>'
-            f'<span style="font-family:{ui.FONT_MONO};font-size:12px;color:{ui.MUTED};"> · balanced tolerance</span></div>'
+            f'<span style="font-family:{ui.FONT_MONO};font-size:12px;color:{ui.MUTED};">'
+            f" · balanced tolerance</span></div>"
             f'<div style="color:{ui.MUTED};max-width:70ch;">{html.escape(a["text"])}</div>'
             f'<div style="color:{ui.DIM};font-size:12.5px;margin-top:6px;max-width:70ch;">'
             f'Review: {html.escape(a["review"])} · <a href="treasury" target="_self" '
@@ -396,11 +281,14 @@ def _card_html(card, evidence=None) -> str:
     return (
         f'<div style="min-height:280px;">'
         f'<div style="font-size:17px;color:{ui.TEXT};">{html.escape(card.verdict)}</div>'
-        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin:2px 0 10px;">{html.escape(card.subline)}</div>'
+        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin:2px 0 10px;">'
+        f"{html.escape(card.subline)}</div>"
         f'<div style="color:{ui.MUTED};max-width:70ch;">{html.escape(card.body)}</div>'
         f"{quote}{receipts}{advice_html}{strip_html}"
-        f'<div style="font-size:12px;color:{ui.DIM};margin-top:12px;">{html.escape(card.footer_note)}</div>'
-        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin-top:4px;">{html.escape(card.trust_line)}</div>'
+        f'<div style="font-size:12px;color:{ui.DIM};margin-top:12px;">'
+        f"{html.escape(card.footer_note)}</div>"
+        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin:4px 0 0;">'
+        f"{html.escape(card.trust_line)}</div>"
         f"</div>"
     )
 
@@ -455,12 +343,13 @@ def _ask(question: str) -> None:
             f'<div style="min-height:280px;color:{ui.DIM};">Checking {domain}…</div>',
             unsafe_allow_html=True,
         )
-        evidence = askretrieve.find_official(routed)
+        evidence = askretrieve.find_official(routed, query=question)
         if evidence is None:
             press = _PRESS.get(routed.institution, _PRESS["SNB"])
             holder.markdown(
                 f'<div style="min-height:280px;color:{ui.MUTED};">{domain} didn\'t respond. '
-                f'Retry, or open the <a href="{press}" style="color:{ui.ACCENT};">official press page ↗</a>.</div>',
+                f'Retry, or open the <a href="{press}" style="color:{ui.ACCENT};">'
+                f"official press page ↗</a>.</div>",
                 unsafe_allow_html=True,
             )
             asklog.append(
@@ -581,8 +470,9 @@ def _render_page() -> None:
         _ask(asked)
     else:
         st.markdown(
-            f'<div style="min-height:280px;color:{ui.DIM};">Ask about today\'s conditions, an official '
-            f"central-bank statement, or anything else — every answer says where it came from.</div>",
+            f'<div style="min-height:280px;color:{ui.DIM};">'
+            f"Ask about today's conditions, an official central-bank statement, or anything else "
+            f"— every answer says where it came from.</div>",
             unsafe_allow_html=True,
         )
 

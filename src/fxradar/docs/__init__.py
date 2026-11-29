@@ -1,22 +1,24 @@
-"""Document Understanding, Market Mood & Point-in-Time Official Search (`fxradar.docs`).
+"""Document Understanding, Financial News, Market Mood & Hybrid Search (`fxradar.docs`).
 
 Public library surface:
 * `schema`: immutable content-hashed records (`DocumentRecord`, `ContextualChunk`, `ExtractedFact`,
-  `DocMoodReading`, `MarketMoodComposite`, `SearchHit`), `effective_date` (`17:00 America/New_York`),
-  and provenance receipts passing `answer_packs.validate_provenance`.
-* `sources` & `ingest`: official institutional allowlist (`FOMC`, `ECB`, `SNB`, `BOE`, `BIS`,
-  `IMF`, `EUROSTAT`, `BLS`, `BEA`), polite conditional ETag/`If-Modified-Since` caching, atomic
-  writes, RSS/Atom/HTML/PDF extraction, and `data/cb/*.json` loading with exact date/timestamp `as_of`.
-* `understand`: 7-way discourse classifier, contextual chunker (`[INSTITUTION | DOC_TYPE | DATE | SECTION]`
-  + verbatim passage), and deterministic policy fact extractor across all covered pairs.
-* `mood` & `live_scorers`: negation-aware & section-weighted causal lexicon mood scorer, bit-for-bit
-  truncation-invariant `build_market_mood_panel`, non-directional `evaluate_mood_vs_regimes`, and
-  `assert_live_only` (`published_at >= 2026-08-17`) wrappers for FinBERT and Stage-2 LLM scoring.
-* `briefing` & `pipeline_stage`: deterministic cross-institution mood briefing (`summarize_mood_briefing`,
-  verified via `narrate.check_narration`) and atomic daily pipeline stage (`doc_mood.parquet` +
-  `doc_mood_summary.json`).
-* `search`: sub-millisecond inverted-index hybrid BM25F + character 4-gram + recency
-  `DocumentSearchIndex` with unconditional date/timestamp `as_of` zero-leakage filtering.
+  `DocMoodReading`, `MarketMoodComposite`, `SearchHit`, `InstitutionSpec`, `NewsSourceSpec`),
+  `effective_date` (`17:00 America/New_York`), and provenance receipts passing
+  `answer_packs.validate_provenance`.
+* `sources` & `ingest`: two-tier allowlist across 14 G10/multilateral official publishers
+  (`ALLOWLIST_DOMAINS`) and 13 curated financial news outlets (`NEWS_ALLOWLIST_DOMAINS`), polite
+  conditional `ETag`/`If-Modified-Since` caching, batch RSS/Atom `ingest_feeds`, HTML metadata/PDF
+  extraction, and `data/cb/*.json` + `data/docs/*.json` loading with exact date/timestamp `as_of`.
+* `understand` & `news`: 7-way discourse classifier, contextual chunker, deterministic policy &
+  macro fact extractor (9 `FACT_TYPES`), headline-weighted macro news classifier, 23-pair entity
+  tagger, wire-deduplicating `cluster_news`, and causal `summarize_news_mood`.
+* `mood`, `briefing` & `live_scorers`: negation-aware & section-weighted `DocMoodScorer`,
+  bit-for-bit truncation-invariant `build_market_mood_panel`, cross-institution
+  `summarize_mood_briefing`, and `assert_live_only` (`>= 2026-08-17`) FinBERT / LLM wrappers.
+* `search`, `tavily` & `retriever`: sub-millisecond inverted-index `DocumentSearchIndex` with
+  multilingual EN/DE/FR & FX-slang `expand_query_terms`, allow-listed offline-testable
+  `TavilyClient`, and Reciprocal Rank Fusion `HybridRetriever` with a strict historical `as_of`
+  causality firewall.
 """
 
 from __future__ import annotations
@@ -37,8 +39,11 @@ from fxradar.docs.ingest import (
     atomic_write_json,
     atomic_write_text,
     build_document_record,
+    build_news_document_record,
     coerce_as_of_date,
+    extract_html_metadata,
     extract_pdf_bytes,
+    ingest_feeds,
     ingest_url,
     is_record_known_as_of,
     load_all_documents,
@@ -68,6 +73,25 @@ from fxradar.docs.mood import (
     latest_market_mood,
     row_to_composite,
 )
+from fxradar.docs.news import (
+    NEWS_EVENT_TYPES,
+    NewsCluster,
+    NewsItem,
+    NewsMoodSnapshot,
+    canonicalize_url,
+    classify_news_event,
+    cluster_news,
+    score_news_item,
+    summarize_news_mood,
+    tag_entities,
+)
+from fxradar.docs.retriever import (
+    HybridRetriever,
+    RetrievalDiagnostics,
+    RetrievalResult,
+    is_historical_as_of,
+    rrf_fuse,
+)
 from fxradar.docs.schema import (
     DEPLOY_DATE,
     FACT_TYPES,
@@ -80,6 +104,7 @@ from fxradar.docs.schema import (
     ExtractedFact,
     InstitutionSpec,
     MarketMoodComposite,
+    NewsSourceSpec,
     SearchHit,
     SemanticSection,
     effective_date,
@@ -87,19 +112,44 @@ from fxradar.docs.schema import (
     sha256_bytes,
     sha256_text,
 )
-from fxradar.docs.search import DocumentSearchIndex
+from fxradar.docs.search import (
+    QUERY_EXPANSION_LEXICON,
+    DocumentSearchIndex,
+    expand_query_terms,
+)
 from fxradar.docs.sources import (
+    ALL_CENTRAL_BANKS,
     ALLOWLIST_DOMAINS,
     CENTRAL_BANKS,
+    EXTENDED_CENTRAL_BANKS,
     INSTITUTIONS,
+    NEWS_ALLOWLIST_DOMAINS,
+    NEWS_SOURCES,
     DisallowedSourceError,
     infer_institution_from_url,
+    infer_news_source_from_url,
+    is_allowed_news_url,
     is_allowed_url,
     normalize_doc_type,
     normalize_institution,
+    normalize_news_source,
     resolve_institution,
+    resolve_news_source,
     stamp_published_at,
+    validate_news_url,
     validate_official_url,
+    validate_source_url,
+)
+from fxradar.docs.tavily import (
+    DEFAULT_NEWS_DOMAINS,
+    DEFAULT_OFFICIAL_DOMAINS,
+    TavilyAuthError,
+    TavilyClient,
+    TavilyError,
+    TavilyExtractResponse,
+    TavilyResultItem,
+    TavilySearchRequest,
+    TavilySearchResponse,
 )
 from fxradar.docs.understand import (
     ALL_COVERED_PAIRS,
@@ -112,9 +162,12 @@ from fxradar.docs.understand import (
 
 __all__ = [
     "ALLOWLIST_DOMAINS",
+    "ALL_CENTRAL_BANKS",
     "ALL_COVERED_PAIRS",
     "CENTRAL_BANKS",
     "ContextualChunk",
+    "DEFAULT_NEWS_DOMAINS",
+    "DEFAULT_OFFICIAL_DOMAINS",
     "DEPLOY_DATE",
     "DOCS_DIR",
     "DisallowedSourceError",
@@ -123,6 +176,7 @@ __all__ = [
     "DocMoodScorer",
     "DocumentRecord",
     "DocumentSearchIndex",
+    "EXTENDED_CENTRAL_BANKS",
     "ExtractedFact",
     "FACT_TYPES",
     "FX_CLOSE_HOUR",
@@ -130,6 +184,7 @@ __all__ = [
     "FeedItem",
     "FetchResult",
     "GateClosedError",
+    "HybridRetriever",
     "INSTITUTIONS",
     "InstitutionBrief",
     "InstitutionSpec",
@@ -138,30 +193,57 @@ __all__ = [
     "LiveOnlyError",
     "MarketMoodComposite",
     "MoodBriefing",
+    "NEWS_ALLOWLIST_DOMAINS",
+    "NEWS_EVENT_TYPES",
+    "NEWS_SOURCES",
+    "NewsCluster",
+    "NewsItem",
+    "NewsMoodSnapshot",
+    "NewsSourceSpec",
     "PANEL_COLUMNS",
     "PoliteDocumentFetcher",
+    "QUERY_EXPANSION_LEXICON",
+    "RetrievalDiagnostics",
+    "RetrievalResult",
     "SECTION_TYPES",
     "SECTION_WEIGHTS",
     "SearchHit",
     "SemanticSection",
+    "TavilyAuthError",
+    "TavilyClient",
+    "TavilyError",
+    "TavilyExtractResponse",
+    "TavilyResultItem",
+    "TavilySearchRequest",
+    "TavilySearchResponse",
     "assert_live_only",
     "atomic_write_bytes",
     "atomic_write_json",
     "atomic_write_text",
     "build_document_record",
     "build_market_mood_panel",
+    "build_news_document_record",
+    "canonicalize_url",
     "chunk_document",
+    "classify_news_event",
     "classify_passage",
+    "cluster_news",
     "coerce_as_of_date",
     "compare_institution_stances",
     "effective_date",
     "effective_date_iso",
     "evaluate_mood_vs_regimes",
+    "expand_query_terms",
     "extract_facts",
+    "extract_html_metadata",
     "extract_pdf_bytes",
     "infer_institution_from_url",
+    "infer_news_source_from_url",
+    "ingest_feeds",
     "ingest_url",
+    "is_allowed_news_url",
     "is_allowed_url",
+    "is_historical_as_of",
     "is_record_known_as_of",
     "latest_market_mood",
     "live_gate_status",
@@ -171,18 +253,26 @@ __all__ = [
     "make_context_header",
     "normalize_doc_type",
     "normalize_institution",
+    "normalize_news_source",
     "parse_as_of_cutoff",
     "parse_feed_xml",
     "resolve_institution",
+    "resolve_news_source",
     "row_to_composite",
+    "rrf_fuse",
     "save_document",
     "score_live_finbert",
     "score_live_llm",
+    "score_news_item",
     "segment_document",
     "sha256_bytes",
     "sha256_text",
     "stamp_published_at",
     "strip_html_boilerplate",
     "summarize_mood_briefing",
+    "summarize_news_mood",
+    "tag_entities",
+    "validate_news_url",
     "validate_official_url",
+    "validate_source_url",
 ]

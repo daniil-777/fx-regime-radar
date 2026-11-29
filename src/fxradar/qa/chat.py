@@ -551,25 +551,19 @@ class RadarChatSession:
     ) -> ChatTurnResponse:
         allowed_doms: Sequence[str] | None = None
         if evidence is not None:
-            from fxradar.docs.tavily import (  # noqa: PLC0415
-                DEFAULT_NEWS_DOMAINS,
-                DEFAULT_OFFICIAL_DOMAINS,
+            from fxradar.docs.sources import (  # noqa: PLC0415
+                ALLOWLIST_DOMAINS,
+                NEWS_ALLOWLIST_DOMAINS,
             )
 
             official_set = tuple(
-                dict.fromkeys([*ask_retrieve.ALLOWLIST, *DEFAULT_OFFICIAL_DOMAINS])
+                dict.fromkeys([*ask_retrieve.ALLOWLIST, *sorted(ALLOWLIST_DOMAINS)])
             )
             if route == "macro_news":
-                extra_news: tuple[str, ...] = DEFAULT_NEWS_DOMAINS
-                try:
-                    from fxradar.docs import sources as doc_sources  # noqa: PLC0415
-
-                    src_news = getattr(doc_sources, "NEWS_ALLOWLIST_DOMAINS", ())
-                    if src_news:
-                        extra_news = tuple(dict.fromkeys([*extra_news, *src_news]))
-                except Exception:
-                    pass
-                base_doms: tuple[str, ...] = (*official_set, *extra_news)
+                base_doms: tuple[str, ...] = (
+                    *official_set,
+                    *sorted(NEWS_ALLOWLIST_DOMAINS),
+                )
             else:
                 # Official routes NEVER permit commercial news domains!
                 base_doms = official_set
@@ -1354,21 +1348,13 @@ class RadarChatSession:
                         }
                     )
 
-        briefing_extra: dict[str, Any] | None = None
-        try:
-            from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+        from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
 
-            raw_brief = summarize_mood_briefing(
-                docs,
-                as_of=eff_as_of or comp.date,
-                institutions=requested_banks,
-            )
-            if hasattr(raw_brief, "to_dict"):
-                briefing_extra = raw_brief.to_dict()
-            elif isinstance(raw_brief, dict):
-                briefing_extra = dict(raw_brief)
-        except ImportError:
-            briefing_extra = None
+        briefing_extra: dict[str, Any] = summarize_mood_briefing(
+            docs,
+            as_of=eff_as_of or comp.date,
+            institutions=requested_banks,
+        ).to_dict()
 
         mood_idx = round(comp.mood_index, 1)
         disp_val = round(comp.policy_dispersion, 2)
@@ -1524,6 +1510,7 @@ class RadarChatSession:
             mood=top.mood.chip_text if top.mood is not None else "",
             section=top.section,
             passage_sha256=top.passage_sha256,
+            source_tier=top.source_tier,
             doc_mood=mood_dict,
         )
         chips = [

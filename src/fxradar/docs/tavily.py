@@ -35,106 +35,31 @@ from fxradar.docs.schema import (
     parse_aware_datetime,
     sha256_text,
 )
-from fxradar.docs.sources import DisallowedSourceError
+from fxradar.docs.sources import (
+    INSTITUTIONS,
+    NEWS_SOURCES,
+    DisallowedSourceError,
+    infer_institution_from_url,
+    infer_news_source_from_url,
+    normalize_institution,
+)
 from fxradar.external.atomic import atomic_write_json
 
 log = logging.getLogger(__name__)
 
 TAVILY_SEARCH_URL = "https://api.tavily.com/search"
 TAVILY_EXTRACT_URL = "https://api.tavily.com/extract"
-USER_AGENT = "fx-regime-radar/2.42.0 (allow-listed research retrieval)"
+USER_AGENT = "fx-regime-radar/2.43.0 (allow-listed research retrieval)"
 
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({408, 429, 500, 502, 503, 504})
 
-# 14 official central-bank, multilateral, and statistical agency domains (G10 + multilateral)
-DEFAULT_OFFICIAL_DOMAINS: tuple[str, ...] = (
-    "federalreserve.gov",
-    "ecb.europa.eu",
-    "snb.ch",
-    "bankofengland.co.uk",
-    "bis.org",
-    "imf.org",
-    "ec.europa.eu",
-    "europa.eu",
-    "bls.gov",
-    "bea.gov",
-    "apps.bea.gov",
-    "boj.or.jp",
-    "bankofcanada.ca",
-    "rba.gov.au",
-    "rbnz.govt.nz",
-    "riksbank.se",
+# Single source of truth derived directly from `fxradar.docs.sources`
+DEFAULT_OFFICIAL_DOMAINS: tuple[str, ...] = tuple(
+    dict.fromkeys(dom for spec in INSTITUTIONS.values() for dom in spec.allowed_domains)
 )
-
-# Two-tier separate financial & macro news allowlist (never mixed into `official_fact` allowlists)
-DEFAULT_NEWS_DOMAINS: tuple[str, ...] = (
-    "reuters.com",
-    "ft.com",
-    "bloomberg.com",
-    "wsj.com",
-    "cnbc.com",
-    "marketwatch.com",
-    "swissinfo.ch",
-    "fxstreet.com",
-    "forexlive.com",
-    "investing.com",
-    "apnews.com",
-    "bbc.com",
-    "economist.com",
+DEFAULT_NEWS_DOMAINS: tuple[str, ...] = tuple(
+    dict.fromkeys(dom for spec in NEWS_SOURCES.values() for dom in spec.allowed_domains)
 )
-
-_INSTITUTION_DOMAINS: dict[str, tuple[str, ...]] = {
-    "FOMC": ("federalreserve.gov",),
-    "FED": ("federalreserve.gov",),
-    "ECB": ("ecb.europa.eu",),
-    "SNB": ("snb.ch",),
-    "BOE": ("bankofengland.co.uk",),
-    "BIS": ("bis.org",),
-    "IMF": ("imf.org",),
-    "EUROSTAT": ("ec.europa.eu", "europa.eu"),
-    "BLS": ("bls.gov",),
-    "BEA": ("bea.gov", "apps.bea.gov"),
-    "BOJ": ("boj.or.jp",),
-    "BOC": ("bankofcanada.ca",),
-    "RBA": ("rba.gov.au",),
-    "RBNZ": ("rbnz.govt.nz",),
-    "RIKSBANK": ("riksbank.se",),
-}
-
-_DOMAIN_TO_INSTITUTION: dict[str, str] = {
-    "federalreserve.gov": "FOMC",
-    "ecb.europa.eu": "ECB",
-    "snb.ch": "SNB",
-    "bankofengland.co.uk": "BOE",
-    "bis.org": "BIS",
-    "imf.org": "IMF",
-    "ec.europa.eu": "EUROSTAT",
-    "europa.eu": "EUROSTAT",
-    "bls.gov": "BLS",
-    "bea.gov": "BEA",
-    "apps.bea.gov": "BEA",
-    "boj.or.jp": "BOJ",
-    "bankofcanada.ca": "BOC",
-    "rba.gov.au": "RBA",
-    "rbnz.govt.nz": "RBNZ",
-    "riksbank.se": "RIKSBANK",
-}
-
-_DOMAIN_TO_NEWS_CODE: dict[str, str] = {
-    "reuters.com": "REUTERS",
-    "ft.com": "FT",
-    "bloomberg.com": "BLOOMBERG",
-    "wsj.com": "WSJ",
-    "cnbc.com": "CNBC",
-    "marketwatch.com": "MARKETWATCH",
-    "swissinfo.ch": "SWISSINFO",
-    "fxstreet.com": "FXSTREET",
-    "forexlive.com": "FOREXLIVE",
-    "investing.com": "INVESTING",
-    "apnews.com": "AP",
-    "bbc.com": "BBC",
-    "economist.com": "ECONOMIST",
-}
 
 _TRACKING_QUERY_KEYS: frozenset[str] = frozenset(
     {
@@ -217,13 +142,14 @@ def canonical_url_key(url: str) -> str:
 
 def infer_publisher_code(domain: str) -> tuple[str, str]:
     """Return `(publisher_code, source_tier)` from a normalized domain."""
-    host = domain.lower().removeprefix("www.")
-    for dom, code in _DOMAIN_TO_INSTITUTION.items():
-        if _domain_matches(host, dom):
-            return code, "official_institution"
-    for dom, code in _DOMAIN_TO_NEWS_CODE.items():
-        if _domain_matches(host, dom):
-            return code, "financial_news"
+    host = domain.lower().removeprefix("www.").rstrip(".")
+    probe = f"https://{host}/"
+    inst = infer_institution_from_url(probe)
+    if inst is not None:
+        return inst.code, inst.source_tier
+    news_src = infer_news_source_from_url(probe)
+    if news_src is not None:
+        return news_src.code, news_src.source_tier
     return host.split(".")[0].upper() or "UNKNOWN", "official_institution"
 
 
@@ -721,8 +647,9 @@ class TavilyClient:
             inst_list = [institutions] if isinstance(institutions, str) else list(institutions)
             gathered: list[str] = []
             for raw_inst in inst_list:
-                code = raw_inst.strip().upper()
-                for dom in _INSTITUTION_DOMAINS.get(code, ()):
+                code = normalize_institution(raw_inst)
+                spec = INSTITUTIONS.get(code or "")
+                for dom in spec.allowed_domains if spec is not None else ():
                     if dom in self.official_domains and dom not in gathered:
                         gathered.append(dom)
             inc_domains = tuple(gathered) if gathered else self.official_domains

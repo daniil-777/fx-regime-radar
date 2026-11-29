@@ -124,10 +124,7 @@ def _mask_disclosures(text: str) -> str:
 
 def canon_number(value: float | int | str) -> str:
     """Canonical spoken/written number form (`0.010` -> `'0.01'`, `73.0` -> `'73'`)."""
-    if isinstance(value, str):
-        cleaned = value.replace(",", "").strip()
-    else:
-        cleaned = str(value)
+    cleaned = value.replace(",", "").strip() if isinstance(value, str) else str(value)
     try:
         f = float(cleaned)
     except ValueError:
@@ -289,13 +286,16 @@ def run_all_gates(
         return GateReport(passed=False, failed_gate="G1", reasons=[f"invalid kind {route_kind!r}"])
 
     # G2: official document domain allowlist
-    if evidence_domain is not None and allowed_domains is not None:
-        if evidence_domain not in set(allowed_domains):
-            return GateReport(
-                passed=False,
-                failed_gate="G2",
-                reasons=[f"domain {evidence_domain!r} not in allowlist"],
-            )
+    if (
+        evidence_domain is not None
+        and allowed_domains is not None
+        and evidence_domain not in set(allowed_domains)
+    ):
+        return GateReport(
+            passed=False,
+            failed_gate="G2",
+            reasons=[f"domain {evidence_domain!r} not in allowlist"],
+        )
 
     # G3: verbatim passage hash match
     if quote:

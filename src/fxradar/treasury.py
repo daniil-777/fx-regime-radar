@@ -89,10 +89,25 @@ TEMPLATES: dict[str, str] = {
     "meaning_ladder": "split the exposure into tranches spread over the horizon.",
     "disclaimer": config.DISCLAIMER,
 }
-DIRECTION_WORDS = (
-    "rise fall up down buy sell long short target bullish bearish rally drop appreciate "
-    "depreciate strengthen weaken"
-).split()
+DIRECTION_WORDS = [
+    "rise",
+    "fall",
+    "up",
+    "down",
+    "buy",
+    "sell",
+    "long",
+    "short",
+    "target",
+    "bullish",
+    "bearish",
+    "rally",
+    "drop",
+    "appreciate",
+    "depreciate",
+    "strengthen",
+    "weaken",
+]
 _DIRECTION_RE = re.compile(r"\b(" + "|".join(DIRECTION_WORDS) + r")\b", re.IGNORECASE)
 
 

@@ -2,6 +2,29 @@
 
 All notable changes to FX Regime Radar. Versions follow the phase plan in USAGE.md.
 
+## [2.43.0] - 2026-11-29
+
+Upgraded `fxradar` into a complete two-tier official document & financial news intelligence and Reciprocal Rank Fusion (RRF) retrieval library (`fxradar.docs.news`, `fxradar.docs.tavily`, `fxradar.docs.retriever`), unified public exports, wired query-guided passage selection & source-tier chips into the Streamlit Ask page, and cleaned up code across `src/fxradar/`.
+
+### Added
+- **Two-Tier G10 Official & Financial News Sources (`fxradar.docs.sources`, `fxradar.docs.schema`, `fxradar.docs.ingest`)**:
+  - Added extended G10 central banks (`BOJ`, `BOC`, `RBA`, `RBNZ`, `RIKSBANK` -> `ALL_CENTRAL_BANKS`) while preserving `CENTRAL_BANKS = ("FOMC", "ECB", "SNB", "BOE")` for `PANEL_COLUMNS` compatibility.
+  - Added strictly disjoint Tier-2 curated financial news allowlist (`NEWS_SOURCES`, `NEWS_ALLOWLIST_DOMAINS` across 13 outlets including Reuters, FT, Bloomberg, WSJ, swissinfo, AP, BBC, and The Economist) with `NewsSourceSpec`, `validate_news_url`, `validate_source_url`, OpenGraph/JSON-LD `extract_html_metadata`, batch RSS/Atom `ingest_feeds`, and `build_news_document_record`.
+  - Extended deterministic `extract_facts` (`fxradar.docs.understand`) with exact character offsets for `macro_indicator`, `fx_intervention`, and `speaker_attribution`, and added `source_tier` propagation on `ContextualChunk`, `SearchHit`, and `Evidence`.
+- **Financial & Macro News Engine (`fxradar.docs.news`)**:
+  - Headline-weighted (`2.5×`) event taxonomy (`NEWS_EVENT_TYPES`), 23-pair & G10-institution `tag_entities`, negation-aware `score_news_item`, shingle-Jaccard wire deduplication (`cluster_news`, electing `official_institution` > `financial_news` leads), and causal narration-checked `summarize_news_mood`.
+- **Allow-Listed `TavilyClient`, Multilingual Search & RRF `HybridRetriever` (`tavily.py`, `search.py`, `retriever.py`)**:
+  - Offline-testable `TavilyClient` (`search`, `search_official`, `search_news`, `extract`) enforcing non-empty `include_domains`, `include_answer=False`, HTTPS + subdomain allowlist verification, exponential retry/backoff, and atomic SHA-256 disk caching.
+  - Multilingual EN/DE/FR & FX-slang query expansion (`expand_query_terms` at `0.45×` weight), `+0.08` contiguous bigram phrase bonus, and incremental `DocumentSearchIndex.add_documents()`.
+  - `HybridRetriever` fusing local inverted-index hits with live official (`0.95`) and news (`0.75`) Tavily hits via Reciprocal Rank Fusion (`rrf_k=60`) behind a strict historical `as_of` firewall (`live_blocked_reason == "historical_as_of"`, `0` live transport calls).
+- **Grounded Q&A, CLI & Streamlit Ask Enhancements (`qa/chat.py`, `cli.py`, `app/views/ask.py`)**:
+  - Added `macro_news` route and G10 central-bank detection to `RadarChatSession` with two-tier Gate G2 subdomain verification (`official_fact` locked to `ALLOWLIST_DOMAINS`; `macro_news` permitting `NEWS_ALLOWLIST_DOMAINS`).
+  - Added `fxradar news search` CLI subcommand and `--live`, `--include-news`, `--window`, `--no-expand` flags on `fxradar docs search`.
+  - Wired `query=question` into `askretrieve.find_official` and surfaced `official` / `news` `source_tier` chips in `app/views/ask.py`.
+
+### Changed
+- **Single-Source-of-Truth Unification & Code Cleanup**: Derived `tavily.py` and `qa/chat.py` domain sets directly from `fxradar.docs.sources`, exposed `TavilyClient`, `HybridRetriever`, `NewsItem`, `NewsCluster`, `NewsMoodSnapshot`, and `summarize_news_mood` via PEP 562 lazy top-level imports (`<10 ms`), eliminated duplicate atomic/fallback helpers, cleaned all Ruff `F/E/W/I/UP/B/SIM` findings across `src/fxradar/`, and aligned version `"2.43.0"` across Python and Rust.
+
 ## [2.42.0] - 2026-11-29
 
 Full-system remediation of [`docs/AUDIT_2026_11.md`](docs/AUDIT_2026_11.md), elevating `fxradar` into a PEP 561 typed Python library & CLI with causal institutional document intelligence, multi-turn receipt-backed Q&A, adversarial red-teaming, and hardened Rust serving — while keeping `models/bundle_v1.4.0`, the 302 golden vectors, and the SHA-256 live ledger byte-identical.

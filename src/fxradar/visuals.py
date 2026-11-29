@@ -500,9 +500,12 @@ def resolve(card: Card, args: dict[str, Any], bundle: dict) -> dict[str, Any]:
     if not card.built:
         raise RegistryError(f"{card.id} is planned, not built — it may never be rendered")
     for name, spec in card.args.items():
-        if spec.get("type") == "enum" and name in args:
-            if str(args[name]) not in [str(v) for v in spec.get("values", [])]:
-                raise RegistryError(f"{card.id}: {name}={args[name]!r} is not an allowed value")
+        if (
+            spec.get("type") == "enum"
+            and name in args
+            and str(args[name]) not in [str(v) for v in spec.get("values", [])]
+        ):
+            raise RegistryError(f"{card.id}: {name}={args[name]!r} is not an allowed value")
     supplied = {k: str(v) for k, v in (args or {}).items()}
     out: dict[str, Any] = {}
     for key, template in card.bindings.items():

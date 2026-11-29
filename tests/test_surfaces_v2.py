@@ -101,7 +101,7 @@ def test_advisor_view_reads_bundle_json_and_empirical_fallback_without_hmmlearn(
 
 
 def test_version_alignment_and_pyproject_metadata() -> None:
-    expected = "2.42.0"
+    expected = "2.43.0"
     assert fxradar.__version__ == expected
 
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -194,10 +194,50 @@ def test_ask_view_market_resolution_and_evidence_chips(monkeypatch) -> None:
     class DummyEvidence:
         published_at: str = "2026-10-17T12:15:00Z"
         mood: str = "neutral (0.02)"
+        source_tier: str = "official_institution"
 
     html_out = ask_view._card_html(DummyCard(), evidence=DummyEvidence())
+    assert ">official<" in html_out
     assert "published 2026-10-17" in html_out
     assert "mood neutral (0.02)" in html_out
+
+    # News-tier evidence surfaces a clean `news` tier chip
+    news_card = DummyCard(
+        verdict="✓ Found on reuters.com",
+        receipts=["reuters.com", "sha 87654321"],
+        source_url="https://www.reuters.com/markets/currencies/fx-update/",
+    )
+    news_ev = DummyEvidence(source_tier="financial_news")
+    news_html = ask_view._card_html(news_card, evidence=news_ev)
+    assert ">news<" in news_html
+
+    # `_ask` passes `query=question` into `askretrieve.find_official`
+    captured_kwargs: dict[str, object] = {}
+
+    class _DummyHolder:
+        def markdown(self, *a, **kw) -> None:
+            pass
+
+        def container(self):
+            class _Ctx:
+                def __enter__(self_inner):
+                    return self_inner
+
+                def __exit__(self_inner, *exc):
+                    return False
+
+            return _Ctx()
+
+    def _fake_find_official(route_obj, *a, **kw):
+        captured_kwargs["route"] = route_obj
+        captured_kwargs.update(kw)
+        return None
+
+    monkeypatch.setattr(ask_view.st, "empty", lambda: _DummyHolder())
+    monkeypatch.setattr(ask_view.askretrieve, "find_official", _fake_find_official)
+    monkeypatch.setattr(ask_view.asklog, "append", lambda *a, **kw: None)
+    ask_view._ask("What did the ECB decide on inflation?")
+    assert captured_kwargs.get("query") == "What did the ECB decide on inflation?"
 
 
 def test_edited_python_files_contain_zero_hex_color_literals() -> None:

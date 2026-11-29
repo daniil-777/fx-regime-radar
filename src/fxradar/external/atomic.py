@@ -8,6 +8,7 @@ and cleans up the temporary file.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -58,11 +59,9 @@ def atomic_write_bytes(path: Path | str, data: bytes) -> Path:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
-            try:
-                os.fsync(handle.fileno())
-            except OSError:
+            with contextlib.suppress(OSError):
                 # Some virtual/network filesystems do not implement fsync on file descriptors.
-                pass
+                os.fsync(handle.fileno())
         os.replace(tmp_path, target)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
