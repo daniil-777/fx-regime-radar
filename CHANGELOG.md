@@ -2,6 +2,25 @@
 
 All notable changes to FX Regime Radar. Versions follow the phase plan in USAGE.md.
 
+## [2.42.0] - 2026-11-29
+
+Full-system remediation of [`docs/AUDIT_2026_11.md`](docs/AUDIT_2026_11.md), elevating `fxradar` into a PEP 561 typed Python library & CLI with causal institutional document intelligence, multi-turn receipt-backed Q&A, adversarial red-teaming, and hardened Rust serving — while keeping `models/bundle_v1.4.0`, the 302 golden vectors, and the SHA-256 live ledger byte-identical.
+
+### Added
+- **`fxradar.docs` — Institutional Document Understanding, Causal Mood & Sub-ms Search**:
+  - Frozen SHA-256-verified contracts (`DocumentRecord`, `SemanticSection`, `ContextualChunk`, `ExtractedFact`, `DocMoodReading`, `MarketMoodComposite`, `SearchHit`), official HTTPS domain allowlist (`FOMC`, `ECB`, `SNB`, `BOE`, `BIS`, `IMF`, `EUROSTAT`, `BLS`, `BEA`), 7-way discourse segmentation, and deterministic policy rate/bps/vote/horizon fact extraction.
+  - Negation-aware (`<= 3` tokens + double-negation guard), section-weighted `DocMoodScorer` reusing pinned `cb_lexicon` hashes; IEEE-754 bit-for-bit truncation-invariant `build_market_mood_panel`; deterministic cross-bank `summarize_mood_briefing`; `assert_live_only` (`>= 2026-08-17`) wrappers for FinBERT/LLM scorers; and offline empirical study [`reports/doc_mood_study.md`](reports/doc_mood_study.md) under 1,000-shuffle 20-day moving-block permutation placebos.
+  - Vectorized NumPy inverted-index `DocumentSearchIndex` (`BM25F + char 4-gram + causal recency`, APFS `p50 = 0.57 ms`, `p95 = 1.18 ms`) enforcing both the `17:00 America/New_York` close rule on date-only `as_of` and exact `pub_datetime <= as_of` causality on intraday timestamps with zero `idf`/`avgdl` future leakage.
+- **`fxradar.qa`, `fxradar.scenario` & `fxradar.external`**:
+  - Stateful multi-turn `RadarChatSession` routing deterministically across all 23 covered pairs (`fx`/`g10`/`em`/`crypto`), explicit uncovered-market refusals (`TRY`, `NOK`, `CNY`, commodities), sealed-ledger `row_hash` date lookups (`AE-07`), regime-conditional VaR/ES `price_exposure` (`AE-05`), cross-bank mood briefings, and offline-first official CB retrieval (`QA-01`, `QA-02`), backed by a 35+ prompt EN/DE/FR adversarial red-team suite (`tests/test_qa_adversarial.py`).
+  - Crash-safe sibling-tempfile + `os.replace` atomic writers (`ENG-02` fix in `pipelines/run_daily.py`), conditional `ETag`/`304` `PoliteHttpClient`, declarative `ReleaseLagRule` registry, and `diagnose_all`.
+- **Unified Public Library API, CLI & Reference Docs**:
+  - PEP 562 lazy `import fxradar` (`<20 ms`, zero eager `hmmlearn`/`xgboost`/`torch`/`transformers`/`anthropic` imports), `src/fxradar/py.typed`, 6-subcommand CLI (`fxradar status|mood|docs search|ask|diagnose-data|verify-ledger`), and developer documentation in [`docs/LIBRARY.md`](docs/LIBRARY.md).
+
+### Security & Hardening
+- **`rust/fxradar-serve`**: Enforced HTTPS-only webhook URL validation with redirect-disabled `reqwest::Client` and pre-delivery DNS IP checks blocking loopback, RFC1918, link-local, and cloud metadata ranges (`RUST-06`); replaced length-leaking secret checks with fixed 32-byte `Sha256::digest` XOR (`RUST-11`); hashed `avatar_sessions` tokens with SHA-256 in SQLite (`RUST-07`); ran deterministic brain lanes strictly before `call_anthropic` in closed mode (`AE-03`); and added `sealed_ledger` receipt lookups in `archive.rs` (`AE-07`).
+- **Python Guardrails, App Surfaces & Packaging**: Added 5-gate `fxradar.qa.gates` enforcement on `advisor.answer()` blocking ungrounded or user-planted LLM numbers (`GUARD-01`); decoupled `app/views/advisor.py` from runtime `hmmlearn` imports (`SURF-05`); extended `scripts/lint_vocabulary.py` to scan rendered `public/*.html` (`SURF-07`); migrated `ask/` into `src/fxradar/ask/` (`PKG-01`); and unified version `"2.42.0"` with SPDX `license = "MIT"` across `pyproject.toml`, Python, and Rust (`VER-01`).
+
 ## v2.41.2 — the presenter answers more of finance, and shows its face properly (2026-08-27)
 
 A 30-question quality battery against the live keyless brain found nine answers that were honest
