@@ -354,3 +354,119 @@ def test_extractor_recognizes_all_23_covered_pairs_and_cuts(tmp_path: Path) -> N
     assert found_pairs == set(ALL_COVERED_PAIRS)
     assert any(f.fact_type == "rate_move_bps" and f.value == -25 for f in facts)
     assert any(f.fact_type == "vote_split" and f.value == "unanimous" for f in facts)
+
+
+def test_extended_fact_types_macro_intervention_and_speakers_preserve_exact_offsets(
+    cb_by_id: dict[str, DocumentRecord],
+) -> None:
+    # 1. Real CB statements: SNB_2022-06-16 has inflation 2.9%, FX intervention preparedness, Thomas Jordan
+    snb = cb_by_id["SNB_2022-06-16"]
+    snb_facts = extract_facts(snb)
+    for f in snb_facts:
+        assert snb.text[f.char_start : f.char_end] == f.raw_span
+    assert any(f.fact_type == "fx_intervention" and f.value == "preparedness" for f in snb_facts)
+    assert any(
+        f.fact_type == "macro_indicator" and f.value == 2.9 and f.unit == "percent"
+        for f in snb_facts
+    )
+
+    # Real FOMC_2022-06-15 has Jerome H. Powell, Chair speaker attribution
+    fomc = cb_by_id["FOMC_2022-06-15"]
+    fomc_facts = extract_facts(fomc)
+    for f in fomc_facts:
+        assert fomc.text[f.char_start : f.char_end] == f.raw_span
+    speakers = [f for f in fomc_facts if f.fact_type == "speaker_attribution"]
+    assert any(
+        "Powell" in str(f.value) and f.attrs_dict().get("institution") == "FOMC" for f in speakers
+    )
+
+    # 2. Multi-indicator & multi-speaker G10 official document
+    rec = build_document_record(
+        institution="BIS",
+        doc_type="speech",
+        title="Central Bank Panel Remarks",
+        url="https://www.bis.org/speeches/sp250901.htm",
+        published_at="2025-09-01T12:00:00+02:00",
+        text=(
+            "President Christine Lagarde noted that HICP inflation stood at 2.2%, while "
+            "manufacturing PMI came in at 49.5. Chair Jerome Powell reported that the "
+            "unemployment rate stood at 4.1% and nonfarm payrolls added 185,000. "
+            "Governor Kazuo Ueda, Governor Andrew Bailey, Chairman Martin Schlegel, "
+            "Governor Tiff Macklem, and Governor Michele Bullock discussed currency interventions "
+            "and intervened in the foreign exchange market during periods of acute volatility."
+        ),
+    )
+    facts = extract_facts(rec)
+    for f in facts:
+        assert rec.text[f.char_start : f.char_end] == f.raw_span
+
+    macro_map = {
+        f.attrs_dict()["indicator"]: (f.value, f.unit)
+        for f in facts
+        if f.fact_type == "macro_indicator"
+    }
+    assert macro_map["hicp"] == (2.2, "percent")
+    assert macro_map["pmi"] == (49.5, "index")
+    assert macro_map["unemployment"] == (4.1, "percent")
+    assert macro_map["payrolls"] == (185000.0, "count")
+
+    fx_int = [f for f in facts if f.fact_type == "fx_intervention"]
+    assert len(fx_int) >= 1
+
+    spk_insts = {
+        str(f.value).split()[-1]: f.attrs_dict()["institution"]
+        for f in facts
+        if f.fact_type == "speaker_attribution"
+    }
+    assert spk_insts["Lagarde"] == "ECB"
+    assert spk_insts["Powell"] == "FOMC"
+    assert spk_insts["Ueda"] == "BOJ"
+    assert spk_insts["Bailey"] == "BOE"
+    assert spk_insts["Schlegel"] == "SNB"
+    assert spk_insts["Macklem"] == "BOC"
+    assert spk_insts["Bullock"] == "RBA"
+
+
+def test_chunk_and_search_hit_source_tier_provenance() -> None:
+    from fxradar.docs.ingest import build_news_document_record
+
+    news_rec = build_news_document_record(
+        url="https://www.reuters.com/markets/currencies/fx-update-2025-06-10",
+        title="FX Volatility Update",
+        published_at="2025-06-10T14:00:00+00:00",
+        text="Currency markets digested central bank interest rate decisions calmly.",
+    )
+    assert news_rec.source_tier == "financial_news"
+    chunks = chunk_document(news_rec)
+    assert chunks and chunks[0].source_tier == "financial_news"
+    c_prov = chunks[0].to_provenance()
+    assert c_prov["source_tier"] == "financial_news"
+    assert answer_packs.validate_provenance(c_prov) == []
+
+    hit = SearchHit(
+        rank=1,
+        score=0.75,
+        bm25_score=2.5,
+        ngram_score=0.5,
+        recency_score=0.9,
+        doc_id=news_rec.doc_id,
+        institution=news_rec.institution,
+        doc_type=news_rec.doc_type,
+        title=news_rec.title,
+        url=news_rec.url,
+        domain=news_rec.domain,
+        published_at=news_rec.published_at,
+        effective_date=news_rec.effective_date_str,
+        section=chunks[0].section_type,
+        context_header=chunks[0].context_header,
+        passage=chunks[0].passage,
+        sha256=news_rec.sha256,
+        passage_sha256=chunks[0].passage_sha256,
+        artifact_path=news_rec.artifact_path,
+        retrieved_at=news_rec.fetched_at,
+        source_tier=news_rec.source_tier,
+    )
+    assert hit.to_dict()["source_tier"] == "financial_news"
+    h_prov = hit.to_provenance()
+    assert h_prov["source_tier"] == "financial_news"
+    assert answer_packs.validate_provenance(h_prov) == []

@@ -379,6 +379,7 @@ def chunk_document(
                     domain=record.domain,
                     artifact_path=record.artifact_path,
                     retrieved_at=record.fetched_at,
+                    source_tier=record.source_tier,
                 )
             )
             chunk_idx += 1
@@ -450,6 +451,86 @@ _HORIZON_RE = re.compile(
     r")\b",
     re.IGNORECASE,
 )
+
+# Macro statistical indicator print (`CPI inflation stood at 2.4%`, `unemployment rate at 3.8%`,
+# `manufacturing PMI came in at 51.4`, `nonfarm payrolls increased by 216,000`)
+_MACRO_INDICATOR_RE = re.compile(
+    r"\b(?P<ind>"
+    r"core\s+cpi(?:\s+inflation)?|cpi(?:\s+inflation)?|"
+    r"core\s+hicp(?:\s+inflation)?|hicp(?:\s+inflation)?|"
+    r"core\s+pce(?:\s+inflation)?|pce(?:\s+inflation)?|"
+    r"headline\s+inflation|annual\s+inflation|inflation|"
+    r"real\s+gdp(?:\s+growth)?|gdp(?:\s+growth)?|"
+    r"unemployment\s+rate|jobless\s+rate|"
+    r"nonfarm\s+payrolls|"
+    r"(?:manufacturing|services|composite)\s+pmi|pmi"
+    r")"
+    r"(?:\s+(?:in\s+[A-Za-z]+|for\s+\d{4}|in\s+the\s+[a-z\s]{3,25}))?"
+    r"\s+(?:stood\s+at|reached|came\s+in\s+at|printed\s+at|was|at|is|increased\s+by|grew\s+by|added|rose\s+to|eased\s+to)"
+    r"\s+(?:around\s+|just\s+under\s+|just\s+over\s+)?"
+    r"(?P<val>[-−]?\d[\d,]*(?:\.\d+)?)\s*(?P<unit>%|percent\b|k\b|thousand\b)?",
+    re.IGNORECASE,
+)
+
+# Official FX intervention & exchange-rate floor/corridor commitments
+_FX_INTERVENTION_RE = re.compile(
+    r"\b(?:"
+    r"willing\s+to\s+be\s+active\s+in\s+the\s+foreign\s+exchange\s+market|"
+    r"willing\s+to\s+intervene\s+in\s+the\s+foreign\s+exchange\s+market|"
+    r"intervene(?:d|s|ing)?\s+in\s+the\s+foreign\s+exchange\s+market|"
+    r"foreign\s+exchange\s+(?:market\s+)?interventions?|"
+    r"currency\s+interventions?|"
+    r"fx\s+interventions?|"
+    r"stealth\s+interventions?|"
+    r"(?:discontinuing\s+the\s+)?minimum\s+exchange\s+rate"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Titled policy officials & central-bank speakers
+_SPEAKER_RE = re.compile(
+    r"\b(?:"
+    r"(?P<prefix_role>"
+    r"(?:Fed|FOMC|ECB|SNB|BoE|BOE|BoJ|BOJ|BoC|BOC|RBA|RBNZ|Riksbank)\s+"
+    r"(?:Chair(?:man|person)?|Vice\s+Chair|President|Vice[- ]President|Governor|Deputy\s+Governor|Chief\s+Economist)|"
+    r"Chair(?:man|person)?|Vice\s+Chair|President|Vice[- ]President|Governor|Deputy\s+Governor|"
+    r"Chief\s+Economist|Finance\s+Minister|Treasury\s+Secretary"
+    r")\s+"
+    r"(?P<name1>[A-Z][a-zÀ-ÿ]+(?:\s+[A-Z]\.)?(?:\s+(?:de\s+)?[A-Z][a-zÀ-ÿ]+)?)"
+    r"|"
+    r"(?P<name2>[A-Z][a-zÀ-ÿ]+(?:\s+[A-Z]\.)?\s+[A-Z][a-zÀ-ÿ]+),\s+"
+    r"(?P<suffix_role>Chair(?:man|person)?|Vice\s+Chair|President|Governor)"
+    r")",
+)
+
+_SPEAKER_INSTITUTION_MAP: dict[str, str] = {
+    "powell": "FOMC",
+    "williams": "FOMC",
+    "jefferson": "FOMC",
+    "waller": "FOMC",
+    "bowman": "FOMC",
+    "yellen": "FOMC",
+    "lagarde": "ECB",
+    "guindos": "ECB",
+    "lane": "ECB",
+    "schnabel": "ECB",
+    "schlegel": "SNB",
+    "jordan": "SNB",
+    "maechler": "SNB",
+    "zurbrügg": "SNB",
+    "bailey": "BOE",
+    "pill": "BOE",
+    "ramsden": "BOE",
+    "ueda": "BOJ",
+    "kuroda": "BOJ",
+    "suzuki": "BOJ",
+    "macklem": "BOC",
+    "bullock": "RBA",
+    "lowe": "RBA",
+    "orr": "RBNZ",
+    "thedéen": "RIKSBANK",
+    "thedeen": "RIKSBANK",
+}
 
 # Build complete 23-pair & currency lookup tables from `fxradar.universes`.
 ALL_COVERED_PAIRS: tuple[str, ...] = tuple(
@@ -729,6 +810,142 @@ def extract_facts(
                 section_type=_section_at(m.start()),
                 char_start=m.start(),
                 char_end=m.end(),
+            )
+        )
+
+    # 8. Macro statistical indicator prints (`CPI`, `HICP`, `PCE`, `GDP`, `unemployment`, `PMI`)
+    for m in _MACRO_INDICATOR_RE.finditer(text):
+        ind_raw = re.sub(r"\s+", " ", m.group("ind").strip().lower())
+        val_raw = m.group("val").replace(",", "").replace("−", "-")
+        unit_raw = (m.group("unit") or "").strip().lower()
+        is_pmi_or_payroll = "pmi" in ind_raw or "payroll" in ind_raw
+        # Require explicit `%`/`percent` unless the indicator is an index (`PMI`) or `payrolls`
+        if not unit_raw and not is_pmi_or_payroll:
+            continue
+        num_val = float(val_raw)
+        if unit_raw in {"k", "thousand"}:
+            unit_norm = "thousands"
+        elif "pmi" in ind_raw and not unit_raw:
+            unit_norm = "index"
+        elif "payroll" in ind_raw and not unit_raw:
+            unit_norm = "count"
+        else:
+            unit_norm = "percent"
+
+        if "hicp" in ind_raw:
+            canon_ind = "hicp"
+        elif "cpi" in ind_raw:
+            canon_ind = "cpi"
+        elif "pce" in ind_raw:
+            canon_ind = "pce"
+        elif "gdp" in ind_raw:
+            canon_ind = "gdp"
+        elif "unemployment" in ind_raw or "jobless" in ind_raw:
+            canon_ind = "unemployment"
+        elif "pmi" in ind_raw:
+            canon_ind = "pmi"
+        elif "payroll" in ind_raw:
+            canon_ind = "payrolls"
+        else:
+            canon_ind = "inflation"
+
+        facts.append(
+            ExtractedFact(
+                fact_type="macro_indicator",
+                value=num_val,
+                unit=unit_norm,
+                raw_span=text[m.start() : m.end()],
+                section_type=_section_at(m.start()),
+                char_start=m.start(),
+                char_end=m.end(),
+                attributes=(("indicator", canon_ind), ("label", ind_raw)),
+            )
+        )
+
+    # 9. Foreign-exchange market intervention & minimum exchange rate commitments
+    for m in _FX_INTERVENTION_RE.finditer(text):
+        span = text[m.start() : m.end()]
+        low_span = span.lower()
+        if "willing" in low_span:
+            mode = "preparedness"
+        elif "minimum exchange rate" in low_span:
+            mode = "exchange_rate_floor"
+        else:
+            mode = "active_or_explicit"
+        facts.append(
+            ExtractedFact(
+                fact_type="fx_intervention",
+                value=mode,
+                unit="fx_policy",
+                raw_span=span,
+                section_type=_section_at(m.start()),
+                char_start=m.start(),
+                char_end=m.end(),
+            )
+        )
+
+    # 10. Speaker attributions (`Chair Powell`, `President Lagarde`, `Governor Ueda`, etc.)
+    seen_speakers: set[str] = set()
+    _non_name_tokens = {
+        "the",
+        "of",
+        "in",
+        "at",
+        "for",
+        "and",
+        "on",
+        "to",
+        "ecb",
+        "snb",
+        "boe",
+        "fed",
+    }
+    for m in _SPEAKER_RE.finditer(text):
+        raw_name = (m.group("name1") or m.group("name2") or "").strip()
+        raw_role = (m.group("prefix_role") or m.group("suffix_role") or "").strip()
+        if not raw_name or raw_name.split()[0].lower() in _non_name_tokens:
+            continue
+        norm_speaker = re.sub(r"\s+", " ", raw_name)
+        surname = norm_speaker.split()[-1].lower().rstrip(".")
+        if surname in _non_name_tokens:
+            continue
+        dedup_k = surname
+        if dedup_k in seen_speakers:
+            continue
+        seen_speakers.add(dedup_k)
+
+        role_parts = raw_role.split()
+        role_prefix_inst = role_parts[0].upper() if role_parts else ""
+        mapped_inst = _SPEAKER_INSTITUTION_MAP.get(surname, "")
+        if not mapped_inst and role_prefix_inst in {
+            "FED",
+            "FOMC",
+            "ECB",
+            "SNB",
+            "BOE",
+            "BOJ",
+            "BOC",
+            "RBA",
+            "RBNZ",
+            "RIKSBANK",
+        }:
+            mapped_inst = "FOMC" if role_prefix_inst == "FED" else role_prefix_inst
+        if not mapped_inst:
+            mapped_inst = record.institution
+
+        facts.append(
+            ExtractedFact(
+                fact_type="speaker_attribution",
+                value=norm_speaker,
+                unit="speaker",
+                raw_span=text[m.start() : m.end()],
+                section_type=_section_at(m.start()),
+                char_start=m.start(),
+                char_end=m.end(),
+                attributes=(
+                    ("role", re.sub(r"\s+", " ", raw_role)),
+                    ("institution", mapped_inst),
+                ),
             )
         )
 

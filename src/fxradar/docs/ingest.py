@@ -1,15 +1,14 @@
 """Polite conditional ingestion, feed/HTML/PDF extraction, and corpus loading (`fxradar.docs.ingest`).
 
 Capabilities:
-* Atomic temp-file + `os.replace` writes so concurrent readers never observe partial JSON files.
+* Crash-safe atomic persistence re-exported from `fxradar.external.atomic` (single source of truth).
 * Polite HTTP fetching with `ETag` / `If-None-Match` and `Last-Modified` / `If-Modified-Since`
   conditional caching (`304 Not Modified` short-circuiting) and strict allowlist enforcement.
-* RSS 2.0, RDF/RSS 1.0 (BIS/ECB), and Atom XML feed parsing using stdlib `xml.etree.ElementTree`
-  with DTD/entity-expansion rejection.
-* HTML boilerplate stripping (`nav`/`header`/`footer`/`aside`/cookie/media-inquiry noise removed)
-  plus optional `pypdf` PDF extraction.
-* Seamless loading of all `data/cb/*.json` official statements via `cb_text.load_docs` alongside
-  extended documents under `data/docs/*.json`.
+* RSS 2.0, RDF/RSS 1.0 (BIS/ECB), and Atom XML feed parsing + batch `ingest_feeds` runner.
+* HTML boilerplate stripping + `extract_html_metadata` (OpenGraph, Dublin Core, `<time datetime>`,
+  and JSON-LD `datePublished` / `headline` / `author`) + optional `pypdf` PDF extraction.
+* Two-tier document builders: `build_document_record` (`official_institution`) and
+  `build_news_document_record` (`financial_news`), plus seamless `data/cb/*.json` loading.
 """
 
 from __future__ import annotations
@@ -17,11 +16,9 @@ from __future__ import annotations
 import email.utils
 import json
 import logging
-import os
 import re
-import tempfile
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from html.parser import HTMLParser
@@ -40,11 +37,23 @@ from fxradar.docs.schema import (
     sha256_text,
 )
 from fxradar.docs.sources import (
+    INSTITUTIONS,
     DisallowedSourceError,
     normalize_doc_type,
     resolve_institution,
     stamp_published_at,
+    validate_news_url,
     validate_official_url,
+    validate_source_url,
+)
+from fxradar.external.atomic import (
+    atomic_write_bytes as atomic_write_bytes,
+)
+from fxradar.external.atomic import (
+    atomic_write_json as atomic_write_json,
+)
+from fxradar.external.atomic import (
+    atomic_write_text as atomic_write_text,
 )
 
 log = logging.getLogger(__name__)
@@ -59,46 +68,11 @@ HttpTransport = Callable[[str, dict[str, str]], tuple[int, dict[str, str], bytes
 
 
 # --------------------------------------------------------------------------------------
-# Atomic file persistence (temp file in target directory + fsync + os.replace)
-# --------------------------------------------------------------------------------------
-def atomic_write_bytes(path: Path, data: bytes) -> Path:
-    """Write `data` to `path` atomically via a same-directory temporary file and `os.replace`."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(
-        dir=str(path.parent),
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-    )
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp_path, path)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
-    return path
-
-
-def atomic_write_text(path: Path, text: str, *, encoding: str = "utf-8") -> Path:
-    """Atomically write UTF-8 text to `path`."""
-    return atomic_write_bytes(path, text.encode(encoding))
-
-
-def atomic_write_json(path: Path, payload: Any, *, indent: int = 1, sort_keys: bool = True) -> Path:
-    """Atomically serialize JSON to `path`."""
-    rendered = json.dumps(payload, indent=indent, sort_keys=sort_keys, ensure_ascii=False) + "\n"
-    return atomic_write_text(path, rendered)
-
-
-# --------------------------------------------------------------------------------------
 # Polite HTTP conditional cache (ETag + If-Modified-Since)
 # --------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class FetchResult:
-    """Outcome of a conditional HTTP GET against an allow-listed official endpoint."""
+    """Outcome of a conditional HTTP GET against an allow-listed endpoint."""
 
     url: str
     status_code: int
@@ -115,7 +89,6 @@ def _default_requests_transport(
     import requests  # noqa: PLC0415
 
     resp = requests.get(url, headers=headers, timeout=timeout_s, allow_redirects=True)
-    # Re-verify final URL after any HTTPS redirect so an allowlisted URL cannot redirect off-domain.
     validate_official_url(resp.url)
     norm_headers = {k.lower(): v for k, v in resp.headers.items()}
     return int(resp.status_code), norm_headers, bytes(resp.content)
@@ -143,9 +116,19 @@ class PoliteDocumentFetcher:
         key = sha256_text(url)[:24]
         return self.cache_dir / f"{key}.body"
 
-    def fetch(self, url: str, *, institution: str | None = None) -> FetchResult:
+    def fetch(
+        self,
+        url: str,
+        *,
+        institution: str | None = None,
+        allow_news: bool = False,
+    ) -> FetchResult:
         """GET `url` politely, reusing cached body on HTTP 304 Not Modified."""
-        validate_official_url(url, institution=institution)
+        if institution is not None:
+            validate_official_url(url, institution=institution)
+        else:
+            validate_source_url(url, allow_news=allow_news)
+
         meta_path = self._meta_path(url)
         body_path = self._body_path(url)
         cached_meta: dict[str, Any] = {}
@@ -192,6 +175,7 @@ class PoliteDocumentFetcher:
                 "sha256": sha256_bytes(body),
                 "fetched_at": now_iso,
             },
+            trailing_newline=True,
         )
         return FetchResult(
             url=url,
@@ -205,7 +189,7 @@ class PoliteDocumentFetcher:
 
 
 # --------------------------------------------------------------------------------------
-# HTML boilerplate stripping & PDF extraction
+# HTML boilerplate stripping, HTML metadata extraction & PDF extraction
 # --------------------------------------------------------------------------------------
 _SKIP_HTML_TAGS = {
     "script",
@@ -229,6 +213,24 @@ _BOILERPLATE_LINE_RE = re.compile(
     r")",
     re.IGNORECASE,
 )
+
+_PUB_META_KEYS = frozenset(
+    {
+        "article:published_time",
+        "og:published_time",
+        "pubdate",
+        "publishdate",
+        "publication_date",
+        "dc.date",
+        "dc.date.issued",
+        "dcterms.issued",
+        "date",
+        "datepublished",
+    }
+)
+_TITLE_META_KEYS = frozenset({"og:title", "twitter:title", "dc.title", "dcterms.title"})
+_AUTHOR_META_KEYS = frozenset({"author", "article:author", "dc.creator", "dcterms.creator", "byl"})
+_DESC_META_KEYS = frozenset({"description", "og:description", "twitter:description"})
 
 
 class _CleanArticleParser(HTMLParser):
@@ -293,12 +295,167 @@ class _CleanArticleParser(HTMLParser):
             self._buf.append(data)
 
 
-def strip_html_boilerplate(html: str, *, institution: str | None = None) -> tuple[str, str]:
-    """Extract `(title, clean_body)` from raw HTML without external dependencies.
+class _HtmlMetadataParser(HTMLParser):
+    """Stdlib metadata parser for `<meta>`, `<time datetime>`, `<title>`, and JSON-LD scripts."""
 
-    Uses bank-specific windowing from `cb_text.extract_statement` first when applicable,
-    falling back to `_CleanArticleParser` for speeches, statistical releases, BIS, and IMF pages.
-    """
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.meta: dict[str, str] = {}
+        self.time_values: list[str] = []
+        self.json_ld_blocks: list[str] = []
+        self.page_title: str = ""
+        self._in_title = False
+        self._title_buf: list[str] = []
+        self._in_json_ld = False
+        self._ld_buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        amap = {k.lower(): (v or "").strip() for k, v in attrs}
+        if tag == "meta":
+            content = amap.get("content", "")
+            if not content:
+                return
+            for key_attr in ("property", "name", "itemprop"):
+                k = amap.get(key_attr, "").lower()
+                if k and k not in self.meta:
+                    self.meta[k] = content
+        elif tag == "time":
+            dt_val = amap.get("datetime", "")
+            if dt_val:
+                self.time_values.append(dt_val)
+        elif tag == "title":
+            self._in_title = True
+            self._title_buf = []
+        elif tag == "script" and "ld+json" in amap.get("type", "").lower():
+            self._in_json_ld = True
+            self._ld_buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title" and self._in_title:
+            self._in_title = False
+            if not self.page_title:
+                self.page_title = re.sub(r"\s+", " ", "".join(self._title_buf)).strip()
+        elif tag == "script" and self._in_json_ld:
+            self._in_json_ld = False
+            raw = "".join(self._ld_buf).strip()
+            if raw:
+                self.json_ld_blocks.append(raw)
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self._title_buf.append(data)
+        elif self._in_json_ld:
+            self._ld_buf.append(data)
+
+
+def _normalize_meta_timestamp(raw: str) -> str:
+    """Normalize an extracted HTML timestamp into ISO-8601 when parseable."""
+    cleaned = raw.strip()
+    if not cleaned:
+        return ""
+    try:
+        return parse_aware_datetime(cleaned).replace(microsecond=0).isoformat()
+    except ValueError:
+        pass
+    try:
+        dt = email.utils.parsedate_to_datetime(cleaned)
+        if dt.tzinfo is not None and dt.utcoffset() is not None:
+            return dt.replace(microsecond=0).isoformat()
+    except (TypeError, ValueError):
+        pass
+    return cleaned
+
+
+def _iter_json_ld_dicts(node: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if isinstance(node, dict):
+        out.append(node)
+        if isinstance(node.get("@graph"), list):
+            for item in node["@graph"]:
+                out.extend(_iter_json_ld_dicts(item))
+    elif isinstance(node, list):
+        for item in node:
+            out.extend(_iter_json_ld_dicts(item))
+    return out
+
+
+def _extract_ld_author(author_val: Any) -> str:
+    if isinstance(author_val, str):
+        return author_val.strip()
+    if isinstance(author_val, dict):
+        return str(author_val.get("name") or "").strip()
+    if isinstance(author_val, list):
+        names = [_extract_ld_author(x) for x in author_val]
+        return ", ".join(n for n in names if n)
+    return ""
+
+
+def extract_html_metadata(html: str) -> dict[str, str]:
+    """Extract `published_at`, `title`, `author`, and `description` from HTML meta/time/JSON-LD."""
+    parser = _HtmlMetadataParser()
+    parser.feed(html)
+    parser.close()
+
+    published_at = ""
+    title = ""
+    author = ""
+    description = ""
+
+    # 1. Meta tags (`article:published_time`, `pubdate`, `DC.date.issued`, OpenGraph, etc.)
+    for k, val in parser.meta.items():
+        if not published_at and k in _PUB_META_KEYS:
+            published_at = _normalize_meta_timestamp(val)
+        elif not title and k in _TITLE_META_KEYS:
+            title = re.sub(r"\s+", " ", val).strip()
+        elif not author and k in _AUTHOR_META_KEYS:
+            author = re.sub(r"\s+", " ", val).strip()
+        elif not description and k in _DESC_META_KEYS:
+            description = re.sub(r"\s+", " ", val).strip()
+
+    # 2. JSON-LD (`datePublished`, `headline`, `author`)
+    for raw_ld in parser.json_ld_blocks:
+        try:
+            parsed_ld = json.loads(raw_ld)
+        except json.JSONDecodeError:
+            continue
+        for obj in _iter_json_ld_dicts(parsed_ld):
+            if not published_at:
+                dp = str(obj.get("datePublished") or obj.get("dateCreated") or "").strip()
+                if dp:
+                    published_at = _normalize_meta_timestamp(dp)
+            if not title:
+                hl = str(obj.get("headline") or obj.get("name") or "").strip()
+                if hl:
+                    title = re.sub(r"\s+", " ", hl)
+            if not author and "author" in obj:
+                au = _extract_ld_author(obj["author"])
+                if au:
+                    author = au
+            if not description:
+                desc = str(obj.get("description") or "").strip()
+                if desc:
+                    description = re.sub(r"\s+", " ", desc)
+
+    # 3. `<time datetime="...">` and `<title>` fallbacks
+    if not published_at and parser.time_values:
+        published_at = _normalize_meta_timestamp(parser.time_values[0])
+    if not title and parser.page_title:
+        title = parser.page_title
+
+    out: dict[str, str] = {}
+    if published_at:
+        out["published_at"] = published_at
+    if title:
+        out["title"] = title
+    if author:
+        out["author"] = author
+    if description:
+        out["description"] = description
+    return out
+
+
+def strip_html_boilerplate(html: str, *, institution: str | None = None) -> tuple[str, str]:
+    """Extract `(title, clean_body)` from raw HTML without external dependencies."""
     inst = resolve_institution(institution).code if institution else None
     parser = _CleanArticleParser()
     parser.feed(html)
@@ -310,7 +467,6 @@ def strip_html_boilerplate(html: str, *, institution: str | None = None) -> tupl
         if windowed:
             return title, windowed
 
-    # Deduplicate consecutive identical blocks and strip trailing press/contact boilerplate.
     deduped: list[str] = []
     for para in parser.paragraphs:
         if _BOILERPLATE_LINE_RE.search(para):
@@ -341,7 +497,7 @@ def extract_pdf_bytes(data: bytes) -> str:
 
 
 # --------------------------------------------------------------------------------------
-# RSS 2.0 / RDF 1.0 / Atom XML feed parsing
+# RSS 2.0 / RDF 1.0 / Atom XML feed parsing & batch feed runner
 # --------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class FeedItem:
@@ -369,7 +525,6 @@ def _parse_feed_timestamp(raw_ts: str, institution: str) -> str:
         return stamp_published_at(institution, dt)
     except (TypeError, ValueError):
         pass
-    # Date-only (`YYYY-MM-DD`) fallback stamped at the institution's documented release time.
     if len(cleaned) >= 10 and cleaned[4] == "-" and cleaned[7] == "-":
         return stamp_published_at(institution, date.fromisoformat(cleaned[:10]))
     raise ValueError(f"unparseable feed timestamp {raw_ts!r}")
@@ -465,7 +620,7 @@ def parse_feed_xml(
 
 
 # --------------------------------------------------------------------------------------
-# Document ingestion & corpus loading
+# Document construction, batch feed runner & corpus loading
 # --------------------------------------------------------------------------------------
 def build_document_record(
     *,
@@ -480,7 +635,7 @@ def build_document_record(
     last_modified: str | None = None,
     artifact_path: str = "data/docs",
 ) -> DocumentRecord:
-    """Validate source allowlist and construct a content-hashed `DocumentRecord`."""
+    """Validate Tier-1 official allowlist and construct a content-hashed `DocumentRecord`."""
     spec = validate_official_url(url, institution=institution)
     clean_text = text.strip()
     if not clean_text:
@@ -510,13 +665,71 @@ def build_document_record(
     )
 
 
+def _stamp_news_published_at(published: date | datetime | str) -> str:
+    """Normalize a news publication timestamp into a timezone-aware ISO-8601 string."""
+    if isinstance(published, datetime):
+        return parse_aware_datetime(published).replace(microsecond=0).isoformat()
+    if isinstance(published, date):
+        return datetime(
+            published.year, published.month, published.day, 12, 0, tzinfo=UTC
+        ).isoformat()
+    if isinstance(published, str):
+        text = published.strip()
+        if len(text) == 10 and text[4] == "-" and text[7] == "-":
+            d = date.fromisoformat(text)
+            return datetime(d.year, d.month, d.day, 12, 0, tzinfo=UTC).isoformat()
+        return parse_aware_datetime(text).replace(microsecond=0).isoformat()
+    raise TypeError(f"unsupported news published_at value: {published!r}")
+
+
+def build_news_document_record(
+    *,
+    url: str,
+    title: str,
+    published_at: date | datetime | str,
+    text: str,
+    source: str | None = None,
+    fetched_at: str | None = None,
+    etag: str | None = None,
+    last_modified: str | None = None,
+    artifact_path: str = "data/docs/news",
+) -> DocumentRecord:
+    """Validate Tier-2 news allowlist and build a `DocumentRecord` with `source_tier='financial_news'`."""
+    news_spec = validate_news_url(url, source=source)
+    clean_text = text.strip()
+    if not clean_text:
+        raise ValueError("news document text must be non-empty")
+    pub_iso = _stamp_news_published_at(published_at)
+    pub_day = parse_aware_datetime(pub_iso).date().isoformat()
+    sha = sha256_text(clean_text)
+    doc_id = f"{news_spec.code}_{pub_day}_{sha[:8]}"
+    now_iso = fetched_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    return DocumentRecord(
+        doc_id=doc_id,
+        institution=news_spec.code,
+        doc_type="financial_news",
+        raw_doc_type="financial_news",
+        title=title.strip() or f"{news_spec.name} ({pub_day})",
+        url=url,
+        domain=extract_domain(url),
+        published_at=pub_iso,
+        fetched_at=now_iso,
+        text=clean_text,
+        sha256=sha,
+        source_tier=news_spec.source_tier,
+        etag=etag,
+        last_modified=last_modified,
+        artifact_path=artifact_path,
+    )
+
+
 def save_document(record: DocumentRecord, docs_dir: Path = DOCS_DIR) -> Path:
     """Persist a `DocumentRecord` atomically under `docs_dir / <doc_id>.json`."""
     out_path = docs_dir / f"{record.doc_id}.json"
     rel_artifact = f"data/docs/{out_path.name}"
     payload = record.to_dict()
     payload["artifact_path"] = rel_artifact
-    return atomic_write_json(out_path, payload)
+    return atomic_write_json(out_path, payload, trailing_newline=True)
 
 
 def ingest_url(
@@ -524,7 +737,7 @@ def ingest_url(
     *,
     institution: str | None = None,
     doc_type: str = "press_release",
-    published_at: date | datetime | str,
+    published_at: date | datetime | str | None = None,
     title: str = "",
     fetcher: PoliteDocumentFetcher | None = None,
     docs_dir: Path | None = None,
@@ -534,19 +747,24 @@ def ingest_url(
     client = fetcher or PoliteDocumentFetcher()
     res = client.fetch(url, institution=spec.code)
     is_pdf = url.lower().endswith(".pdf") or res.body.startswith(b"%PDF")
+    meta: dict[str, str] = {}
     if is_pdf:
         body_text = extract_pdf_bytes(res.body)
         extracted_title = title
     else:
         html = res.body.decode("utf-8", errors="replace")
+        meta = extract_html_metadata(html)
         extracted_title, body_text = strip_html_boilerplate(html, institution=spec.code)
-    final_title = title.strip() or extracted_title
+    final_title = title.strip() or extracted_title or meta.get("title", "")
+    final_pub = published_at if published_at is not None else meta.get("published_at")
+    if final_pub is None:
+        raise ValueError(f"published_at missing and not found in HTML metadata for {url!r}")
     rec = build_document_record(
         institution=spec.code,
         doc_type=doc_type,
         title=final_title,
         url=url,
-        published_at=published_at,
+        published_at=final_pub,
         text=body_text,
         fetched_at=res.fetched_at,
         etag=res.etag,
@@ -555,6 +773,113 @@ def ingest_url(
     if docs_dir is not None:
         save_document(rec, docs_dir=docs_dir)
     return rec
+
+
+def ingest_feeds(
+    institutions: Sequence[str] | None = None,
+    *,
+    fetcher: PoliteDocumentFetcher | None = None,
+    docs_dir: Path | None = None,
+    max_items_per_feed: int = 10,
+    fetch_articles: bool = False,
+) -> list[DocumentRecord]:
+    """Batch-ingest official RSS/Atom feeds politely with URL & SHA-256 deduplication."""
+    if max_items_per_feed <= 0:
+        return []
+
+    target_specs = (
+        [resolve_institution(code) for code in institutions]
+        if institutions is not None
+        else [spec for spec in INSTITUTIONS.values() if spec.feed_urls]
+    )
+    client = fetcher or PoliteDocumentFetcher()
+    seen_urls: set[str] = set()
+    seen_shas: set[tuple[str, str]] = set()
+    ingested: list[DocumentRecord] = []
+
+    for spec in target_specs:
+        for feed_url in spec.feed_urls:
+            try:
+                res = client.fetch(feed_url, institution=spec.code)
+                xml_text = res.body.decode("utf-8", errors="replace")
+                feed_items = parse_feed_xml(xml_text, institution=spec.code)
+            except Exception as exc:  # noqa: BLE001 — polite feed runner skips failed feeds
+                log.warning("feed fetch/parse failed for %s (%s): %s", spec.code, feed_url, exc)
+                continue
+
+            # Take newest `max_items_per_feed` items per feed
+            recent_items = sorted(feed_items, key=lambda x: x.published_at, reverse=True)[
+                :max_items_per_feed
+            ]
+            for item in sorted(recent_items, key=lambda x: (x.published_at, x.url)):
+                norm_url = item.url.strip()
+                if norm_url in seen_urls:
+                    continue
+                seen_urls.add(norm_url)
+
+                body_text = item.summary.strip()
+                pub_at = item.published_at
+                title = item.title
+                etag: str | None = None
+                last_mod: str | None = None
+                fetched_at = res.fetched_at
+
+                if fetch_articles:
+                    try:
+                        art_res = client.fetch(norm_url, institution=spec.code)
+                        fetched_at = art_res.fetched_at
+                        etag = art_res.etag
+                        last_mod = art_res.last_modified
+                        if norm_url.lower().endswith(".pdf") or art_res.body.startswith(b"%PDF"):
+                            extracted = extract_pdf_bytes(art_res.body)
+                        else:
+                            html = art_res.body.decode("utf-8", errors="replace")
+                            meta = extract_html_metadata(html)
+                            ext_title, extracted = strip_html_boilerplate(
+                                html, institution=spec.code
+                            )
+                            if ext_title and not title:
+                                title = ext_title
+                            if meta.get("published_at"):
+                                pub_at = meta["published_at"]
+                        if extracted:
+                            body_text = extracted
+                    except Exception as exc:  # noqa: BLE001
+                        log.debug(
+                            "article fetch fallback to feed summary for %s: %s", norm_url, exc
+                        )
+
+                if not body_text:
+                    body_text = title.strip()
+                if not body_text:
+                    continue
+
+                try:
+                    rec = build_document_record(
+                        institution=spec.code,
+                        doc_type=item.doc_type,
+                        title=title,
+                        url=norm_url,
+                        published_at=pub_at,
+                        text=body_text,
+                        fetched_at=fetched_at,
+                        etag=etag,
+                        last_modified=last_mod,
+                    )
+                except (DisallowedSourceError, ValueError) as exc:
+                    log.debug("skipping invalid feed record %s: %s", norm_url, exc)
+                    continue
+
+                dedup_key = (rec.institution, rec.sha256)
+                if dedup_key in seen_shas:
+                    continue
+                seen_shas.add(dedup_key)
+                if docs_dir is not None:
+                    save_document(rec, docs_dir=docs_dir)
+                ingested.append(rec)
+
+    ingested.sort(key=lambda r: (r.published_at, r.institution, r.doc_id))
+    return ingested
 
 
 _CB_RECORDS_CACHE: dict[tuple[str, int, int], tuple[DocumentRecord, ...]] = {}
@@ -603,15 +928,7 @@ def load_ingested_records(docs_dir: Path = DOCS_DIR) -> list[DocumentRecord]:
 def parse_as_of_cutoff(
     as_of: str | date | datetime | pd.Timestamp,
 ) -> tuple[datetime | None, pd.Timestamp]:
-    """Parse `as_of` into `(exact_instant_or_None, effective_day_timestamp)`.
-
-    * Date-only inputs (`"YYYY-MM-DD"`, `date`, or midnight-normalized naive `pd.Timestamp`)
-      return `(None, pd.Timestamp(day))`, enforcing the `17:00 America/New_York` close rule
-      (`doc.effective_timestamp <= effective_day`).
-    * Timestamp inputs (timezone-aware `datetime` / `pd.Timestamp` or ISO string with time `"T"`/`" "`)
-      return `(aware_dt, effective_date(aware_dt))`, enforcing exact publication-instant causality
-      (`doc.pub_datetime <= aware_dt`) while anchoring recency/mood panels at `effective_date(aware_dt)`.
-    """
+    """Parse `as_of` into `(exact_instant_or_None, effective_day_timestamp)`."""
     if isinstance(as_of, pd.Timestamp):
         if as_of.tzinfo is not None:
             dt = as_of.to_pydatetime()

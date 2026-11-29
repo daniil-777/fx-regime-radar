@@ -44,6 +44,9 @@ FACT_TYPES: tuple[str, ...] = (
     "currency_mention",
     "pair_mention",
     "policy_horizon",
+    "macro_indicator",
+    "fx_intervention",
+    "speaker_attribution",
 )
 
 STANCE_LABELS: tuple[str, ...] = ("hawkish", "dovish", "neutral")
@@ -169,6 +172,18 @@ class InstitutionSpec:
     feed_urls: tuple[str, ...] = ()
     is_central_bank: bool = True
     source_tier: str = "official_institution"
+
+
+@dataclass(frozen=True)
+class NewsSourceSpec:
+    """Allow-listed financial & macro news publisher specification (strictly separate tier)."""
+
+    code: str
+    name: str
+    primary_domain: str
+    allowed_domains: tuple[str, ...]
+    source_tier: str = "financial_news"
+    region: str = "global"
 
 
 @dataclass(frozen=True)
@@ -379,6 +394,7 @@ class ContextualChunk:
     domain: str = ""
     artifact_path: str = "data/cb"
     retrieved_at: str = ""
+    source_tier: str = "official_institution"
 
     def __post_init__(self) -> None:
         expected = sha256_text(self.passage)
@@ -392,9 +408,14 @@ class ContextualChunk:
         self,
         *,
         as_of: str | None = None,
-        display_label: str = "official central bank statement",
+        display_label: str | None = None,
     ) -> dict[str, Any]:
         eff = as_of or self.effective_date
+        resolved_label = display_label or (
+            "financial news report"
+            if self.source_tier == "financial_news"
+            else "official central bank statement"
+        )
         return build_provenance_record(
             kind="document_chunk",
             locator={
@@ -409,8 +430,8 @@ class ContextualChunk:
             },
             as_of=eff,
             retrieved_at=self.retrieved_at or self.published_at,
-            source_tier="official_institution",
-            display_label=display_label,
+            source_tier=self.source_tier,
+            display_label=resolved_label,
         )
 
 
@@ -568,6 +589,7 @@ class SearchHit:
     mood: DocMoodReading | None = None
     artifact_path: str = "data/cb"
     retrieved_at: str = ""
+    source_tier: str = "official_institution"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -591,15 +613,21 @@ class SearchHit:
             "passage_sha256": self.passage_sha256,
             "mood": self.mood.to_dict() if self.mood is not None else None,
             "artifact_path": self.artifact_path,
+            "source_tier": self.source_tier,
         }
 
     def to_provenance(
         self,
         *,
         as_of: str | None = None,
-        display_label: str = "official central bank statement",
+        display_label: str | None = None,
     ) -> dict[str, Any]:
         eff = as_of or self.effective_date
+        resolved_label = display_label or (
+            "financial news report"
+            if self.source_tier == "financial_news"
+            else "official central bank statement"
+        )
         return build_provenance_record(
             kind="document_chunk",
             locator={
@@ -613,6 +641,6 @@ class SearchHit:
             },
             as_of=eff,
             retrieved_at=self.retrieved_at or self.published_at,
-            source_tier="official_institution",
-            display_label=display_label,
+            source_tier=self.source_tier,
+            display_label=resolved_label,
         )
