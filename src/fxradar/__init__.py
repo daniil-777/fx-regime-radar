@@ -1,13 +1,14 @@
 """FX Regime Radar — a weather station for currency markets (regimes, change risk, anomalies).
 
 Public Python library surface (PEP 562 lazy attribute loading):
-* `import fxradar` executes in <10ms with zero eager imports of heavy ML/LLM runtimes
+* `import fxradar` executes in <15ms with zero eager imports of heavy ML/LLM runtimes
   (`hmmlearn`, `xgboost`, `torch`, `transformers`, `anthropic`).
-* Subpackages & modules (`docs`, `mood`, `news`, `tavily`, `retriever`, `external`, `qa`, `ask`,
-  `scenario`, `advisor`, `archive`, `cli`) and core types/functions (`DocumentRecord`,
+* Subpackages & modules (`docs`, `mood`, `news`, `tavily`, `retriever`, `realtime`, `external`,
+  `qa`, `ask`, `scenario`, `advisor`, `archive`, `cli`) and core types/functions (`DocumentRecord`,
   `DocMoodScorer`, `DocumentSearchIndex`, `HybridRetriever`, `TavilyClient`, `NewsItem`,
-  `NewsCluster`, `NewsMoodSnapshot`, `summarize_news_mood`, `build_market_mood_panel`,
-  `RadarChatSession`, `price_exposure`, `diagnose_all`) load on demand.
+  `NewsCluster`, `NewsMoodSnapshot`, `RealtimePulse`, `RealtimeUpdateEngine`,
+  `summarize_news_mood`, `build_market_mood_panel`, `RadarChatSession`, `price_exposure`,
+  `diagnose_all`) load on demand.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 __version__ = "2.43.0"
 
 if TYPE_CHECKING:
-    from fxradar import advisor, archive, ask, cli, docs, external, qa, scenario
+    from fxradar import advisor, archive, ask, cli, docs, external, qa, realtime, scenario
     from fxradar.docs import mood, news, retriever, tavily
     from fxradar.docs.mood import DocMoodScorer, build_market_mood_panel, latest_market_mood
     from fxradar.docs.news import NewsCluster, NewsItem, NewsMoodSnapshot, summarize_news_mood
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
     from fxradar.docs.tavily import TavilyClient
     from fxradar.external.validators import diagnose_all
     from fxradar.qa.chat import ChatTurnResponse, RadarChatSession
+    from fxradar.realtime import RealtimePulse, RealtimeUpdateEngine
     from fxradar.scenario import price_exposure
 
 _LAZY_SUBMODULES: dict[str, str] = {
@@ -45,6 +47,7 @@ _LAZY_SUBMODULES: dict[str, str] = {
     "mood": "fxradar.docs.mood",
     "news": "fxradar.docs.news",
     "qa": "fxradar.qa",
+    "realtime": "fxradar.realtime",
     "retriever": "fxradar.docs.retriever",
     "scenario": "fxradar.scenario",
     "tavily": "fxradar.docs.tavily",
@@ -62,6 +65,8 @@ _LAZY_SYMBOLS: dict[str, tuple[str, str]] = {
     "NewsItem": ("fxradar.docs.news", "NewsItem"),
     "NewsMoodSnapshot": ("fxradar.docs.news", "NewsMoodSnapshot"),
     "RadarChatSession": ("fxradar.qa.chat", "RadarChatSession"),
+    "RealtimePulse": ("fxradar.realtime", "RealtimePulse"),
+    "RealtimeUpdateEngine": ("fxradar.realtime", "RealtimeUpdateEngine"),
     "SearchHit": ("fxradar.docs.schema", "SearchHit"),
     "TavilyClient": ("fxradar.docs.tavily", "TavilyClient"),
     "build_market_mood_panel": ("fxradar.docs.mood", "build_market_mood_panel"),
@@ -83,6 +88,8 @@ __all__ = [
     "NewsItem",
     "NewsMoodSnapshot",
     "RadarChatSession",
+    "RealtimePulse",
+    "RealtimeUpdateEngine",
     "SearchHit",
     "TavilyClient",
     "__version__",
@@ -99,6 +106,7 @@ __all__ = [
     "news",
     "price_exposure",
     "qa",
+    "realtime",
     "retriever",
     "scenario",
     "summarize_news_mood",

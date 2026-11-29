@@ -23,7 +23,10 @@ Upgraded `fxradar` into a complete two-tier official document & financial news i
   - Wired `query=question` into `askretrieve.find_official` and surfaced `official` / `news` `source_tier` chips in `app/views/ask.py`.
 
 ### Changed
-- **Single-Source-of-Truth Unification & Code Cleanup**: Derived `tavily.py` and `qa/chat.py` domain sets directly from `fxradar.docs.sources`, exposed `TavilyClient`, `HybridRetriever`, `NewsItem`, `NewsCluster`, `NewsMoodSnapshot`, and `summarize_news_mood` via PEP 562 lazy top-level imports (`<10 ms`), eliminated duplicate atomic/fallback helpers, cleaned all Ruff `F/E/W/I/UP/B/SIM` findings across `src/fxradar/`, and aligned version `"2.43.0"` across Python and Rust.
+- **Single-Source-of-Truth Unification & Code Cleanup**: Derived `tavily.py` and `qa/chat.py` domain sets directly from `fxradar.docs.sources`, unified `domain_matches`, `canonicalize_url`, and `canonical_url_key` in `sources.py`, exposed `TavilyClient`, `HybridRetriever`, `NewsItem`, `NewsCluster`, `NewsMoodSnapshot`, `RealtimePulse`, `RealtimeUpdateEngine`, and `summarize_news_mood` via PEP 562 lazy top-level imports (`<15 ms`), cleaned all strict Ruff rules (`F,E,W,I,UP,B,SIM,S110,S112,C416,C420,RET504,PIE810,RUF005,RUF010,RUF022,RUF059,RUF100`) to `0` errors across `src/fxradar/`, and aligned version `"2.43.0"` with `[project.urls]` & classifiers.
+- **Pre-Release Security, LRU Cache & Performance Hardening ([`docs/PRE_RELEASE_PR_AUDIT_2026_11.md`](docs/PRE_RELEASE_PR_AUDIT_2026_11.md))**:
+  - Validated every redirect hop (`resp.history` + `Location`) in `PoliteDocumentFetcher`, failed closed to `"external_web"` in `infer_publisher_code`, disabled HTTP redirects (`allow_redirects=False`) with Bearer-key redaction in `TavilyClient` and `ask/route.py`, and converted `_CB_RECORDS_CACHE`, `_DIR_INDEX_CACHE`, `_LOCAL_INDEX_CACHE`, and `_FACTS_CACHE` to bounded `OrderedDict` LRU caches.
+  - Added `fxradar.realtime` (`RealtimeUpdateEngine`, `RealtimePulse`, `fxradar pulse` CLI), `.github/workflows/mood-pulse.yml` (weekday 4-hourly pulse refresh), `.github/workflows/deploy-fly.yml` (`v*` tag deploys), and shared Streamlit `app/perf.py` loaders (column-projected Parquet reads, pre-sorted `O(1)`/`O(log N)` pair lookups, concurrent `ThreadPoolExecutor` Rust API polling, and `<1 ms` Overview mood-pulse card).
 
 ## [2.42.0] - 2026-11-29
 

@@ -9,6 +9,13 @@ description = "FX Regime Radar — a weather station for currency markets (regim
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Typing :: Typed",
+]
 dependencies = [
     "pandas>=2.2,<3",
     "numpy>=2.0,<3",
@@ -45,6 +52,13 @@ nlp = [
     "torch>=2.3,<3",
     "pypdf>=4,<6",
 ]
+
+[project.urls]
+Homepage = "https://github.com/daniil-777/fx-regime-radar"
+Repository = "https://github.com/daniil-777/fx-regime-radar"
+Documentation = "https://github.com/daniil-777/fx-regime-radar/blob/main/docs/LIBRARY.md"
+Changelog = "https://github.com/daniil-777/fx-regime-radar/blob/main/CHANGELOG.md"
+Issues = "https://github.com/daniil-777/fx-regime-radar/issues"
 
 [project.scripts]
 fxradar = "fxradar.cli:main"

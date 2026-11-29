@@ -28,16 +28,17 @@ pip install -e ".[nlp]"
 | `fxradar.docs` | `fxradar.docs` | Official document & news ingestion, discourse chunking, fact extraction, mood, briefing, RRF search |
 | `fxradar.mood` | `fxradar.docs.mood` | Negation-aware `DocMoodScorer` & truncation-invariant `build_market_mood_panel` |
 | `fxradar.news` | `fxradar.docs.news` | Event taxonomy, 23-pair entity tagger, wire-deduplicating `cluster_news`, `summarize_news_mood` |
-| `fxradar.tavily` | `fxradar.docs.tavily` | Offline-testable, allowlist-locked `TavilyClient` (`/search` & `/extract`) |
+| `fxradar.tavily` | `fxradar.docs.tavily` | Offline-testable, allowlist-locked `TavilyClient` (`/search` & `/extract`, `allow_redirects=False`) |
 | `fxradar.retriever` | `fxradar.docs.retriever` | `HybridRetriever` (local inverted index + live `TavilyClient` via RRF + historical `as_of` firewall) |
+| `fxradar.realtime` | `fxradar.realtime` | Automatic real-time & daily market-regime, institutional mood, and news pulse engine (`RealtimeUpdateEngine`) |
 | `fxradar.external` | `fxradar.external` | Atomic writers (`os.replace`), `PoliteHttpClient` (`304` cache), `ReleaseLagRule`, `diagnose_all` |
 | `fxradar.qa` | `fxradar.qa` | Stateful multi-turn `RadarChatSession` and 5-gate verifier (`fxradar.qa.gates`) |
 | `fxradar.ask` | `fxradar.ask` | Deterministic 23-market routing, offline/Tavily official retrieval, 5-gate card renderer |
 | `fxradar.scenario` | `fxradar.scenario` | Regime-conditional VaR / Expected Shortfall & tranche calculator (`price_exposure`) |
 | `fxradar.archive` | `fxradar.archive` | Bounded historical aggregates & sealed-ledger date lookup (`lookup_historical`) |
 | `fxradar.advisor` | `fxradar.advisor` | Market Stability Index, regime durability, risk-budget sizing, and gated `advisor.answer` |
-| `fxradar.cli` | `fxradar.cli` | 7-subcommand CLI (`fxradar` / `python -m fxradar`) |
-| Convenience classes/functions | `DocumentRecord`, `DocMoodReading`, `DocMoodScorer`, `DocumentSearchIndex`, `HybridRetriever`, `TavilyClient`, `NewsItem`, `NewsCluster`, `NewsMoodSnapshot`, `summarize_news_mood`, `MarketMoodComposite`, `SearchHit`, `build_market_mood_panel`, `latest_market_mood`, `RadarChatSession`, `ChatTurnResponse`, `price_exposure`, `diagnose_all` | Direct top-level imports (`from fxradar import HybridRetriever, TavilyClient, RadarChatSession, ...`) |
+| `fxradar.cli` | `fxradar.cli` | 8-subcommand CLI (`fxradar` / `python -m fxradar`) |
+| Convenience classes/functions | `DocumentRecord`, `DocMoodReading`, `DocMoodScorer`, `DocumentSearchIndex`, `HybridRetriever`, `TavilyClient`, `NewsItem`, `NewsCluster`, `NewsMoodSnapshot`, `RealtimePulse`, `RealtimeUpdateEngine`, `summarize_news_mood`, `MarketMoodComposite`, `SearchHit`, `build_market_mood_panel`, `latest_market_mood`, `RadarChatSession`, `ChatTurnResponse`, `price_exposure`, `diagnose_all` | Direct top-level imports (`from fxradar import RealtimeUpdateEngine, HybridRetriever, RadarChatSession, ...`) |
 
 ---
 
@@ -65,13 +66,20 @@ pip install -e ".[nlp]"
 - **`EXTENDED_CENTRAL_BANKS`**: `("BOJ", "BOC", "RBA", "RBNZ", "RIKSBANK")` — `ALL_CENTRAL_BANKS` unites all 9 G10 central banks.
 - **`DocumentRecord`, `ContextualChunk`, `SearchHit`**: Content-addressed frozen dataclasses carrying `source_tier` (`"official_institution"` or `"financial_news"`), `sha256`, `passage_sha256`, and `.to_provenance()` passing `answer_packs.validate_provenance`.
 - **`FACT_TYPES` (9 deterministic policy & macro facts)**: `("rate_level", "rate_move_bps", "vote_split", "currency_mention", "pair_mention", "policy_horizon", "macro_indicator", "fx_intervention", "speaker_attribution")`.
+- **Canonical URL & Bounded LRU Helpers**: `domain_matches(host, allowed)`, `canonicalize_url(url, *, strip_www=False)`, and `canonical_url_key(url)` in `fxradar.docs.sources` provide a single source of truth across `sources`, `news`, `tavily`, and `retriever`. In-process caches are bounded `OrderedDict` LRUs (`MAX_CB_RECORDS_CACHE = 8`, `MAX_DIR_INDEX_CACHE = 8`) with `clear_ingest_cache()`, `clear_index_cache()`, and `fxradar.ask.retrieve.clear_caches()`.
 
 ```python
 import pytest
+from fxradar.ask import retrieve as ask_retrieve
 from fxradar.docs import (
     ALL_CENTRAL_BANKS,
     CENTRAL_BANKS,
     DisallowedSourceError,
+    canonical_url_key,
+    canonicalize_url,
+    clear_index_cache,
+    clear_ingest_cache,
+    domain_matches,
     extract_facts,
     load_all_documents,
     validate_news_url,
@@ -80,6 +88,12 @@ from fxradar.docs import (
 
 assert CENTRAL_BANKS == ("FOMC", "ECB", "SNB", "BOE")
 assert len(ALL_CENTRAL_BANKS) == 9
+assert domain_matches("data.ecb.europa.eu", "ecb.europa.eu")
+assert canonical_url_key("https://www.ecb.europa.eu/press/?utm_source=x") == "ecb.europa.eu/press"
+assert "utm_source" not in canonicalize_url("https://www.ecb.europa.eu/press/?utm_source=x")
+clear_ingest_cache()
+clear_index_cache()
+ask_retrieve.clear_caches()
 
 # Two-tier domain isolation: commercial news is rejected on official routes
 with pytest.raises(DisallowedSourceError):
@@ -308,7 +322,23 @@ assert report["overall_status"] in {"healthy", "degraded", "stale", "missing"}
 
 ---
 
-## 7. `fxradar.archive` & Core Quantitative Modules
+## 7. `fxradar.realtime` — Automatic Real-Time & Daily Market Mood + Predictions
+
+`RealtimeUpdateEngine` loads column-projected regime & 5-day change-risk predictions across available universes (`fx`, `g10`, `em`, `crypto`), optionally refreshes official RSS/Atom feeds (`fetch_feeds=True`) and allow-listed Tavily news (`live_news=True` / `allow_live_if_configured=True` when `as_of` is non-historical), verifies `summary_text` via `narrate.check_narration`, and writes `realtime_pulse.json` atomically:
+
+```python
+from fxradar import RealtimeUpdateEngine
+
+engine = RealtimeUpdateEngine()
+pulse = engine.run_once(as_of="2026-11-26", live_news=True, fetch_feeds=True)
+assert pulse.news_mood["retrieval_diagnostics"]["live_blocked_reason"] == "historical_as_of"
+assert len(pulse.predictions) >= 3
+print(pulse.data_through, pulse.universes_covered, pulse.summary_text)
+```
+
+---
+
+## 8. `fxradar.archive` & Core Quantitative Modules
 
 ```python
 import json
@@ -336,7 +366,7 @@ assert pre["source"] == "causal_replay_pre_ledger"
 
 ---
 
-## 8. Command-Line Interface (`fxradar` / `python -m fxradar`)
+## 9. Command-Line Interface (`fxradar` / `python -m fxradar`)
 
 Every subcommand accepts `--json` (machine-readable sorted JSON) and `--data-dir <path>`:
 
@@ -344,6 +374,7 @@ Every subcommand accepts `--json` (machine-readable sorted JSON) and `--data-dir
 |---|---|---|
 | `fxradar status` | `--json`, `--data-dir` | Latest pair regimes, 5-day change risk & conformal bands, siren percentiles, overall Market Stability Index, and ledger chain status |
 | `fxradar mood` | `--as-of`, `--briefing`, `--json`, `--data-dir` | Point-in-time Institutional Document Mood Index (`0..100`), policy dispersion, uncertainty pulse, `regime_shift_pressure`, per-bank tone/surprise, and optional cross-bank briefing |
+| `fxradar pulse` | `--live-news`, `--fetch-feeds`, `--allow-live-if-configured`, `--write`, `--as-of`, `--json`, `--data-dir` | Unified `RealtimePulse` across 4 universes, institutional `doc_mood`, deduplicated `news_mood`, and `data_health` (atomically writes `realtime_pulse.json` with `--write`) |
 | `fxradar docs search [QUERY]` | `--institution`, `--doc-type`, `--section`, `--window`, `--as-of`, `--k`, `--live`, `--include-news`, `--no-expand`, `--json`, `--data-dir` | Multilingual point-in-time hybrid search (local inverted index + optional live Tavily RRF when `as_of` is non-historical) with section tags, mood chips, and SHA-256 receipts |
 | `fxradar news search [QUERY]` | `--live`, `--days`, `--k`, `--as-of`, `--json`, `--data-dir` | Point-in-time search over allow-listed financial & macro news (`NEWS_ALLOWLIST_DOMAINS` + local `financial_news` records) with `RetrievalDiagnostics` |
 | `fxradar ask "<question>"` | `--pair`, `--as-of`, `--json`, `--data-dir` | 5-gate-verified answer routed across 23 markets, sealed ledger, scenario VaR/ES, institutional mood, official statements, or macro news |

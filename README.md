@@ -1,6 +1,6 @@
 # FX Regime Radar
 
-**[Library Reference →](docs/LIBRARY.md)** · **[Grounded Q&A Architecture →](docs/AGENTIC_SEARCH.md)** · **[2026-11 System Audit →](docs/AUDIT_2026_11.md)** · **[Document Mood Study →](reports/doc_mood_study.md)**
+**[Library Reference →](docs/LIBRARY.md)** · **[Grounded Q&A Architecture →](docs/AGENTIC_SEARCH.md)** · **[Pre-Release PR Audit →](docs/PRE_RELEASE_PR_AUDIT_2026_11.md)** · **[2026-11 System Audit →](docs/AUDIT_2026_11.md)** · **[Document Mood Study →](reports/doc_mood_study.md)**
 
 [![ci](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/ci.yml) [![daily refresh](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/daily.yml) [![rust engine](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml/badge.svg)](https://github.com/daniil-777/fx-regime-radar/actions/workflows/rust.yml) [![live record](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/daniil-777/fx-regime-radar/main/data/badges/live_record.json&style=flat-square)](#track-record--frozen-test-vs-live-forward-record) ![python](https://img.shields.io/badge/python-3.11-8A94A6?style=flat-square) ![version](https://img.shields.io/badge/version-2.43.0-8A94A6?style=flat-square) ![use](https://img.shields.io/badge/use-educational-8A94A6?style=flat-square)
 
@@ -40,31 +40,32 @@ make setup   # or: pip install -r requirements.txt && pip install -e .
 ```python
 import fxradar
 
-retriever = fxradar.HybridRetriever.from_directories()
-res = retriever.retrieve("Leitzins Teuerung", institution="SNB", as_of="2026-11-05", live=True)  # historical as_of blocks live web (0 calls)!
-news_item = fxradar.docs.score_news_item("SNB holds policy rate", "Policy rate kept at 0.0% amid low inflation.", url="https://www.reuters.com/markets/snb/", published_at="2026-11-05T09:30:00+01:00")
-news_snap = fxradar.summarize_news_mood([news_item], as_of="2026-11-05")
+ret = fxradar.HybridRetriever.from_directories()
+res = ret.retrieve("Leitzins", institution="SNB", as_of="2026-11-05", live=True)
+pulse = fxradar.RealtimeUpdateEngine().run_once(as_of="2026-11-26")
 
 chat = fxradar.RadarChatSession(as_of="2026-11-26")
-turn1, turn2 = chat.ask("What is the regime on USD/JPY?"), chat.ask("What did the SNB decide?")
-hedge, health = fxradar.price_exposure("EURUSD", amount=800_000, home_ccy="CHF", horizon_weeks=2), fxradar.diagnose_all()
-print(res.hits[0].doc_id, res.diagnostics.live_blocked_reason, round(news_snap.news_mood_index, 1), turn1.route, turn2.receipts[0], hedge.var_99_home, health["overall_status"])
+t1, t2 = chat.ask("Regime on USD/JPY?"), chat.ask("What did the SNB decide?")
+va = fxradar.price_exposure("EURUSD", 800_000, home_ccy="CHF", horizon_weeks=2)
+print(res.hits[0].doc_id, res.diagnostics.live_blocked_reason, len(pulse.predictions))
+print(t1.route, t2.receipts[0], va.var_99_home, fxradar.diagnose_all()["as_of"])
 ```
 
 Full API signatures, dataclasses, and causality rules: **[`docs/LIBRARY.md`](docs/LIBRARY.md)**.
 
-### 7-Command CLI (`fxradar` / `python -m fxradar`)
+### 8-Command CLI (`fxradar` / `python -m fxradar`)
 
-Every subcommand runs offline by default against local artifacts and supports `--json` and `--data-dir` (opt-in `--live` calls allow-listed Tavily only on non-historical `as_of`):
+Every subcommand runs offline by default against local artifacts and supports `--json` and `--data-dir` (opt-in `--live` / `--live-news` calls allow-listed Tavily only on non-historical `as_of`):
 
 ```bash
-fxradar status                                                    # regimes, stability index, data_through, live ledger summary
-fxradar mood --briefing                                           # institutional mood index, policy dispersion, per-bank stance & facts
-fxradar docs search "Leitzins" --institution SNB --k 3            # multilingual BM25F + char 4-gram + optional --live / --include-news RRF
-fxradar news search "inflation policy rate" --days 7              # allow-listed financial & macro news search (local + optional --live)
-fxradar ask "What did the SNB decide?"                            # 5-gate grounded Q&A across 23 pairs, ledger, VaR, CB docs, and macro news
-fxradar diagnose-data                                             # external series freshness, release-lag, gap, and bound diagnostics
-fxradar verify-ledger                                             # pure-stdlib SHA-256 hash-chain verification (435 rows)
+fxradar status                                           # regimes, stability, ledger summary
+fxradar mood --briefing                                  # CB mood index, dispersion & stances
+fxradar pulse --allow-live-if-configured                 # unified regime + CB/news mood pulse
+fxradar docs search "Leitzins" --institution SNB --k 3   # multilingual BM25F + optional --live RRF
+fxradar news search "inflation policy rate" --days 7     # allow-listed financial & macro news
+fxradar ask "What did the SNB decide?"                   # 5-gate grounded Q&A with receipts
+fxradar diagnose-data                                    # external series freshness & lag checks
+fxradar verify-ledger                                    # stdlib SHA-256 chain check (435 rows)
 ```
 
 ---
@@ -179,10 +180,27 @@ Negative findings are reported alongside positive metrics rather than tuned away
 
 ---
 
-## Console Surfaces & Trust-First Design
+## Console Surfaces, Real-Time Pulse & Web Performance
 
-- **Artifacts-only runtime (Rule 8)**: `pipelines/run_daily.py` runs heavy compute and swaps outputs atomically; Streamlit views (`Overview`, `Advisor`, `Treasury`, `Ask`, `Storms`, `Regime Space`, `Probability Space`, `Model Lab`, `Proof`) read committed JSON/Parquet artifacts in ~1s with zero runtime `hmmlearn` unpickling.
-- **Single token source (`design/tokens.json`)**: Drives CSS, Plotly, Matplotlib, the ambient WebGL particle orb (`app/orb.py`), and `/widget.js`. `make lint-ui` enforces zero hex colour literals anywhere in `app/`, `src/`, `scripts/`, or `pipelines/` and scans 780+ customer strings plus rendered `public/*.html` pages for machinery leaks and direction/advice words.
+- **Automatic Real-Time & Daily Pulse (`src/fxradar/realtime.py`, `fxradar pulse`)**: Combines column-projected regime & 5-day change-risk predictions across all 4 universes with institutional `summarize_mood_briefing`, wire-deduplicated `summarize_news_mood`, and `diagnose_all` into an atomically persisted `data/realtime_pulse.json` (verified by `narrate.check_narration` before write). Automated via `.github/workflows/daily.yml` (06:00 UTC weekdays), `.github/workflows/mood-pulse.yml` (every 4 hours UTC on weekdays, with an explicit `git reset` guard protecting `models/`, `data/ledger*`, and `data/lexicon/`), and `.github/workflows/deploy-fly.yml` (`v*` tag deploys).
+- **Shared Zero-Copy/Projected Loaders (`app/perf.py`, Rule 8)**: Streamlit views (`Overview`, `Pairs`, `Advisor`, `Ask`, `Treasury`, `Storms`, `Regime Space`, `Probability Space`, `Model Lab`, `Proof`) share `@st.cache_data` loaders keyed by `(path, mtime_ns, size)` (`file_stamp`), column-projected Parquet reads (`["date", "pair", "close"]`), pre-sorted `O(1)`/`O(log N)` per-pair index slices, concurrent `ThreadPoolExecutor` Rust API polling (`load_api_latest`), and `<1 ms` Overview mood-pulse rendering — with zero runtime `hmmlearn` imports.
+- **Single token source (`design/tokens.json`)**: Drives CSS, Plotly, Matplotlib, the ambient WebGL particle orb (`app/orb.py`), and `/widget.js`. `make lint-ui` enforces zero hex colour literals anywhere in `app/`, `src/`, `scripts/`, or `pipelines/` and scans 784 customer strings plus 6 rendered `public/*.html` pages for machinery leaks and direction/advice words.
+
+---
+
+## Configuration & Environment Variables
+
+Every library module, CLI subcommand, and test runs **100% offline by default** with zero API keys. Optional environment variables unlock live enrichment, narration, or Rust service integration:
+
+| Variable | Default | Scope & Behavior |
+|---|---|---|
+| `TAVILY_API_KEY` | *unset (offline)* | Enables allow-listed live `/search` & `/extract` in `TavilyClient`, `HybridRetriever(..., live=True)`, and `fxradar pulse --allow-live-if-configured` (automatically blocked on historical `as_of`). |
+| `ANTHROPIC_API_KEY` | *unset (template)* | Enables optional `claude-haiku-4-5` novel-tail narration/Q&A behind the 5 constitutional output gates; deterministic templates run when unset. |
+| `NEBIUS_API_KEY` | *unset (rules)* | Optional Token Factory enum-slip router fallback on the Ask surface (`allow_redirects=False`); rules handle all standard intents without a key. |
+| `FXRADAR_API_URL` | *unset (parquet)* | Points Streamlit (`app/perf.py:load_api_latest`) at a live `fxradar-serve` Rust endpoint (`http://localhost:8080`) for concurrent real-time scoring cards. |
+| `FXRADAR_ASK_ADVICE` | `0` *(off)* | Set to `1` to attach the deterministic `data/decision_table.json` hedge/wait/ladder panel on refused trade-advice prompts. |
+| `FXRADAR_DATA_DIR` | `data/` | Overrides artifact root directory (also configurable per call via `--data-dir` or `data_dir=`). |
+| `FLY_API_TOKEN` | *unset (skip)* | Used by `.github/workflows/deploy-fly.yml` on `v*` tags to deploy `presenter.toml` and `app.toml` (gracefully skipped when unset). |
 
 ---
 
@@ -209,17 +227,17 @@ cargo run --release --bin fxradar-serve -- --bundle ../../models/bundle_v1.4.0 -
 ```
 
 ```text
-src/fxradar/         Typed Python package: docs/, external/, qa/, ask/, scenario.py, advisor.py,
-                     archive.py, cli.py, features.py, hmm_model.py, forecaster.py, conformal.py,
-                     siren.py, bocpd.py, ledger.py, treasury.py (PEP 561 py.typed)
+src/fxradar/         Typed Python package: docs/, external/, qa/, ask/, realtime.py, scenario.py,
+                     advisor.py, archive.py, cli.py, features.py, hmm_model.py, forecaster.py,
+                     conformal.py, siren.py, bocpd.py, ledger.py, treasury.py (PEP 561 py.typed)
 rust/fxradar-serve/  Standalone axum production server, ONNX/HMM parity gate, alerts, avatar brain
-app/                 Streamlit router & artifact-only views (overview, advisor, ask, treasury, proof…)
+app/                 Streamlit router, shared perf.py cache/poller, and artifact-only views
 pipelines/           run_daily.py — scheduled weekday pipeline with crash-safe atomic writes
 data/                Committed Parquet/JSON artifacts, 191+ official CB statements, hash-chained ledger
 models/              Frozen champion weights & models/bundle_v1.4.0 (manifest + SHA-256 + 302 goldens)
 reports/             Frozen & live validation scoreboards, calibration plots, doc_mood_study.md
-docs/                LIBRARY.md, AGENTIC_SEARCH.md, AUDIT_2026_11.md, API.md, TREASURY.md, 53-pp PDF
-tests/               640+ Python tests + 154 Rust unit/integration tests (offline, deterministic)
+docs/                LIBRARY.md, PRE_RELEASE_PR_AUDIT_2026_11.md, AGENTIC_SEARCH.md, AUDIT_2026_11.md
+tests/               710+ Python tests + 154 Rust unit/integration tests (offline, deterministic)
 ```
 
 ---
@@ -227,6 +245,7 @@ tests/               640+ Python tests + 154 Rust unit/integration tests (offlin
 ## Documentation Index
 
 - **Python Library & CLI Reference**: [`docs/LIBRARY.md`](docs/LIBRARY.md)
+- **Pre-Release Staff Engineering PR Audit (`v2.43.0`)**: [`docs/PRE_RELEASE_PR_AUDIT_2026_11.md`](docs/PRE_RELEASE_PR_AUDIT_2026_11.md)
 - **Grounded Q&A & Voice Presenter Architecture**: [`docs/AGENTIC_SEARCH.md`](docs/AGENTIC_SEARCH.md) · [`docs/AVATAR.md`](docs/AVATAR.md)
 - **2026-11 System Audit & Remediation Map**: [`docs/AUDIT_2026_11.md`](docs/AUDIT_2026_11.md)
 - **Empirical Studies & Validation**: [`reports/doc_mood_study.md`](reports/doc_mood_study.md) · [`reports/forecaster_eval.md`](reports/forecaster_eval.md) · [`reports/hmm_validation.md`](reports/hmm_validation.md) · [`reports/strategy_eval.md`](reports/strategy_eval.md) · [`docs/CB_INDEX.md`](docs/CB_INDEX.md) · [`docs/why-we-refuse-the-backtest.md`](docs/why-we-refuse-the-backtest.md)

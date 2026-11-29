@@ -393,6 +393,31 @@ def _cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pulse(args: argparse.Namespace) -> int:
+    from fxradar.realtime import RealtimeUpdateEngine
+
+    data_dir = _resolve_data_dir(args.data_dir)
+    engine = RealtimeUpdateEngine(data_dir=data_dir)
+    persist_docs = bool(
+        args.write and (args.fetch_feeds or args.live_news or args.allow_live_if_configured)
+    )
+    pulse = engine.run_once(
+        as_of=args.as_of,
+        fetch_feeds=bool(args.fetch_feeds),
+        live_news=bool(args.live_news),
+        allow_live_if_configured=bool(args.allow_live_if_configured),
+        persist_fetched_docs=persist_docs,
+    )
+    payload = pulse.to_dict()
+    lines = [pulse.summary_text]
+    if args.write:
+        out_path = engine.write_pulse(pulse)
+        payload["written_path"] = str(out_path)
+        lines.append(f"wrote {out_path}")
+    _emit(payload, as_json=bool(args.json), human_lines=lines)
+    return 0
+
+
 def _cmd_diagnose_data(args: argparse.Namespace) -> int:
     from fxradar.external.validators import diagnose_all
 
@@ -529,6 +554,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="include deterministic cross-bank stance comparison and policy facts briefing",
     )
     p_mood.set_defaults(func=_cmd_mood)
+
+    p_pulse = sub.add_parser(
+        "pulse",
+        parents=[leaf_shared],
+        help="compute (and optionally write) a unified market-regime, CB mood, and news pulse",
+    )
+    p_pulse.add_argument(
+        "--live-news",
+        action="store_true",
+        default=False,
+        help="query allow-listed live Tavily macro/FX news when non-historical",
+    )
+    p_pulse.add_argument(
+        "--fetch-feeds",
+        action="store_true",
+        default=False,
+        help="politely refresh allow-listed official central-bank RSS/Atom feeds",
+    )
+    p_pulse.add_argument(
+        "--allow-live-if-configured",
+        action="store_true",
+        default=False,
+        help="enable allow-listed live news automatically when TAVILY_API_KEY is present",
+    )
+    p_pulse.add_argument(
+        "--write",
+        action="store_true",
+        default=False,
+        help="atomically write data/realtime_pulse.json (and fetched docs when enabled)",
+    )
+    p_pulse.add_argument(
+        "--as-of",
+        default=None,
+        help="point-in-time cutoff date or ISO timestamp (blocks live network if historical)",
+    )
+    p_pulse.set_defaults(func=_cmd_pulse)
 
     p_docs = sub.add_parser(
         "docs",

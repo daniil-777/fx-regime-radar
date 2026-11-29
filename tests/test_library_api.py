@@ -79,6 +79,7 @@ def test_lazy_public_exports_and_dir() -> None:
         "news",
         "tavily",
         "retriever",
+        "realtime",
         "external",
         "qa",
         "ask",
@@ -94,6 +95,8 @@ def test_lazy_public_exports_and_dir() -> None:
         "NewsItem",
         "NewsCluster",
         "NewsMoodSnapshot",
+        "RealtimePulse",
+        "RealtimeUpdateEngine",
         "summarize_news_mood",
         "build_market_mood_panel",
         "RadarChatSession",
@@ -360,3 +363,13 @@ def test_python_m_fxradar_entrypoint(capsys: pytest.CaptureFixture[str]) -> None
     news_payload = json.loads(capsys.readouterr().out)
     assert news_payload["diagnostics"]["mode"] == "news_only"
     assert news_payload["diagnostics"]["live_blocked_reason"] == "disabled"
+
+    # Verify `fxradar pulse` CLI subcommand (offline, non-mutating)
+    rc_pulse = cli.main(
+        ["--json", "pulse", "--as-of", "2026-11-26", "--data-dir", str(ROOT / "data")]
+    )
+    assert rc_pulse == 0
+    pulse_payload = json.loads(capsys.readouterr().out)
+    assert len(pulse_payload["predictions"]) >= 3
+    assert "doc_mood" in pulse_payload and "news_mood" in pulse_payload
+    assert pulse_payload["news_mood"]["retrieval_diagnostics"]["live_blocked_reason"] == "disabled"
