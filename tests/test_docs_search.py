@@ -154,3 +154,82 @@ def test_char_4gram_handles_uk_us_spelling_and_metadata_filters(tmp_path: Path) 
 
     week_window = idx.search("", window="week", as_of="2025-05-22")
     assert [h.institution for h in week_window] == ["BIS"]
+
+
+def test_timestamp_as_of_pins_repro_a_and_repro_b(tmp_path: Path) -> None:
+    """Pinning tests for Wave 3B Finding #1 (Repro A same-day leak & Repro B post-17:00 NY hide)."""
+    docs_dir = tmp_path / "docs"
+    doc_12z = build_document_record(
+        institution="BOE",
+        doc_type="monetary_policy_statement",
+        title="BoE Noon Summary",
+        url="https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2025/june-2025",
+        published_at="2025-06-05T12:00:00+00:00",
+        text="Bank Rate policy decision released at noon UTC with inflation assessment.",
+    )
+    doc_19z = build_document_record(
+        institution="FOMC",
+        doc_type="monetary_policy_statement",
+        title="FOMC 19:00Z Release",
+        url="https://www.federalreserve.gov/newsevents/pressreleases/monetary20250605a.htm",
+        published_at="2025-06-05T19:00:00+00:00",
+        text="Federal funds rate policy decision released at nineteen hundred UTC.",
+    )
+    doc_17ny = build_document_record(
+        institution="FOMC",
+        doc_type="press_release",
+        title="FOMC 17:00 EDT Release",
+        url="https://www.federalreserve.gov/newsevents/pressreleases/monetary20250605c.htm",
+        published_at="2025-06-05T17:00:00-04:00",  # 21:00Z; effective_date == 2025-06-06
+        text="Special liquidity operational policy decision released at 17:00 New York.",
+    )
+    for rec in (doc_12z, doc_19z, doc_17ny):
+        save_document(rec, docs_dir=docs_dir)
+
+    idx = DocumentSearchIndex([doc_12z, doc_19z, doc_17ny])
+
+    # Repro A: at 13:00Z, 12:00Z is known; 19:00Z and 21:00Z MUST NOT leak!
+    loaded_13z = load_all_documents(
+        cb_dir=tmp_path / "no_cb", docs_dir=docs_dir, as_of="2025-06-05T13:00:00+00:00"
+    )
+    assert [r.doc_id for r in loaded_13z] == [doc_12z.doc_id]
+    hits_13z = idx.search("policy decision", as_of="2025-06-05T13:00:00+00:00", top_k=5)
+    assert [h.doc_id for h in hits_13z] == [doc_12z.doc_id]
+
+    # Repro B: at 18:30-04:00 (22:30Z), the 17:00-04:00 doc (published 90m earlier) MUST be visible!
+    loaded_1830ny = load_all_documents(
+        cb_dir=tmp_path / "no_cb", docs_dir=docs_dir, as_of="2025-06-05T18:30:00-04:00"
+    )
+    assert doc_17ny.doc_id in {r.doc_id for r in loaded_1830ny}
+    hits_1830ny = idx.search("policy decision", as_of="2025-06-05T18:30:00-04:00", top_k=5)
+    assert doc_17ny.doc_id in {h.doc_id for h in hits_1830ny}
+
+    # Meanwhile date-only `as_of="2025-06-05"` still enforces `< 17:00 NY` FX close rule!
+    hits_date_only = idx.search("policy decision", as_of="2025-06-05", top_k=5)
+    assert {h.doc_id for h in hits_date_only} == {doc_12z.doc_id, doc_19z.doc_id}
+
+
+def test_inverted_search_index_runs_under_2ms_per_query(full_index: DocumentSearchIndex) -> None:
+    import time
+
+    queries = [
+        "inflationary pressures tight labor market",
+        "Transmission Protection Instrument disorderly market",
+        "sight deposits foreign exchange market",
+        "voted by a majority Bank Rate",
+        "quantitative tightening balance sheet reduction",
+        "normalization labor program",
+        "",
+    ]
+    # Warm CPU instruction cache once, then measure 21 queries over the full 191-doc corpus
+    full_index.search(queries[0], as_of="2026-11-01")
+    durations_ms: list[float] = []
+    for i in range(21):
+        q = queries[i % len(queries)]
+        t0 = time.perf_counter()
+        res = full_index.search(q, as_of="2026-11-01", top_k=5)
+        durations_ms.append((time.perf_counter() - t0) * 1000.0)
+        assert res
+    durations_ms.sort()
+    median_ms = durations_ms[len(durations_ms) // 2]
+    assert median_ms < 2.0, f"expected <2.0ms median search latency, got {median_ms:.3f}ms"

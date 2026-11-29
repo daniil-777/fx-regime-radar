@@ -237,6 +237,40 @@ def test_late_ny_release_and_exponential_uncertainty_decay(scorer: DocMoodScorer
     assert abs(p_two_weeks / p_mon - 0.5) < 1e-12
 
 
+def test_timestamp_as_of_coercion_and_mood_panel_alignment(scorer: DocMoodScorer) -> None:
+    """Pinning test for Wave 3B Finding #1 on mood / `coerce_as_of_date`."""
+    from fxradar.docs import coerce_as_of_date, is_record_known_as_of
+
+    doc_17ny = build_document_record(
+        institution="FOMC",
+        doc_type="monetary_policy_statement",
+        title="17:00 NY Statement",
+        url="https://www.federalreserve.gov/newsevents/pressreleases/monetary20250605a.htm",
+        published_at="2025-06-05T17:00:00-04:00",  # effective_date == 2025-06-06
+        text="Persistent inflation pressures require further tightening and rate hike vigilance.",
+    )
+    doc_19z = build_document_record(
+        institution="ECB",
+        doc_type="monetary_policy_statement",
+        title="19:00 UTC Statement",
+        url="https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250605.en.html",
+        published_at="2025-06-05T19:00:00+00:00",
+        text="Subdued inflation and weak demand warrant an accommodative stance.",
+    )
+
+    # Repro A: at 13:00Z, 19:00Z is NOT known
+    assert not is_record_known_as_of(doc_19z, "2025-06-05T13:00:00+00:00")
+    assert coerce_as_of_date("2025-06-05T13:00:00+00:00") == pd.Timestamp("2025-06-05")
+
+    # Repro B: at 18:30-04:00, 17:00-04:00 IS known and `coerce_as_of_date` maps to 2025-06-06
+    assert is_record_known_as_of(doc_17ny, "2025-06-05T18:30:00-04:00")
+    target_day = coerce_as_of_date("2025-06-05T18:30:00-04:00")
+    assert target_day == pd.Timestamp("2025-06-06")
+    panel = build_market_mood_panel([doc_17ny], [target_day], scorer=scorer)
+    assert panel.iloc[0]["active_banks"] == 1
+    assert panel.iloc[0]["mood_fomc_tone"] > 0.5
+
+
 def test_evaluate_mood_vs_regimes_is_non_directional_and_detects_stress_lift() -> None:
     dates = pd.bdate_range("2024-01-02", periods=40)
     pressure = np.where(np.arange(40) >= 20, 0.75, 0.10)

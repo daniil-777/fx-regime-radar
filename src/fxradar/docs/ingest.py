@@ -600,34 +600,60 @@ def load_ingested_records(docs_dir: Path = DOCS_DIR) -> list[DocumentRecord]:
     return out
 
 
-def coerce_as_of_date(as_of: str | date | datetime | pd.Timestamp) -> pd.Timestamp:
-    """Normalize an `as_of` cutoff into a midnight `pd.Timestamp`."""
+def parse_as_of_cutoff(
+    as_of: str | date | datetime | pd.Timestamp,
+) -> tuple[datetime | None, pd.Timestamp]:
+    """Parse `as_of` into `(exact_instant_or_None, effective_day_timestamp)`.
+
+    * Date-only inputs (`"YYYY-MM-DD"`, `date`, or midnight-normalized naive `pd.Timestamp`)
+      return `(None, pd.Timestamp(day))`, enforcing the `17:00 America/New_York` close rule
+      (`doc.effective_timestamp <= effective_day`).
+    * Timestamp inputs (timezone-aware `datetime` / `pd.Timestamp` or ISO string with time `"T"`/`" "`)
+      return `(aware_dt, effective_date(aware_dt))`, enforcing exact publication-instant causality
+      (`doc.pub_datetime <= aware_dt`) while anchoring recency/mood panels at `effective_date(aware_dt)`.
+    """
     if isinstance(as_of, pd.Timestamp):
         if as_of.tzinfo is not None:
-            ny = as_of.tz_convert("America/New_York")
-            return pd.Timestamp(ny.date())
-        return as_of.normalize()
+            dt = as_of.to_pydatetime()
+            return dt, effective_date(dt)
+        if (as_of.hour, as_of.minute, as_of.second, as_of.microsecond, as_of.nanosecond) != (
+            0,
+            0,
+            0,
+            0,
+            0,
+        ):
+            raise ValueError(f"timestamp as_of with time-of-day must be timezone-aware: {as_of!r}")
+        return None, as_of.normalize()
     if isinstance(as_of, datetime):
-        if as_of.tzinfo is not None:
-            ny = as_of.astimezone(
-                effective_date("2025-01-01T00:00:00+00:00").tz or UTC  # type: ignore[arg-type]
-            )
-            _ = ny
-            from zoneinfo import ZoneInfo  # noqa: PLC0415
-
-            return pd.Timestamp(as_of.astimezone(ZoneInfo("America/New_York")).date())
-        return pd.Timestamp(as_of.date())
+        dt = parse_aware_datetime(as_of)
+        return dt, effective_date(dt)
     if isinstance(as_of, date):
-        return pd.Timestamp(as_of)
+        return None, pd.Timestamp(as_of)
     if isinstance(as_of, str):
         text = as_of.strip()
         if "T" in text or " " in text:
             dt = parse_aware_datetime(text)
-            from zoneinfo import ZoneInfo  # noqa: PLC0415
-
-            return pd.Timestamp(dt.astimezone(ZoneInfo("America/New_York")).date())
-        return pd.Timestamp(date.fromisoformat(text))
+            return dt, effective_date(dt)
+        return None, pd.Timestamp(date.fromisoformat(text))
     raise TypeError(f"unsupported as_of value: {as_of!r}")
+
+
+def coerce_as_of_date(as_of: str | date | datetime | pd.Timestamp) -> pd.Timestamp:
+    """Normalize an `as_of` cutoff into its causal FX `effective_date` midnight `pd.Timestamp`."""
+    _, eff_day = parse_as_of_cutoff(as_of)
+    return eff_day
+
+
+def is_record_known_as_of(
+    rec: DocumentRecord,
+    as_of: str | date | datetime | pd.Timestamp,
+) -> bool:
+    """Return True iff `rec` was published on or before `as_of` under date/instant rules."""
+    instant, eff_day = parse_as_of_cutoff(as_of)
+    if instant is not None:
+        return rec.pub_datetime <= instant
+    return rec.effective_timestamp <= eff_day
 
 
 def load_all_documents(
@@ -648,8 +674,11 @@ def load_all_documents(
         unique.append(rec)
 
     if as_of is not None:
-        cutoff = coerce_as_of_date(as_of)
-        unique = [rec for rec in unique if rec.effective_timestamp <= cutoff]
+        instant, eff_day = parse_as_of_cutoff(as_of)
+        if instant is not None:
+            unique = [rec for rec in unique if rec.pub_datetime <= instant]
+        else:
+            unique = [rec for rec in unique if rec.effective_timestamp <= eff_day]
 
     unique.sort(key=lambda r: (r.published_at, r.institution, r.doc_id))
     return unique
