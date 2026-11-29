@@ -276,7 +276,7 @@ def validate_provenance(record: dict) -> list[str]:
     label = str(record.get("display_label") or "")
     # The label is spoken and printed. An internal identifier here would put a column name on a
     # customer's receipt, which is the vocabulary rule this phase enforces everywhere else.
-    if "_" in label or label.endswith(".json") or label.endswith(".parquet"):
+    if "_" in label or label.endswith((".json", ".parquet")):
         problems.append(f"display_label {label!r} reads as an internal identifier")
     versions = record.get("versions")
     if not isinstance(versions, dict):
@@ -455,13 +455,13 @@ def stage(ctx: dict) -> None:
     boards = ctx.get("visual_boards")
     if not boards:
         return
-    from fxradar import narrate  # noqa: PLC0415 — only needed at build time
+    from fxradar import narrate
 
     def gate_check(text: str) -> str | None:
         """The direction lint, run at build time over every spoken sentence."""
         try:
             narrate.check_narration(text)
-        except Exception as exc:  # noqa: BLE001 — a refusal reason, not a crash
+        except Exception as exc:
             return str(exc)[:120]
         return None
 
@@ -485,7 +485,7 @@ def main() -> None:
     def gate_check(text: str) -> str | None:
         try:
             narrate.check_narration(text)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return str(exc)[:120]
         return None
 

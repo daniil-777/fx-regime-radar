@@ -345,7 +345,7 @@ def main() -> None:
         print(f"report -> {report}")
     else:
         bundle = load_bundle()
-        contract, detail = score(bundle, df)
+        contract, _detail = score(bundle, df)
         print(contract.groupby("pair").tail(1).to_string(index=False))
 
 

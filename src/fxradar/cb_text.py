@@ -459,11 +459,7 @@ def _snb_statement_from_pdf(text: str) -> str:
             if low_ln.startswith("monetary policy assessment") or "swiss national bank" in low_ln:
                 started = True
             continue
-        if (
-            low_ln.startswith("page ")
-            or low_ln.startswith("communications")
-            or low_ln.startswith("p.o. box")
-        ):
+        if low_ln.startswith(("page ", "communications", "p.o. box")):
             continue
         body.append(ln)
     joined = re.sub(r"-\n(?=[a-z])", "", "\n".join(body))  # re-join hyphenated line breaks

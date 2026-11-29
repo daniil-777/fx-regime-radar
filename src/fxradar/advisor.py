@@ -142,7 +142,7 @@ def allocation(rows: dict[str, pd.Series], vols: dict[str, float]) -> dict[str, 
         raw[pair] = (risk_budget(row)["budget"] / v) if v > 0 else 0.0
     total = sum(raw.values())
     if total <= 0:
-        return {p: 0.0 for p in rows}
+        return dict.fromkeys(rows, 0.0)
     return {p: round(x / total, 3) for p, x in raw.items()}
 
 

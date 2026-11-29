@@ -79,7 +79,7 @@ def chunks(text: str, max_words: int = MAX_WORDS_PER_CHUNK) -> list[str]:
 
 def load_scorer() -> Callable[[str], dict]:
     """Lazy: import transformers here, load the PINNED checkpoint, return text -> probabilities."""
-    from transformers import pipeline  # noqa: PLC0415 — deliberate lazy import
+    from transformers import pipeline
 
     pipe = pipeline(
         "text-classification",
@@ -91,7 +91,7 @@ def load_scorer() -> Callable[[str], dict]:
     )
 
     def _score(text: str) -> dict:
-        probs = {k: 0.0 for k in LABELS}
+        probs = dict.fromkeys(LABELS, 0.0)
         for result in pipe(text):
             for item in result if isinstance(result, list) else [result]:
                 probs[item["label"].lower()] = float(item["score"])
@@ -108,7 +108,7 @@ def score(doc: dict, scorer: Callable[[str], dict] | None = None) -> dict:
     """
     run = scorer or load_scorer()
     parts = chunks(doc["text"]) or [doc["text"]]
-    acc = {k: 0.0 for k in LABELS}
+    acc = dict.fromkeys(LABELS, 0.0)
     for part in parts:
         p = run(part)
         for k in LABELS:

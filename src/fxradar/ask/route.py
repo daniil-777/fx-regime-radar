@@ -61,7 +61,10 @@ def _call_token_factory(question: str) -> dict:
             ],
         },
         timeout=askcfg.MODEL_TIMEOUT_S,
+        allow_redirects=False,
     )
+    if 300 <= r.status_code < 400:
+        raise RuntimeError(f"refusing HTTP {r.status_code} redirect from model endpoint")
     r.raise_for_status()
     return json.loads(r.json()["choices"][0]["message"]["content"])
 

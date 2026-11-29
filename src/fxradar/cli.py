@@ -61,7 +61,7 @@ _LEDGER_GENESIS = "0" * 64
 def _resolve_data_dir(raw: str | Path | None) -> Path:
     if raw is not None:
         return Path(raw)
-    from fxradar import config  # noqa: PLC0415
+    from fxradar import config
 
     return config.DATA_DIR
 
@@ -92,7 +92,7 @@ def _verify_jsonl_chain(path: Path) -> tuple[bool, str, int]:
 
 
 def _cmd_status(args: argparse.Namespace) -> int:
-    import pandas as pd  # noqa: PLC0415
+    import pandas as pd
 
     data_dir = _resolve_data_dir(args.data_dir)
     adv_path = data_dir / "advisor.json"
@@ -182,11 +182,11 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 
 def _cmd_mood(args: argparse.Namespace) -> int:
-    import pandas as pd  # noqa: PLC0415
+    import pandas as pd
 
-    from fxradar.docs.ingest import coerce_as_of_date, load_all_documents  # noqa: PLC0415
-    from fxradar.docs.mood import build_market_mood_panel, latest_market_mood  # noqa: PLC0415
-    from fxradar.docs.schema import effective_date  # noqa: PLC0415
+    from fxradar.docs.ingest import coerce_as_of_date, load_all_documents
+    from fxradar.docs.mood import build_market_mood_panel, latest_market_mood
+    from fxradar.docs.schema import effective_date
 
     data_dir = _resolve_data_dir(args.data_dir)
     all_docs = load_all_documents(
@@ -242,7 +242,7 @@ def _cmd_mood(args: argparse.Namespace) -> int:
 
     briefing_dict: dict[str, Any] | None = None
     if getattr(args, "briefing", False):
-        from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+        from fxradar.docs.briefing import summarize_mood_briefing
 
         briefing_dict = summarize_mood_briefing(docs, as_of=args.as_of).to_dict()
         payload["briefing"] = briefing_dict
@@ -275,7 +275,7 @@ def _cmd_mood(args: argparse.Namespace) -> int:
 
 
 def _cmd_docs_search(args: argparse.Namespace) -> int:
-    from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
+    from fxradar.docs.retriever import HybridRetriever
 
     data_dir = _resolve_data_dir(args.data_dir)
     retriever = HybridRetriever.from_directories(
@@ -325,7 +325,7 @@ def _cmd_docs_search(args: argparse.Namespace) -> int:
 
 
 def _cmd_news_search(args: argparse.Namespace) -> int:
-    from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
+    from fxradar.docs.retriever import HybridRetriever
 
     data_dir = _resolve_data_dir(args.data_dir)
     retriever = HybridRetriever.from_directories(
@@ -370,8 +370,8 @@ def _cmd_news_search(args: argparse.Namespace) -> int:
 
 
 def _cmd_ask(args: argparse.Namespace) -> int:
-    from fxradar.ask import rules as ask_rules  # noqa: PLC0415
-    from fxradar.qa.chat import RadarChatSession  # noqa: PLC0415
+    from fxradar.ask import rules as ask_rules
+    from fxradar.qa.chat import RadarChatSession
 
     data_dir = _resolve_data_dir(args.data_dir)
     session = RadarChatSession(data_dir=data_dir, as_of=args.as_of)
@@ -394,7 +394,7 @@ def _cmd_ask(args: argparse.Namespace) -> int:
 
 
 def _cmd_diagnose_data(args: argparse.Namespace) -> int:
-    from fxradar.external.validators import diagnose_all  # noqa: PLC0415
+    from fxradar.external.validators import diagnose_all
 
     data_dir = _resolve_data_dir(args.data_dir)
     payload = diagnose_all(data_dir=data_dir, as_of=args.as_of)
@@ -410,8 +410,8 @@ def _cmd_diagnose_data(args: argparse.Namespace) -> int:
         stale = item.get("staleness_days")
         age = f"{stale}d" if stale is not None else "n/a"
         lines.append(
-            f"  {name:<18} status={str(item.get('status', '')):<8} rows={int(item.get('row_count') or 0):<6} "
-            f"latest={str(item.get('last_date') or 'none'):<12} staleness={age}"
+            f"  {name:<18} status={item.get('status', '')!s:<8} rows={int(item.get('row_count') or 0):<6} "
+            f"latest={item.get('last_date') or 'none'!s:<12} staleness={age}"
         )
     _emit(payload, as_json=bool(args.json), human_lines=lines)
     return 0
@@ -431,14 +431,14 @@ def _cmd_verify_ledger(args: argparse.Namespace) -> int:
     if jsonl_path.exists():
         ok, head, n_rows = _verify_jsonl_chain(jsonl_path)
         if args.path is None and parquet_path.exists():
-            import pandas as pd  # noqa: PLC0415
+            import pandas as pd
 
             pq_df = pd.read_parquet(parquet_path, columns=["prev_hash", "row_hash"])
             pq_head = str(pq_df["row_hash"].iloc[-1]) if len(pq_df) else _LEDGER_GENESIS
             parquet_ok = (len(pq_df) == n_rows) and (pq_head == head)
             ok = ok and parquet_ok
     elif args.path is None and parquet_path.exists():
-        from fxradar import ledger as ledger_mod  # noqa: PLC0415
+        from fxradar import ledger as ledger_mod
 
         df = ledger_mod.load(parquet_path)
         parquet_ok = ledger_mod.verify_chain(df)

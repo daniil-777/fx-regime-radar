@@ -384,7 +384,7 @@ def train_and_report(
         "threshold": thr,
         "calibration": {"a": a, "b": b, "method": "Platt scaling fit on validation"},
         "trained_utc": datetime.now().strftime("%Y-%m-%dT%H:%MZ"),
-        "params": {k: v for k, v in XGB_PARAMS.items()},
+        "params": dict(XGB_PARAMS.items()),
         **info,
         "val_metrics": val_m,
         "test_scoreboard": [*rows, raw_row],
