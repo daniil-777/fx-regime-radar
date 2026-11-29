@@ -1,4 +1,4 @@
-"""Deterministic Hybrid BM25F + char 4-gram + causal recency search (`fxradar.docs.search`).
+"""Deterministic Hybrid BM25F + char 4-gram + phrase boost + causal recency search (`search.py`).
 
 Design highlights:
 1. Unconditional `as_of` point-in-time guard:
@@ -8,13 +8,14 @@ Design highlights:
      `pub_datetime <= parsed_as_of_dt` and anchors recency at `effective_date(parsed_as_of_dt)`.
    - Chunks outside the causal pool are excluded BEFORE BM25F document frequencies (`idf`) and
      average field lengths (`avgdl`) are computed, guaranteeing zero future statistical leakage.
-2. Sub-millisecond vectorized inverted-index execution (`~0.2ms` on 191+ documents):
+2. Sub-millisecond vectorized inverted-index execution (`~0.2-0.6ms` on 191+ documents):
    - Chunks are ordered monotonically by UTC publication timestamp, enabling `O(log N)` binary
      search (`bisect_right`) for the causal prefix `[0 : n_causal]`, `O(1)` prefix-sum `avgdl`,
      vectorized NumPy BM25F posting slices, C-level `np.bincount` over character 4-gram slices,
-     vectorized recency/hybrid scoring, and `np.argpartition` top-candidate selection.
-3. Every `SearchHit` returns the exact verbatim `passage` from `doc.text`, full document `sha256`,
-   `passage_sha256`, `published_at`, `url`, `domain`, `section`, and `DocMoodReading`.
+     contiguous bigram phrase bonus (`+0.08` bounded), and `np.argpartition` shortlisting.
+3. Multilingual & FX-domain query expansion (`expand_query_terms`: EN/DE/FR policy/macro/currency
+   vocabulary weighted at `0.45x` so exact query tokens at `1.0x` always dominate) plus incremental
+   `add_documents()` updates deduplicated by `(institution, sha256)`.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -106,13 +108,142 @@ _SECTION_PRIORITY: dict[str, float] = {
     "boilerplate": 0.10,
 }
 
+_EXTENDED_INSTITUTION_ALIASES: dict[str, str] = {
+    "boj": "BOJ",
+    "bank of japan": "BOJ",
+    "boc": "BOC",
+    "bank of canada": "BOC",
+    "rba": "RBA",
+    "reserve bank of australia": "RBA",
+    "rbnz": "RBNZ",
+    "reserve bank of new zealand": "RBNZ",
+    "riksbank": "RIKSBANK",
+    "sveriges riksbank": "RIKSBANK",
+}
+
+# Multilingual (EN/DE/FR) macro, monetary-policy, and FX slang query expansions.
+# Expanded tokens receive weight `0.45` (vs `1.0` for literal query tokens) so exact matches
+# always outrank synonym expansions while non-English/acronym queries achieve high recall.
+QUERY_EXPANSION_LEXICON: dict[str, tuple[str, ...]] = {
+    # German monetary & macro terms
+    "zinsen": ("interest", "rates", "policy", "rate", "basis", "points"),
+    "zinssatz": ("interest", "rate", "policy"),
+    "leitzins": ("policy", "rate", "interest", "decision"),
+    "zinsentscheid": ("monetary", "policy", "decision", "rate"),
+    "zinssenkung": ("lower", "lowered", "lowering", "reduce", "rate", "basis", "points"),
+    "zinserhohung": ("raise", "raised", "raising", "increase", "rate", "basis", "points"),
+    "zinserhöhung": ("raise", "raised", "raising", "increase", "rate", "basis", "points"),
+    "teuerung": ("inflation", "price", "stability", "cpi"),
+    "preisstabilitat": ("price", "stability", "inflation"),
+    "preisstabilität": ("price", "stability", "inflation"),
+    "geldpolitik": ("monetary", "policy", "stance"),
+    "geldpolitische": ("monetary", "policy", "assessment"),
+    "lagebeurteilung": ("monetary", "policy", "assessment", "snb"),
+    "ezb": ("ecb", "governing", "council", "euro"),
+    "nationalbank": ("snb", "swiss", "franc"),
+    "franken": ("chf", "swiss", "franc", "snb"),
+    "arbeitsmarkt": ("labor", "labour", "employment", "unemployment"),
+    "konjunktur": ("economic", "growth", "activity", "gdp"),
+    # French monetary & macro terms
+    "taux": ("interest", "rate", "rates", "policy"),
+    "directeur": ("policy", "rate", "key", "deposit"),
+    "directeurs": ("policy", "rates", "key", "deposit"),
+    "monetaire": ("monetary", "policy"),
+    "monétaire": ("monetary", "policy"),
+    "bce": ("ecb", "governing", "council", "euro"),
+    "bns": ("snb", "swiss", "franc"),
+    "rencherissement": ("inflation", "price", "cpi"),
+    "renchérissement": ("inflation", "price", "cpi"),
+    "chomage": ("unemployment", "labor", "labour", "employment"),
+    "chômage": ("unemployment", "labor", "labour", "employment"),
+    "croissance": ("growth", "gdp", "economic", "activity"),
+    # Monetary policy acronyms & spelling variants
+    "qt": ("quantitative", "tightening", "balance", "sheet", "runoff", "reduction"),
+    "qe": ("quantitative", "easing", "asset", "purchase", "purchases", "programme"),
+    "pepp": ("pandemic", "emergency", "purchase", "programme"),
+    "tpi": ("transmission", "protection", "instrument"),
+    "tltro": ("targeted", "longer", "term", "refinancing", "operations"),
+    "hicp": ("inflation", "headline", "core", "euro", "area"),
+    "cpi": ("inflation", "consumer", "prices"),
+    "pce": ("inflation", "personal", "consumption", "expenditures"),
+    "nfp": ("employment", "job", "gains", "payrolls", "unemployment"),
+    "hike": ("raise", "raised", "raising", "increase", "increased", "basis", "points"),
+    "hikes": ("raise", "raised", "increase", "increased", "basis", "points"),
+    "cut": ("lower", "lowered", "lowering", "reduce", "reduced", "basis", "points"),
+    "cuts": ("lower", "lowered", "reduce", "reduced", "basis", "points"),
+    "labor": ("labour",),
+    "labour": ("labor",),
+    "normalization": ("normalisation",),
+    "normalisation": ("normalization",),
+    # FX market nicknames & G10 currencies
+    "cable": ("gbp", "pound", "sterling", "boe", "bank", "rate"),
+    "sterling": ("gbp", "pound", "boe", "bank", "rate"),
+    "swissie": ("chf", "swiss", "franc", "snb"),
+    "swissy": ("chf", "swiss", "franc", "snb"),
+    "yen": ("jpy", "japanese", "boj"),
+    "loonie": ("cad", "canadian", "dollar", "boc"),
+    "aussie": ("aud", "australian", "dollar", "rba"),
+    "kiwi": ("nzd", "zealand", "dollar", "rbnz"),
+    "krona": ("sek", "swedish", "riksbank"),
+}
+
+_MULTIWORD_EXPANSIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("taux directeur", ("policy", "rate", "interest", "decision", "deposit")),
+    ("taux directeurs", ("policy", "rates", "interest", "decision", "key")),
+    ("politique monétaire", ("monetary", "policy", "decision", "stance")),
+    ("politique monetaire", ("monetary", "policy", "decision", "stance")),
+    ("quantitative tightening", ("balance", "sheet", "reduction", "runoff", "sales")),
+    ("quantitative easing", ("asset", "purchase", "purchases", "programme")),
+)
+
+EXPANSION_WEIGHT_DEFAULT = 0.45
+PHRASE_BOOST_MAX = 0.08
+
 _WS_RE = re.compile(r"\s+")
+_UNICODE_WORD_RE = re.compile(r"[a-zA-Z0-9äöüÄÖÜéèêàâôûç]+")
 
 
 def _content_tokens(text: str) -> list[str]:
     toks = cb_lexicon.tokenize(text)
     filtered = [t for t in toks if t not in _STOPWORDS]
     return filtered or toks
+
+
+def expand_query_terms(
+    query: str,
+    *,
+    expansion_weight: float = EXPANSION_WEIGHT_DEFAULT,
+) -> dict[str, float]:
+    """Expand `query` into `{token: weight}` with literal tokens at `1.0` and synonyms at `0.45`.
+
+    Exact query tokens always retain weight `1.0` and are never overwritten by synonym weights.
+    """
+    q_clean = (query or "").strip()
+    if not q_clean:
+        return {}
+
+    weights: dict[str, float] = {}
+    for tok in _content_tokens(q_clean):
+        weights[tok] = 1.0
+
+    q_low = q_clean.lower()
+    raw_words = [w.lower() for w in _UNICODE_WORD_RE.findall(q_low)]
+
+    for phrase, targets in _MULTIWORD_EXPANSIONS:
+        if phrase in q_low:
+            for syn in targets:
+                if syn not in _STOPWORDS and syn not in weights:
+                    weights[syn] = expansion_weight
+
+    for word in [*raw_words, *list(weights.keys())]:
+        targets = QUERY_EXPANSION_LEXICON.get(word)
+        if targets is None:
+            continue
+        for syn in targets:
+            if syn not in _STOPWORDS and syn not in weights:
+                weights[syn] = expansion_weight
+
+    return weights
 
 
 def _char_4grams(text: str) -> set[str]:
@@ -137,6 +268,7 @@ class _IndexedChunk:
     section_len: int
     body_len: int
     ngram_len: int
+    norm_token_str: str
 
 
 @dataclass(frozen=True)
@@ -147,7 +279,23 @@ class _TokenPostings:
     tf_b: np.ndarray  # float64
 
 
-_DIR_INDEX_CACHE: dict[tuple[str, int, str, int], DocumentSearchIndex] = {}
+def _directory_fingerprint(folder: Path) -> tuple[Any, ...]:
+    """Full `(name, mtime_ns, size)` fingerprint across all JSON files in `folder`."""
+    if not folder.exists():
+        return ()
+    items: list[tuple[str, int, int]] = []
+    for p in sorted(folder.glob("*.json")):
+        if p.name.startswith("."):
+            continue
+        try:
+            st = p.stat()
+            items.append((p.name, st.st_mtime_ns, st.st_size))
+        except OSError:
+            continue
+    return tuple(items)
+
+
+_DIR_INDEX_CACHE: dict[tuple[Any, ...], DocumentSearchIndex] = {}
 
 
 class DocumentSearchIndex:
@@ -164,11 +312,26 @@ class DocumentSearchIndex:
         recency_half_life_days: float = 180.0,
     ) -> None:
         self.scorer = scorer or DocMoodScorer()
-        self.bm25_k1 = bm25_k1
-        self.recency_half_life_days = recency_half_life_days
+        self.max_chunk_chars = int(max_chunk_chars)
+        self.include_boilerplate = bool(include_boilerplate)
+        self.bm25_k1 = float(bm25_k1)
+        self.recency_half_life_days = float(recency_half_life_days)
+        self._mood_by_doc: dict[str, DocMoodReading] = {}
+        self._seen_keys: set[tuple[str, str]] = set()
+        self._rebuild_index(records)
+
+    def _rebuild_index(self, records: Iterable[DocumentRecord]) -> None:
+        deduped: list[DocumentRecord] = []
+        seen: set[tuple[str, str]] = set()
+        for r in records:
+            k = (r.institution, r.sha256)
+            if k in seen:
+                continue
+            seen.add(k)
+            deduped.append(r)
 
         sorted_records = sorted(
-            records,
+            deduped,
             key=lambda r: (
                 int(round(r.pub_datetime.timestamp() * 1_000_000)),
                 r.effective_timestamp.toordinal(),
@@ -176,8 +339,8 @@ class DocumentSearchIndex:
                 r.doc_id,
             ),
         )
+        self._seen_keys = seen
         self._records: tuple[DocumentRecord, ...] = tuple(sorted_records)
-        self._mood_by_doc: dict[str, DocMoodReading] = {}
 
         entries: list[_IndexedChunk] = []
         tok_builder: dict[str, list[tuple[int, int, int, int]]] = defaultdict(list)
@@ -196,18 +359,21 @@ class DocumentSearchIndex:
             norm_raw_dt = normalize_doc_type(rec.raw_doc_type)
 
             secs = segment_document(rec)
-            self._mood_by_doc[rec.doc_id] = self.scorer.score_document(rec, sections=secs)
+            if rec.doc_id not in self._mood_by_doc:
+                self._mood_by_doc[rec.doc_id] = self.scorer.score_document(rec, sections=secs)
             chunks = chunk_document(
                 rec,
                 sections=secs,
-                max_chars=max_chunk_chars,
-                include_boilerplate=include_boilerplate,
+                max_chars=self.max_chunk_chars,
+                include_boilerplate=self.include_boilerplate,
             )
             for ch in chunks:
                 idx = len(entries)
-                h_toks = _content_tokens(f"{ch.context_header} {rec.title}")
+                all_h_toks = cb_lexicon.tokenize(f"{ch.context_header} {rec.title}")
+                all_b_toks = cb_lexicon.tokenize(ch.passage)
+                h_toks = [t for t in all_h_toks if t not in _STOPWORDS] or all_h_toks
                 s_toks = _content_tokens(ch.section_type.replace("_", " "))
-                b_toks = _content_tokens(ch.passage)
+                b_toks = [t for t in all_b_toks if t not in _STOPWORDS] or all_b_toks
                 h_tf = Counter(h_toks)
                 s_tf = Counter(s_toks)
                 b_tf = Counter(b_toks)
@@ -216,6 +382,7 @@ class DocumentSearchIndex:
                 b_len = max(1, len(b_toks))
 
                 ngrams = _char_4grams(f"{rec.institution} {ch.section_type} {ch.passage}")
+                norm_token_str = f" {' '.join(h_toks)} | {' '.join(b_toks)} "
                 entries.append(
                     _IndexedChunk(
                         chunk=ch,
@@ -228,6 +395,7 @@ class DocumentSearchIndex:
                         section_len=s_len,
                         body_len=b_len,
                         ngram_len=len(ngrams),
+                        norm_token_str=norm_token_str,
                     )
                 )
                 prefix_h.append(prefix_h[-1] + h_len)
@@ -285,6 +453,24 @@ class DocumentSearchIndex:
             sec: np.array(idxs, dtype=np.int32) for sec, idxs in sec_indices_builder.items()
         }
 
+    def add_documents(self, records: Iterable[DocumentRecord]) -> int:
+        """Incrementally merge new `DocumentRecord`s into the index (deduped by `(institution, sha256)`).
+
+        Returns the count of newly added documents (`0` if all were already indexed).
+        """
+        fresh: list[DocumentRecord] = []
+        batch_seen = set(self._seen_keys)
+        for rec in records:
+            key = (rec.institution, rec.sha256)
+            if key in batch_seen:
+                continue
+            batch_seen.add(key)
+            fresh.append(rec)
+        if not fresh:
+            return 0
+        self._rebuild_index([*self._records, *fresh])
+        return len(fresh)
+
     @classmethod
     def from_directories(
         cls,
@@ -293,26 +479,28 @@ class DocumentSearchIndex:
         docs_dir: Path = DOCS_DIR,
         scorer: DocMoodScorer | None = None,
     ) -> DocumentSearchIndex:
-        """Build (or reuse cached) `DocumentSearchIndex` over `data/cb/*.json` and `data/docs/*.json`."""
+        """Build (or reuse cached) `DocumentSearchIndex` over `cb_dir` and `docs_dir`.
+
+        Always fingerprints full `(name, mtime_ns, size)` tuples across both directories even when
+        `cb_dir/index.json` is absent.
+        """
         if scorer is None:
-            cb_idx = cb_dir / "index.json"
-            cb_stamp = cb_idx.stat().st_mtime_ns if cb_idx.exists() else -1
-            docs_stamp = (
-                sum(p.stat().st_mtime_ns for p in docs_dir.glob("*.json"))
-                if docs_dir.exists()
-                else 0
-            )
-            if cb_stamp != -1:
-                key = (str(cb_dir.resolve()), cb_stamp, str(docs_dir.resolve()), docs_stamp)
-                cached = _DIR_INDEX_CACHE.get(key)
-                if cached is not None:
-                    return cached
-                docs = load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
-                built = cls(docs)
-                _DIR_INDEX_CACHE[key] = built
-                return built
+            cb_fp = _directory_fingerprint(cb_dir)
+            docs_fp = _directory_fingerprint(docs_dir)
+            key = (str(cb_dir.resolve()), cb_fp, str(docs_dir.resolve()), docs_fp)
+            cached = _DIR_INDEX_CACHE.get(key)
+            if cached is not None:
+                return cached
+            docs = load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
+            built = cls(docs)
+            _DIR_INDEX_CACHE[key] = built
+            return built
         docs = load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
         return cls(docs, scorer=scorer)
+
+    @property
+    def records(self) -> tuple[DocumentRecord, ...]:
+        return self._records
 
     @property
     def n_documents(self) -> int:
@@ -325,15 +513,26 @@ class DocumentSearchIndex:
     def get_mood(self, doc_id: str) -> DocMoodReading | None:
         return self._mood_by_doc.get(doc_id)
 
+    def _resolve_one_institution(self, raw: str | None) -> str | None:
+        if raw is None:
+            return None
+        norm = normalize_institution(raw)
+        if norm is not None:
+            return norm
+        cleaned = raw.strip()
+        if not cleaned or cleaned.lower() in {"all", "none", "*"}:
+            return None
+        return _EXTENDED_INSTITUTION_ALIASES.get(cleaned.lower()) or cleaned.upper()
+
     def _resolve_institutions(
         self, institution: str | Sequence[str] | None
     ) -> frozenset[str] | None:
         if institution is None:
             return None
         if isinstance(institution, str):
-            norm = normalize_institution(institution)
+            norm = self._resolve_one_institution(institution)
             return frozenset({norm}) if norm else None
-        resolved = {normalize_institution(x) for x in institution}
+        resolved = {self._resolve_one_institution(x) for x in institution}
         cleaned = frozenset(x for x in resolved if x is not None)
         return cleaned or None
 
@@ -367,7 +566,6 @@ class DocumentSearchIndex:
             n_causal = bisect.bisect_right(self._pub_us, cutoff_us)
             return n_causal, effective_date(now_utc).toordinal()
 
-        # Fast path for canonical ISO date strings `"YYYY-MM-DD"` (avoids `pd.Timestamp` overhead)
         if isinstance(as_of, str):
             txt = as_of.strip()
             if len(txt) == 10 and txt[4] == "-" and txt[7] == "-":
@@ -461,8 +659,9 @@ class DocumentSearchIndex:
         window: str | tuple[str | date | pd.Timestamp, str | date | pd.Timestamp] | None = None,
         top_k: int = 5,
         max_chunks_per_doc: int = 2,
+        expand_query: bool = True,
     ) -> list[SearchHit]:
-        """Execute hybrid BM25F + char 4-gram + recency search under an unconditional `as_of` guard."""
+        """Execute hybrid BM25F + char 4-gram + phrase boost + recency search under `as_of`."""
         if top_k <= 0 or not self._entries:
             return []
 
@@ -510,11 +709,22 @@ class DocumentSearchIndex:
                 bm25_vec=zeros,
                 ng_vec=zeros,
                 rec_vec=rec_vec,
+                q_bigrams=(),
                 top_k=top_k,
                 max_chunks_per_doc=max_chunks_per_doc,
             )
 
-        unique_q_tokens = list(dict.fromkeys(_content_tokens(q_clean)))
+        orig_tokens = list(dict.fromkeys(_content_tokens(q_clean)))
+        if expand_query:
+            term_weights = expand_query_terms(q_clean)
+        else:
+            term_weights = {t: 1.0 for t in orig_tokens}
+
+        q_bigrams = (
+            tuple(f" {orig_tokens[i]} {orig_tokens[i + 1]} " for i in range(len(orig_tokens) - 1))
+            if len(orig_tokens) >= 2
+            else ()
+        )
         q_ngrams = _char_4grams(q_clean)
         q_ng_len = len(q_ngrams)
 
@@ -534,7 +744,7 @@ class DocumentSearchIndex:
         s_lens = self._s_lens
         b_lens = self._b_lens
 
-        for tok in unique_q_tokens:
+        for tok, q_weight in term_weights.items():
             tp = self._tok_postings.get(tok)
             if tp is None:
                 continue
@@ -551,7 +761,7 @@ class DocumentSearchIndex:
                 + w_s * (tp.tf_s[:df] / norm_s)
                 + w_b * (tp.tf_b[:df] / norm_b)
             )
-            bm25_vec[c_idxs] += idf * (tf_star * (k1 + 1.0)) / (k1 + tf_star)
+            bm25_vec[c_idxs] += q_weight * idf * (tf_star * (k1 + 1.0)) / (k1 + tf_star)
 
         # 3. C-level `np.bincount` + vectorized 4-gram containment/Dice over `[0 : n_causal]`
         if q_ng_len > 0:
@@ -596,6 +806,7 @@ class DocumentSearchIndex:
             bm25_vec=bm25_vec,
             ng_vec=ng_vec,
             rec_vec=rec_vec,
+            q_bigrams=q_bigrams,
             top_k=top_k,
             max_chunks_per_doc=max_chunks_per_doc,
         )
@@ -608,29 +819,37 @@ class DocumentSearchIndex:
         bm25_vec: np.ndarray,
         ng_vec: np.ndarray,
         rec_vec: np.ndarray,
+        q_bigrams: tuple[str, ...],
         top_k: int,
         max_chunks_per_doc: int,
     ) -> list[SearchHit]:
-        # Pre-select top `shortlist_k` candidates in C via `np.argpartition` before Python sorting
         shortlist_k = max(64, top_k * 16)
         if len(cand_idxs) > shortlist_k:
             sub_scores = hybrid_vec[cand_idxs]
-            # Subtract 1e-11 so exact boundary ties at the cutoff stay included
             part_pos = np.argpartition(-sub_scores, shortlist_k - 1)[:shortlist_k]
-            cutoff_score = float(sub_scores[part_pos].min()) - 1e-11
+            cutoff_score = float(sub_scores[part_pos].min()) - (PHRASE_BOOST_MAX + 1e-11)
             cand_idxs = cand_idxs[sub_scores >= cutoff_score]
 
         entries = self._entries
-        scored_items = [
-            (
-                float(hybrid_vec[i]),
-                float(bm25_vec[i]),
-                float(ng_vec[i]),
-                float(rec_vec[i]),
-                entries[int(i)],
+        n_bg = len(q_bigrams)
+        scored_items: list[tuple[float, float, float, float, _IndexedChunk]] = []
+        for i in cand_idxs:
+            ent = entries[int(i)]
+            h_score = float(hybrid_vec[i])
+            if n_bg > 0:
+                matched_bg = sum(1 for bg in q_bigrams if bg in ent.norm_token_str)
+                if matched_bg > 0:
+                    h_score += PHRASE_BOOST_MAX * (matched_bg / n_bg)
+            scored_items.append(
+                (
+                    h_score,
+                    float(bm25_vec[i]),
+                    float(ng_vec[i]),
+                    float(rec_vec[i]),
+                    ent,
+                )
             )
-            for i in cand_idxs
-        ]
+
         scored_items.sort(
             key=lambda item: (
                 round(item[0], 12),
@@ -650,6 +869,11 @@ class DocumentSearchIndex:
             per_doc_counts[did] = per_doc_counts.get(did, 0) + 1
             ch = entry.chunk
             rec = entry.record
+            extra_hit_kw = (
+                {"source_tier": rec.source_tier}
+                if "source_tier" in SearchHit.__dataclass_fields__
+                else {}
+            )
             hits.append(
                 SearchHit(
                     rank=len(hits) + 1,
@@ -673,6 +897,7 @@ class DocumentSearchIndex:
                     mood=self._mood_by_doc.get(rec.doc_id),
                     artifact_path=rec.artifact_path,
                     retrieved_at=rec.fetched_at,
+                    **extra_hit_kw,
                 )
             )
             if len(hits) >= top_k:
