@@ -291,9 +291,14 @@ def _fact_to_dict(fact: Any) -> dict[str, Any]:
 def _load_records_from_custom_dir(
     folder: Path,
 ) -> tuple[list[DocumentRecord], dict[str, str]]:
-    """Load `DocumentRecord`s from a custom/synthetic `cb_dir` even without `index.json`."""
+    """Load `DocumentRecord`s from a custom/synthetic `cb_dir` even without `index.json`.
+
+    Assigns content-addressed `doc_id`s (`<BANK>_<YYYY-MM-DD>_<sha8>`) when no explicit `doc_id`
+    is present so multiple same-day releases from the same institution never overwrite one another.
+    """
     records: list[DocumentRecord] = []
     stored_sha: dict[str, str] = {}
+    seen_ids: set[str] = set()
     for path in sorted(folder.glob("*.json")):
         if path.name == "index.json" or path.name.startswith("."):
             continue
@@ -322,7 +327,25 @@ def _load_records_from_custom_dir(
 
         real_sha = sha256_text(text)
         raw_sha = str(doc.get("sha256") or real_sha)
-        normalized = {**doc, "text": text, "url": url, "published_at": pub_iso, "sha256": real_sha}
+        inst = str(doc.get("institution") or doc.get("bank") or "CB").upper()
+        raw_dtype = str(doc.get("doc_type") or doc.get("type") or "monetary_policy_statement")
+        pub_day = pub_dt.date().isoformat()
+        base_id = str(doc.get("doc_id") or f"{inst}_{pub_day}_{real_sha[:8]}")
+        unique_id = base_id if base_id not in seen_ids else f"{base_id}_{path.stem}"
+        seen_ids.add(unique_id)
+        normalized = {
+            **doc,
+            "doc_id": unique_id,
+            "institution": inst,
+            "doc_type": raw_dtype,
+            "raw_doc_type": str(doc.get("raw_doc_type") or doc.get("type") or raw_dtype),
+            "title": str(doc.get("title") or f"{inst} {raw_dtype.replace('_', ' ')} ({pub_day})"),
+            "domain": domain,
+            "text": text,
+            "url": url,
+            "published_at": pub_iso,
+            "sha256": real_sha,
+        }
         try:
             rec = DocumentRecord.from_dict(normalized)
         except Exception:
@@ -418,37 +441,43 @@ def _search_local_cb(
     dtype_filter = route.doc_type if route.doc_type in {"minutes", "speech"} else None
 
     active_index = index
-    if as_of and "T" in as_of:
-        parsed_as_of = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    as_of_clean = as_of.strip() if isinstance(as_of, str) else None
+    if as_of_clean and ("T" in as_of_clean or " " in as_of_clean):
+        parsed_as_of = datetime.fromisoformat(as_of_clean.replace("Z", "+00:00"))
         if parsed_as_of.tzinfo is None:
             parsed_as_of = parsed_as_of.replace(tzinfo=UTC)
-        sub_recs = [r for r in rec_by_id.values() if r.pub_datetime <= parsed_as_of]
-        if not sub_recs:
+        causal_recs = [r for r in rec_by_id.values() if r.pub_datetime <= parsed_as_of]
+        if not causal_recs:
             return None
         active_index = DocumentSearchIndex(
-            sub_recs,
+            causal_recs,
             scorer=index.scorer,
             max_chunk_chars=580,
             include_boilerplate=False,
         )
-        search_as_of: str | None = max(r.effective_date_str for r in sub_recs)
-    elif as_of:
-        search_as_of = as_of
+        search_as_of: str | None = max(r.effective_date_str for r in causal_recs)
+    elif as_of_clean:
+        cutoff_ts = coerce_as_of_date(as_of_clean)
+        causal_recs = [r for r in rec_by_id.values() if r.effective_timestamp <= cutoff_ts]
+        if not causal_recs:
+            return None
+        search_as_of = as_of_clean
     else:
-        search_as_of = max((r.effective_date_str for r in rec_by_id.values()), default=None)
+        causal_recs = list(rec_by_id.values())
+        search_as_of = max((r.effective_date_str for r in causal_recs), default=None)
 
-    # Detect explicit year / month mentions in query (e.g. "June", "March 2025", "2024")
+    # Detect explicit year / month mentions in query (e.g. "June", "March 2025", "2024").
+    # CRITICAL: filter strictly over `causal_recs` (never `rec_by_id.values()`) so timestamp or
+    # NY-close `as_of` cutoffs can NEVER be bypassed by naming a future month/year in `query`!
     year_mentions = set(re.findall(r"\b(20\d{2})\b", query or ""))
     q_low = (query or "").lower()
     mentioned_months = {m_num for m_name, m_num in _MONTH_NAMES.items() if m_name in q_low}
 
     if year_mentions or mentioned_months:
-        cutoff_ts = coerce_as_of_date(search_as_of) if search_as_of else None
         date_matched = [
             r
-            for r in rec_by_id.values()
-            if (cutoff_ts is None or r.effective_timestamp <= cutoff_ts)
-            and (inst_filter is None or r.institution == inst_filter)
+            for r in causal_recs
+            if (inst_filter is None or r.institution == inst_filter)
             and (
                 dtype_filter is None
                 or dtype_filter in {r.doc_type, r.raw_doc_type}

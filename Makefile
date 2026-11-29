@@ -8,7 +8,7 @@ PYTHON  := $(if $(wildcard $(BIN)/python),$(BIN)/python,python)
 EVAL_BASE ?= http://127.0.0.1:8090
 AVATAR_BASE ?= http://127.0.0.1:8080
 
-.PHONY: setup test test-fast check-all lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate docs-mood diagnose-data avatar model-lab treasury weekly metrics storms verify-ledger
+.PHONY: setup test test-fast check-all lint fmt run pipeline ask-eval refit train-universe set-repo ledger viz3d gif docker docker-down lint-ui tokens rust-keys features-ext challenger event-study cb-fetch cb-features cb-gate docs-mood doc-mood-study diagnose-data avatar model-lab treasury weekly metrics storms verify-ledger
 
 setup:            ## create venv and install everything (idempotent)
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -35,7 +35,8 @@ test:             ## run the test suite quietly
 PYTEST_WORKERS ?= 4
 test-fast:        ## run the test suite in parallel when pytest-xdist is installed
 	@if $(PYTHON) -c "import xdist" 2>/dev/null; then \
-	  $(PYTHON) -m pytest -n $(PYTEST_WORKERS) -q; \
+	  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+	  $(PYTHON) -m pytest -n $(PYTEST_WORKERS) --dist worksteal -q; \
 	else \
 	  $(PYTHON) -m pytest -q; \
 	fi
@@ -83,6 +84,9 @@ cb-gate:          ## print the Stage-2 gate with the real live counts (never sco
 
 docs-mood:        ## print latest institutional document mood index and per-bank communication tone
 	$(PYTHON) -m fxradar mood
+
+doc-mood-study:   ## run causal central-bank communication mood vs volatility/regime study -> reports/doc_mood_study.md
+	$(PYTHON) scripts/doc_mood_study.py
 
 diagnose-data:    ## audit external market/macro/CB data freshness, release lags, and schema health
 	$(PYTHON) -m fxradar diagnose-data

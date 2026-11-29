@@ -1,10 +1,18 @@
 """Shared pytest fixtures. Tests never touch the network: everything reads small saved fixtures."""
 
+import os
 import socket
 from pathlib import Path
 
-import pandas as pd
-import pytest
+# Prevent multi-thread OpenMP/BLAS spinlock contention across pytest-xdist worker processes
+# (reduces XGBoost + ONNXRuntime test wall-time on macOS multi-core runners by >2x).
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

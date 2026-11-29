@@ -35,6 +35,7 @@ CHAT_ROUTES: frozenset[str] = frozenset(
         "sealed_ledger",
         "scenario",
         "official_fact",
+        "institutional_mood",
         "glossary",
         "direction_or_advice",
         "uncovered_market",
@@ -94,6 +95,15 @@ _NON_FX_OUT_OF_SCOPE = frozenset(
         "etf",
         "nasdaq",
         "sp500",
+        "spx",
+        "dax",
+        "ftse",
+        "nikkei",
+        "dow",
+        "commodities",
+        "commodity",
+        "copper",
+        "wheat",
     }
 )
 
@@ -159,7 +169,7 @@ def _extract_explicit_date(text: str) -> str | None:
     return None
 
 
-def _detect_institution(q_lower: str) -> str | None:
+def _detect_all_institutions(q_lower: str) -> list[str]:
     mapping = (
         ("swiss national bank", "SNB"),
         ("bank of england", "BoE"),
@@ -177,12 +187,17 @@ def _detect_institution(q_lower: str) -> str | None:
         ("bis", "BIS"),
     )
     words = set(re.split(r"[^a-z0-9]+", q_lower))
+    found: list[str] = []
     for phrase, code in mapping:
-        if " " in phrase and phrase in q_lower:
-            return code
-        if " " not in phrase and phrase in words:
-            return code
-    return None
+        matched = (phrase in q_lower) if " " in phrase else (phrase in words)
+        if matched and code not in found:
+            found.append(code)
+    return found
+
+
+def _detect_institution(q_lower: str) -> str | None:
+    hits = _detect_all_institutions(q_lower)
+    return hits[0] if hits else None
 
 
 def _pretty_pair(pair: str) -> str:
@@ -408,20 +423,36 @@ class RadarChatSession:
 
         # Never rewrite a question that already expresses a complete standalone scenario,
         # central-bank document query, or glossary/methodology question.
-        if (
-            self.state.last_route != "scenario"
-            and scenario.parse_scenario_query(q_strip) is not None
+        if self.state.last_route != "scenario" and (
+            scenario.parse_scenario_query(q_strip) is not None
+            or scenario.detect_invalid_scenario_query(q_strip) is not None
         ):
             return q_strip
         if self._match_glossary_or_faq(q_low) is not None:
             return q_strip
 
-        # Case 1: Elliptical official-doc institution switch ("And the ECB?", "What about the Fed?")
+        # Case 1: Elliptical institution switch ("And the ECB?", "And SNB?", "What about the Fed?")
         inst = _detect_institution(q_low)
+        if inst and self.state.last_route == "institutional_mood" and len(words) <= 6:
+            if self.state.active_institution and self.state.active_institution != inst:
+                return f"Compare {self.state.active_institution} and {inst} communication stance"
+            return f"What is the institutional communication mood and stance for {inst}?"
         if inst and self.state.last_route == "official_fact" and len(words) <= 6:
             return f"What did the {inst} decide in its statement?"
         if inst and any(
-            w in q_low for w in ("did", "decide", "decided", "say", "said", "statement")
+            w in q_low
+            for w in (
+                "did",
+                "decide",
+                "decided",
+                "say",
+                "said",
+                "statement",
+                "stance",
+                "mood",
+                "dispersion",
+                "compare",
+            )
         ):
             return q_strip
 
@@ -495,7 +526,7 @@ class RadarChatSession:
         report = gates.run_all_gates(
             text,
             allowed_sources=allowed_sources,
-            question=f"{raw_question} {resolved_question}",
+            question=f"{raw_question} {resolved_question}" if route == "scenario" else "",
             route_kind=route,
             valid_kinds=set(CHAT_ROUTES),
             evidence_domain=evidence.domain if evidence is not None else None,
@@ -674,7 +705,18 @@ class RadarChatSession:
                 provenance=[prov],
             )
 
-        # 5. Lane B: Official Central-Bank Statements (`data/cb/*.json`)
+        # 5A. Lane B1: Comparative Institutional Mood, Stance & Cross-Bank Policy Dispersion
+        mood_resp = self._maybe_answer_institutional_mood(
+            turn_idx=turn_idx,
+            raw_q=raw_q,
+            resolved_q=resolved_q,
+            res_low=res_low,
+            as_of=as_of,
+        )
+        if mood_resp is not None:
+            return mood_resp
+
+        # 5B. Lane B2: Official Central-Bank Statements (`data/cb/*.json`)
         inst = _detect_institution(res_low)
         doc_cues = (
             "did",
@@ -765,6 +807,24 @@ class RadarChatSession:
                 )
 
         # 6. Lane C: Deterministic Scenario Exposure Pricing (`fxradar.scenario`)
+        invalid_scen = scenario.detect_invalid_scenario_query(resolved_q)
+        if invalid_scen is not None:
+            clarify_text = (
+                "Exposure pricing requires a finite positive notional amount (for example, "
+                "EUR 500,000 over 1 to 52 weeks). Please restate the exposure with a positive "
+                "amount in EUR, USD, GBP, or CHF."
+            )
+            return self._finalize(
+                turn_index=turn_idx,
+                raw_question=raw_q,
+                resolved_question=resolved_q,
+                route="scenario",
+                text=clarify_text,
+                allowed_sources=[{"amount": 500000, "min_weeks": 1, "max_weeks": 52}],
+                source="refusal",
+                update_state=False,
+            )
+
         scen_args = scenario.parse_scenario_query(resolved_q, default_pair=target_pair or "EURUSD")
         if scen_args is not None:
             tre_doc, dec_doc = self._get_treasury_and_decision()
@@ -787,18 +847,35 @@ class RadarChatSession:
                     pair=asked_pair,
                     update_state=False,
                 )
-            priced = scenario.price_exposure(
-                pair=asked_pair,
-                amount=scen_args["amount"],
-                exposure_ccy=scen_args["exposure_ccy"],
-                home_ccy=scen_args["home_ccy"],
-                horizon_weeks=scen_args["horizon_weeks"],
-                tolerance=scen_args["tolerance"],
-                hypothetical_move_pct=scen_args["hypothetical_move_pct"],
-                treasury_doc=tre_doc,
-                decision_doc=dec_doc,
-                data_dir=self.data_dir,
-            )
+            try:
+                priced = scenario.price_exposure(
+                    pair=asked_pair,
+                    amount=scen_args["amount"],
+                    exposure_ccy=scen_args["exposure_ccy"],
+                    home_ccy=scen_args["home_ccy"],
+                    horizon_weeks=scen_args["horizon_weeks"],
+                    tolerance=scen_args["tolerance"],
+                    hypothetical_move_pct=scen_args["hypothetical_move_pct"],
+                    treasury_doc=tre_doc,
+                    decision_doc=dec_doc,
+                    data_dir=self.data_dir,
+                )
+            except ValueError:
+                clarify_text = (
+                    "Exposure pricing requires a finite positive notional amount in EUR, USD, "
+                    "GBP, or CHF over a 1 to 52 week horizon."
+                )
+                return self._finalize(
+                    turn_index=turn_idx,
+                    raw_question=raw_q,
+                    resolved_question=resolved_q,
+                    route="scenario",
+                    text=clarify_text,
+                    allowed_sources=[{"min_weeks": 1, "max_weeks": 52}],
+                    pair=asked_pair,
+                    source="refusal",
+                    update_state=False,
+                )
             self.state.active_amount = float(scen_args["amount"])
             self.state.active_exposure_ccy = str(scen_args["exposure_ccy"])
             self.state.active_home_ccy = str(scen_args["home_ccy"])
@@ -1007,6 +1084,219 @@ class RadarChatSession:
             ),
             allowed_sources=[{"markets": 23}],
             update_state=False,
+        )
+
+    def _maybe_answer_institutional_mood(
+        self,
+        *,
+        turn_idx: int,
+        raw_q: str,
+        resolved_q: str,
+        res_low: str,
+        as_of: str | None,
+    ) -> ChatTurnResponse | None:
+        """Handle comparative central-bank stance, document mood index, and dispersion queries."""
+        insts = _detect_all_institutions(res_low)
+        mood_phrases = (
+            "central bank mood",
+            "central-bank mood",
+            "institutional mood",
+            "document mood",
+            "communication mood",
+            "market mood",
+            "policy dispersion",
+            "cross-bank",
+            "cross bank",
+            "uncertainty pulse",
+            "regime shift pressure",
+            "regime-shift pressure",
+        )
+        stance_cues = ("stance", "stances", "hawkish", "dovish", "tone", "mood", "dispersion")
+        compare_cues = ("compare", "comparison", "versus", " vs ", "differ", "divergence")
+
+        is_global_mood = any(p in res_low for p in mood_phrases)
+        is_compare_stance = len(insts) >= 2 and any(
+            c in res_low for c in (*stance_cues, *compare_cues)
+        )
+        is_single_stance = len(insts) == 1 and any(c in res_low for c in stance_cues)
+        if not (is_global_mood or is_compare_stance or is_single_stance):
+            return None
+
+        import pandas as pd  # noqa: PLC0415
+
+        from fxradar.docs.ingest import coerce_as_of_date, load_all_documents  # noqa: PLC0415
+        from fxradar.docs.mood import (  # noqa: PLC0415
+            DocMoodScorer,
+            build_market_mood_panel,
+            latest_market_mood,
+        )
+        from fxradar.docs.schema import effective_date  # noqa: PLC0415
+        from fxradar.docs.understand import chunk_document, extract_facts  # noqa: PLC0415
+
+        eff_as_of = as_of or self.as_of
+        all_docs = load_all_documents(cb_dir=self.cb_dir, docs_dir=self.data_dir / "docs")
+        if eff_as_of:
+            clean_ao = eff_as_of.strip()
+            if "T" in clean_ao or " " in clean_ao:
+                dt_ao = datetime.fromisoformat(clean_ao.replace("Z", "+00:00"))
+                if dt_ao.tzinfo is None:
+                    dt_ao = dt_ao.replace(tzinfo=UTC)
+                docs = [d for d in all_docs if d.pub_datetime <= dt_ao]
+                target_ts = effective_date(dt_ao)
+            else:
+                target_ts = coerce_as_of_date(clean_ao)
+                docs = [d for d in all_docs if d.effective_timestamp <= target_ts]
+        else:
+            docs = all_docs
+            if not docs:
+                return None
+            max_doc_ts = max(r.effective_timestamp for r in docs)
+            reg_path = self.data_dir / "regimes.parquet"
+            if reg_path.exists():
+                reg = pd.read_parquet(reg_path, columns=["date"])
+                max_reg_ts = pd.Timestamp(reg["date"].max()).normalize() if len(reg) else max_doc_ts
+                target_ts = max(max_doc_ts, max_reg_ts)
+            else:
+                target_ts = max_doc_ts
+
+        if not docs:
+            return None
+
+        panel = build_market_mood_panel(docs, [target_ts])
+        comp = latest_market_mood(panel)
+        if comp is None:
+            return None
+
+        inst_to_bank = {"SNB": "SNB", "ECB": "ECB", "Fed": "FOMC", "BoE": "BOE", "BIS": "BIS"}
+        requested_banks = [inst_to_bank[i] for i in insts if i in inst_to_bank]
+        if not requested_banks:
+            requested_banks = [b for b, _ in comp.bank_tones] or ["FOMC", "ECB", "SNB", "BOE"]
+
+        scorer = DocMoodScorer()
+        latest_by_bank: dict[str, Any] = {}
+        for rec in docs:
+            if rec.institution in requested_banks:
+                prev_rec = latest_by_bank.get(rec.institution)
+                if prev_rec is None or rec.published_at >= prev_rec.published_at:
+                    latest_by_bank[rec.institution] = rec
+
+        bank_parts: list[str] = []
+        bank_readings: dict[str, dict[str, Any]] = {}
+        grounding_items: list[Any] = [comp.to_dict()]
+        all_facts: list[dict[str, Any]] = []
+        provs: list[dict[str, Any]] = [comp.to_provenance()]
+        chips: list[str] = [f"as of {comp.date}", f"mood index {comp.mood_index:.1f}"]
+        lead_passage = ""
+        lead_section = ""
+
+        for bank in requested_banks:
+            rec = latest_by_bank.get(bank)
+            if rec is None:
+                continue
+            rdg = scorer.score_document(rec)
+            pub_day = rec.published_at[:10]
+            sha8 = rec.sha256[:8]
+            tone_round = round(float(rdg.tone), 2)
+            bank_parts.append(
+                f"{bank} {rdg.stance_label} (tone {tone_round:+.2f}, published {pub_day}, sha {sha8})"
+            )
+            rdg_dict = {
+                **rdg.to_dict(),
+                "stress": rdg.stress_score,
+                "sha256": rec.sha256,
+                "abs_tone": abs(tone_round),
+            }
+            bank_readings[bank] = rdg_dict
+            grounding_items.extend([rdg_dict, pub_day, sha8])
+            chips.append(f"{bank} {rdg.chip_text}")
+            provs.append(rec.to_provenance())
+            if not lead_passage:
+                chunks = chunk_document(rec, max_chars=580, include_boilerplate=False)
+                if chunks:
+                    lead_passage = chunks[0].passage
+                    lead_section = chunks[0].section_type
+                for f in extract_facts(rec):
+                    all_facts.append(
+                        {
+                            "fact_type": f.fact_type,
+                            "value": f.value,
+                            "unit": f.unit,
+                            "raw_span": f.raw_span,
+                            "section_type": f.section_type,
+                        }
+                    )
+
+        briefing_extra: dict[str, Any] | None = None
+        try:
+            from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+
+            raw_brief = summarize_mood_briefing(
+                docs,
+                as_of=eff_as_of or comp.date,
+                institutions=requested_banks,
+            )
+            if hasattr(raw_brief, "to_dict"):
+                briefing_extra = raw_brief.to_dict()
+            elif isinstance(raw_brief, dict):
+                briefing_extra = dict(raw_brief)
+        except ImportError:
+            briefing_extra = None
+
+        mood_idx = round(comp.mood_index, 1)
+        disp_val = round(comp.policy_dispersion, 2)
+        press_pct = round(comp.regime_shift_pressure * 100)
+        grounding_items.append({"mood_idx": mood_idx, "disp_val": disp_val, "press_pct": press_pct})
+
+        stances_str = "; ".join(bank_parts) if bank_parts else "no active central-bank statements"
+        body_text = (
+            f"As of {comp.date}, the institutional document mood index reads {mood_idx:.1f} of 100 "
+            f"(cross-bank policy dispersion {disp_val:.2f}, non-directional regime-shift pressure "
+            f"{press_pct}%). Official communication stances: {stances_str}."
+        )
+
+        mood_payload: dict[str, Any] = {
+            **comp.to_dict(),
+            "banks": bank_readings,
+        }
+        if briefing_extra is not None:
+            mood_payload["briefing"] = briefing_extra
+
+        lead_inst = insts[-1] if insts else None
+        fake_ev = (
+            ask_retrieve.Evidence(
+                url=latest_by_bank[requested_banks[0]].url,
+                domain=latest_by_bank[requested_banks[0]].domain,
+                title=latest_by_bank[requested_banks[0]].title,
+                seen_date=comp.date,
+                passage=lead_passage,
+                content_sha256=latest_by_bank[requested_banks[0]].sha256,
+                receipt_id=f"mood-{comp.date}",
+                credits=0.0,
+                latency_ms={"source": "docs_mood"},
+                published_at=latest_by_bank[requested_banks[0]].published_at,
+                section=lead_section,
+                doc_mood=mood_payload,
+                facts=all_facts,
+            )
+            if requested_banks and requested_banks[0] in latest_by_bank and lead_passage
+            else None
+        )
+
+        return self._finalize(
+            turn_index=turn_idx,
+            raw_question=raw_q,
+            resolved_question=resolved_q,
+            route="institutional_mood",
+            text=body_text,
+            quote=lead_passage if fake_ev is not None else "",
+            allowed_sources=grounding_items,
+            institution=lead_inst,
+            evidence=fake_ev,
+            section=lead_section,
+            doc_mood=mood_payload,
+            facts=all_facts,
+            provenance=provs,
+            receipts=chips,
         )
 
     # Ergonomic aliases
