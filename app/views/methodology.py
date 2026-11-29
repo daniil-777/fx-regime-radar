@@ -33,7 +33,7 @@ about a second.</p>
 )
 
 ui.card(
-    """
+    f"""
 <p><b>A hidden Markov model</b> assumes the market is always in one of a few unobserved <i>moods</i> — here four:
 {ui.regime_pill("calm")} {ui.regime_pill("trend")} {ui.regime_pill("chop")} {ui.regime_pill("crisis")} —
 and that each mood produces returns, volatility and momentum with its own typical pattern. Moods are sticky:

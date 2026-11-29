@@ -1,13 +1,19 @@
 # Fly.io — the Streamlit console (deploy/Dockerfile; reads artifacts only, rule 8).
 # Deploy from the repo root:
 #   fly deploy --config deploy/fly/dashboard.toml --dockerfile deploy/Dockerfile --remote-only
-# Machines stop when idle and start on the next request (first visit after idle waits a few s).
+# One machine stays warm (`min_machines_running = 1`) for zero cold-start wait; any burst
+# scale-out machines stop when idle.
 app = "fx-regime-radar"
 primary_region = "fra"
 
 [env]
   PORT = "8501"
   STREAMLIT_SERVER_HEADLESS = "true"
+  STREAMLIT_SERVER_FILE_WATCHER_TYPE = "none"
+  STREAMLIT_SERVER_ENABLE_WEBSOCKET_COMPRESSION = "true"
+  STREAMLIT_RUNNER_FAST_RERUNS = "true"
+  STREAMLIT_RUNNER_MAGIC_ENABLED = "false"
+  STREAMLIT_BROWSER_GATHER_USAGE_STATS = "false"
   FXRADAR_AVATAR_URL = "https://fx-regime-radar-presenter.fly.dev/avatar"
 
 [http_service]
@@ -15,12 +21,17 @@ primary_region = "fra"
   force_https = true
   auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 100
+    soft_limit = 80
 
   [[http_service.checks]]
-    interval = "30s"
+    interval = "15s"
     timeout = "5s"
-    grace_period = "90s"
+    grace_period = "30s"
     method = "GET"
     path = "/_stcore/health"
 

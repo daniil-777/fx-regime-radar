@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
-import os
+import html
 import sys
 from pathlib import Path
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 
@@ -23,7 +22,7 @@ VAL_START, TEST_START = UNI.val_start, UNI.test_start
 BACKTESTS = DATA_DIR / "backtests.parquet"
 METRICS = DATA_DIR / "strategy_metrics.json"
 ATTRIB = DATA_DIR / "strategy_attribution.json"
-NAMES = ["S1_trend", "S2_meanrev", "S3_regime_gate", "BLEND"]
+NAMES = ("S1_trend", "S2_meanrev", "S3_regime_gate", "BLEND")
 LINE = {
     "S1_trend": ui.REGIME_COLORS["trend"],
     "S2_meanrev": ui.REGIME_COLORS["chop"],
@@ -32,36 +31,78 @@ LINE = {
 }
 
 
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
+@st.cache_resource(ttl=None, show_spinner=False, max_entries=8)
+def _build_strategy_figs(backtests_path: str, mtime_val: float, val_start: str, test_start: str):
+    """Build & cache the net equity and drawdown Plotly figures per universe."""
+    import plotly.graph_objects as go
 
+    curves = dc.load_strategy_curves(backtests_path, mtime_val, NAMES)
+    equity = (1 + curves).cumprod()
+    dd = equity / equity.cummax() - 1
 
-@st.cache_data(show_spinner=False)
-def load_curves(mtime: float) -> pd.DataFrame:
-    b = pd.read_parquet(BACKTESTS)
-    b = b[b["strategy"].isin(NAMES)]
-    pooled = b.groupby(["date", "strategy"])["ret_net"].mean().unstack()
-    return pooled
+    fig = go.Figure()
+    for n in NAMES:
+        if n in equity:
+            fig.add_trace(
+                go.Scatter(
+                    x=equity.index,
+                    y=equity[n],
+                    name=n,
+                    line=dict(color=LINE[n], width=2 if n == "BLEND" else 1.2),
+                    hovertemplate="%{x|%Y-%m-%d}<br>%{y:.3f}<extra>" + n + "</extra>",
+                )
+            )
+    for x, label in [(val_start, "validation →"), (test_start, "test (frozen) →")]:
+        fig.add_vline(x=pd.Timestamp(x), line=dict(color=ui.MUTED, dash="dash", width=1))
+        fig.add_annotation(
+            x=pd.Timestamp(x),
+            y=1.0,
+            yref="paper",
+            text=label,
+            showarrow=False,
+            xanchor="left",
+            font=dict(color=ui.MUTED, size=11),
+        )
+    fig.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        height=380,
+        margin=dict(l=40, r=20, t=30, b=40),
+        showlegend=True,
+        yaxis_title="net equity (all pairs equal weight)",
+    )
 
-
-@st.cache_data(show_spinner=False)
-def load_metrics(mtime: float) -> pd.DataFrame:
-    return pd.DataFrame(json.loads(METRICS.read_text()))
-
-
-@st.cache_data(show_spinner=False)
-def load_attrib(mtime: float) -> dict:
-    return json.loads(ATTRIB.read_text())
+    fig2 = go.Figure()
+    for n in NAMES:
+        if n in dd:
+            fig2.add_trace(
+                go.Scatter(
+                    x=dd.index,
+                    y=dd[n],
+                    name=n,
+                    line=dict(color=LINE[n], width=1),
+                    fill="tozeroy" if n == "BLEND" else None,
+                    fillcolor="rgba(231,236,244,0.08)",
+                    hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1%}<extra>" + n + "</extra>",
+                )
+            )
+    fig2.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        height=240,
+        margin=dict(l=40, r=20, t=20, b=40),
+        showlegend=False,
+        yaxis=dict(tickformat=".0%", title="drawdown"),
+    )
+    return fig, fig2
 
 
 st.markdown(
     '<div class="fx-header"><div><span class="fx-wordmark">Strategy lab</span>'
-    f'<span class="fx-sub">{UNI.label} · do the signals survive costs?</span></div></div>',
+    f'<span class="fx-sub">{html.escape(UNI.label)} · do the signals survive costs?</span></div></div>',
     unsafe_allow_html=True,
 )
 ui.mobile_bar()
 st.markdown(
-    f'<div class="fx-card" style="border-color:{ui.REGIME_COLORS["chop"]}66;padding:12px 16px">'
+    f'<div class="fx-card" style="border-color:{ui.alpha(ui.REGIME_COLORS["chop"], 0.4)};padding:12px 16px">'
     f'<span style="color:{ui.REGIME_COLORS["chop"]};font-weight:500">Research demonstration on daily data — not a live trading system.</span> '
     '<span class="fx-muted">Positions come from pre-declared mechanical rules and the regime gate; the overlay only decides how much risk to take. '
     "Every number is net of volatility-scaled costs with the lag law applied inside the engine. Test period 2019+ was scored once and frozen.</span></div>",
@@ -74,70 +115,16 @@ if not (BACKTESTS.exists() and METRICS.exists() and ATTRIB.exists()):
     )
     st.stop()
 
-curves = load_curves(_mtime(BACKTESTS))
-metrics = load_metrics(_mtime(METRICS))
-attrib = load_attrib(_mtime(ATTRIB))
+metrics = pd.DataFrame(dc.load_json(str(METRICS), dc.mtime(METRICS)))
+attrib = dc.load_json(str(ATTRIB), dc.mtime(ATTRIB))
 
 # ---- equity + drawdown -----------------------------------------------------------------
-equity = (1 + curves).cumprod()
-dd = equity / equity.cummax() - 1
-fig = go.Figure()
-for n in NAMES:
-    if n in equity:
-        fig.add_trace(
-            go.Scatter(
-                x=equity.index,
-                y=equity[n],
-                name=n,
-                line=dict(color=LINE[n], width=2 if n == "BLEND" else 1.2),
-                hovertemplate="%{x|%Y-%m-%d}<br>%{y:.3f}<extra>" + n + "</extra>",
-            )
-        )
-for x, label in [(VAL_START, "validation →"), (TEST_START, "test (frozen) →")]:
-    fig.add_vline(x=pd.Timestamp(x), line=dict(color=ui.MUTED, dash="dash", width=1))
-    fig.add_annotation(
-        x=pd.Timestamp(x),
-        y=1.0,
-        yref="paper",
-        text=label,
-        showarrow=False,
-        xanchor="left",
-        font=dict(color=ui.MUTED, size=11),
-    )
-fig.update_layout(
-    template=ui.PLOTLY_TEMPLATE,
-    height=380,
-    margin=dict(l=40, r=20, t=30, b=40),
-    showlegend=True,
-    yaxis_title="net equity (all pairs equal weight)",
-)
+fig, fig2 = _build_strategy_figs(str(BACKTESTS), dc.mtime(BACKTESTS), VAL_START, TEST_START)
 st.markdown(
     '<div style="font-weight:500;margin:6px 0 -4px 2px">Net equity — S1 trend · S2 mean reversion · S3 regime gate · blend</div>',
     unsafe_allow_html=True,
 )
 st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
-
-fig2 = go.Figure()
-for n in NAMES:
-    if n in dd:
-        fig2.add_trace(
-            go.Scatter(
-                x=dd.index,
-                y=dd[n],
-                name=n,
-                line=dict(color=LINE[n], width=1),
-                fill="tozeroy" if n == "BLEND" else None,
-                fillcolor="rgba(231,236,244,0.08)",
-                hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1%}<extra>" + n + "</extra>",
-            )
-        )
-fig2.update_layout(
-    template=ui.PLOTLY_TEMPLATE,
-    height=240,
-    margin=dict(l=40, r=20, t=20, b=40),
-    showlegend=False,
-    yaxis=dict(tickformat=".0%", title="drawdown"),
-)
 st.markdown(
     '<div style="font-weight:500;margin:6px 0 -4px 2px">Drawdowns</div>', unsafe_allow_html=True
 )
@@ -218,7 +205,7 @@ with c2:
 # ---- stress panel ------------------------------------------------------------------------
 STRESS = DATA_DIR / "stress_tests.json"
 if STRESS.exists():
-    stress = json.loads(STRESS.read_text())
+    stress = dc.load_json(str(STRESS), dc.mtime(STRESS))
     st.markdown(
         '<div style="font-weight:500;margin:10px 0 6px 2px">Stress lab — replays, breakeven cost, bootstrapped drawdowns</div>',
         unsafe_allow_html=True,
@@ -275,7 +262,7 @@ if STRESS.exists():
         if png.exists():
             st.image(str(png), width="stretch")
     st.markdown(
-        f'<div class="fx-muted" style="font-size:0.82rem;margin:4px 2px 0 2px">{stress["verdicts"]["costs"]}</div>',
+        f'<div class="fx-muted" style="font-size:0.82rem;margin:4px 2px 0 2px">{html.escape(str(stress["verdicts"]["costs"]))}</div>',
         unsafe_allow_html=True,
     )
 

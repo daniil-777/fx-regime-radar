@@ -3,34 +3,18 @@
 from __future__ import annotations
 
 import html
-import os
 import sys
 from pathlib import Path
 
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
-from fxradar.weekly import DEFAULT_REPO_URL, WEEKLY_DIR, read_front_matter  # noqa: E402
+from fxradar.weekly import DEFAULT_REPO_URL, WEEKLY_DIR  # noqa: E402
 
 ui.sidebar(DISCLAIMER)
-
-
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
-
-
-@st.cache_data(show_spinner=False)
-def load_latest(weekly_dir: str, mtime: float) -> tuple[str, dict, str] | None:
-    files = sorted(Path(weekly_dir).glob("????-??-??.md"))
-    if not files:
-        return None
-    text = files[-1].read_text()
-    fm = read_front_matter(text)
-    body = text.split("---", 2)[2] if text.startswith("---") else text
-    return files[-1].stem, fm, body
-
 
 st.markdown(
     '<div class="fx-header"><div><span class="fx-wordmark">Weekly report</span>'
@@ -39,7 +23,8 @@ st.markdown(
 )
 ui.mobile_bar()
 
-latest = load_latest(str(WEEKLY_DIR), _mtime(WEEKLY_DIR))
+latest_name, latest_mt = dc.dir_latest_mtime(WEEKLY_DIR)
+latest = dc.load_latest_weekly(str(WEEKLY_DIR), latest_name, latest_mt)
 if latest is None:
     ui.card(
         "<p>No weekly report yet — run <code>make weekly</code> "

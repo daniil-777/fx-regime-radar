@@ -52,6 +52,11 @@ jobs:
         env:
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
 
+      - name: Rebuild static GitHub Pages surface from refreshed artifacts
+        run: |
+          python -m fxradar.public_state
+          python scripts/build_static.py
+
       - name: Commit refreshed artifacts (+ the README live-record block and badge JSON)
         run: |
           git config user.name "fx-regime-radar-bot"

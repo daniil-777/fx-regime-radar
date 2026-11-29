@@ -5,6 +5,8 @@ VENV    ?= .venv
 BIN     := $(VENV)/bin
 # the venv's interpreter when it exists; CI runners have no .venv, so fall back to `python`
 PYTHON  := $(if $(wildcard $(BIN)/python),$(BIN)/python,python)
+RUFF    := $(if $(wildcard $(BIN)/ruff),$(BIN)/ruff,ruff)
+BLACK   := $(if $(wildcard $(BIN)/black),$(BIN)/black,black)
 EVAL_BASE ?= http://127.0.0.1:8090
 AVATAR_BASE ?= http://127.0.0.1:8080
 
@@ -12,9 +14,9 @@ AVATAR_BASE ?= http://127.0.0.1:8080
 
 setup:            ## create venv and install everything (idempotent)
 	test -d $(VENV) || $(PY) -m venv $(VENV)
-	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -r requirements.txt
-	$(PYTHON) -m pip install -e .
+	$(BIN)/python -m pip install --upgrade pip
+	$(BIN)/python -m pip install -r requirements.txt
+	$(BIN)/python -m pip install -e .
 
 viz3d:            ## fit + persist the landscape embeddings (train rows only) for UNIVERSE — display layer
 	FXRADAR_UNIVERSE=$(UNIVERSE) $(PYTHON) -m fxradar.viz3d --fit
@@ -129,8 +131,8 @@ set-repo:         ## replace the OWNER/REPO badge placeholder in README.md
 	sed -i.bak "s#OWNER/REPO#$(REPO)#g" README.md && rm -f README.md.bak
 
 lint:             ## static checks: ruff (lint) + black (format check) + design-token enforcement
-	$(BIN)/ruff check .
-	$(BIN)/black --check .
+	$(RUFF) check .
+	$(BLACK) --check .
 	$(MAKE) lint-ui
 
 lint-ui:          ## phase 31: no hex colour literal outside design/tokens.json (app/, src/, scripts/, pipelines/)
@@ -176,8 +178,8 @@ tokens:           ## regenerate .streamlit/config.toml, design/tokens.css, widge
 	$(PYTHON) scripts/gen_widget_css.py
 
 fmt:              ## auto-format and auto-fix imports
-	$(BIN)/ruff check --fix .
-	$(BIN)/black .
+	$(RUFF) check --fix .
+	$(BLACK) .
 
 run:              ## start the Streamlit app (reads artifacts only)
 	$(BIN)/streamlit run app/app.py

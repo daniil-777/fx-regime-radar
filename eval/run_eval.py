@@ -453,11 +453,12 @@ def main() -> None:
     fixtures = H.load_fixtures(Path(args.fixtures))
     res = score(snap, items, fixtures)
     report = render(snap, items, fixtures, res)
-    out = ROOT / args.out
+    out = Path(args.out) if Path(args.out).is_absolute() else ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report)
+    shown = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
     print(
-        f"wrote {out.relative_to(ROOT)} — {len(items)} items, "
+        f"wrote {shown} — {len(items)} items, "
         f"{len(fixtures)} recorded, {len(res['failures'])} failures"
     )
 

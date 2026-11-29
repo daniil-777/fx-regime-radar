@@ -94,15 +94,25 @@ def build(pack: dict, treasury: dict | None = None) -> dict:
             "pairs": pairs,
         }
 
-    # The treasury light and its one-line reason. The full reason paragraph is long and repeats the
-    # numbers already on the page; the page shows the light and links to the detail.
+    # The treasury light and its one-line reason. `data/treasury_risk.json` wraps per-pair entries
+    # under `"pairs"` with `"light_reason"`, while `avatar_context.json` stores a flat dict with
+    # `"reason"`. Handle both shapes so neither the pipeline nor the standalone CLI drops the lights.
     lights: dict[str, dict] = {}
-    for code, blk in (treasury or pack.get("treasury") or {}).items():
+    if isinstance(treasury, dict) and isinstance(treasury.get("pairs"), dict):
+        tre_src = treasury["pairs"]
+    elif isinstance(treasury, dict) and treasury:
+        tre_src = treasury
+    else:
+        tre_src = pack.get("treasury") or {}
+    for code, blk in tre_src.items():
         if not isinstance(blk, dict):
             continue
-        reason = str(blk.get("reason") or "")
+        light = blk.get("light")
+        reason = str(blk.get("light_reason") or blk.get("reason") or "")
+        if light is None and not reason:
+            continue
         lights[code] = {
-            "light": blk.get("light"),
+            "light": light,
             "reason": reason[:400],
         }
 
@@ -146,7 +156,7 @@ def stage(ctx: dict) -> None:
     pack = ctx.get("avatar_context")
     if not pack:
         return
-    state = build(pack, ctx.get("treasury_risk"))
+    state = build(pack, ctx.get("treasury") or ctx.get("treasury_risk"))
     ctx["public_state"] = state
     ctx.setdefault("extra_writers", {})["public/state.json"] = lambda c: write(c["public_state"])
     log.info(

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import html
-import json
-import os
 import sys
 from pathlib import Path
 
@@ -12,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar import treasury  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
@@ -27,11 +26,6 @@ LIGHT_MEANING = {
 SYMBOL = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF "}
 
 
-@st.cache_data(show_spinner=False)
-def load_artifact(path: str, mtime: float) -> dict:
-    return json.loads(Path(path).read_text())
-
-
 def light_color(light: str) -> str:
     return ui.REGIME_COLORS[treasury.LIGHT_COLOR_REGIME[light]]
 
@@ -45,7 +39,7 @@ if not PATH.exists():
     ui.footer(DISCLAIMER)
     st.stop()
 
-art = load_artifact(str(PATH), os.path.getmtime(PATH))
+art = dc.load_json(str(PATH), dc.mtime(PATH))
 pairs = list(art["pairs"])
 fx = art["fx"]
 
@@ -90,7 +84,7 @@ left, right = st.columns([1, 1.6])
 with left:
     ui.card(
         f'<div style="display:flex;align-items:center;gap:14px">'
-        f'<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:{color};box-shadow:0 0 14px {color}88"></span>'
+        f'<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:{color}"></span>'
         f'<span style="font-size:2.2rem;font-weight:500;letter-spacing:0.04em;color:{color}">{LIGHT_WORD[light]}</span></div>'
         f'<div style="margin-top:8px;font-size:0.9rem;line-height:1.5">{html.escape(d["light_reason"])}</div>'
         f'<div class="fx-kv" style="margin-top:10px"><span>regime on {html.escape(pair)}</span><span>{ui.regime_pill(regime)} '

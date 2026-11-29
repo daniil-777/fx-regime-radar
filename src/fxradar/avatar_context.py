@@ -329,7 +329,7 @@ def stage(ctx: dict) -> None:
     pack = build_pack(
         ctx["regimes"],
         _read_events(),
-        _read_json(config.DATA_DIR / "treasury_risk.json"),
+        ctx.get("treasury") or _read_json(config.DATA_DIR / "treasury_risk.json"),
         ctx.get("live_record") or _read_json(config.DATA_DIR / "live_record.json"),
         _read_json(config.DATA_DIR / "conformal_coverage.json"),
         ctx.get("status") or _read_json(config.DATA_DIR / "status.json"),

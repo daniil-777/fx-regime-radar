@@ -85,10 +85,82 @@ def test_an_unknown_regime_does_not_break_the_page(state: dict) -> None:
 
 
 def test_every_page_carries_the_disclaimer_and_the_no_direction_statement(state: dict) -> None:
-    for build in (bs.page_overview, bs.page_pairs, bs.page_treasury, bs.page_storms, bs.page_proof):
+    builders = (
+        bs.page_overview,
+        bs.page_ask,
+        bs.page_briefing,
+        bs.page_pairs,
+        bs.page_treasury,
+        bs.page_storms,
+        bs.page_proof,
+        bs.page_advisor,
+        bs.page_regime_space,
+        bs.page_probability_space,
+        bs.page_model_lab,
+        bs.page_strategy_lab,
+        bs.page_arcade,
+        bs.page_methodology,
+        bs.page_weekly,
+        bs.page_metrics,
+    )
+    for build in builders:
         html = build(state)
         assert "Educational tool. Not investment advice." in html
         assert "no price direction" in html, f"{build.__name__} omits the rule-5 statement"
+        assert 'id="sidebar"' in html, f"{build.__name__} omits the left sidebar menu"
+        for grp in ("Radar", "Analysis", "About"):
+            assert grp in html, f"{build.__name__} omits sidebar group {grp}"
+
+
+def test_proof_labels_frozen_test_honestly_with_base_rates(state: dict) -> None:
+    """Rule 2 & 3: frozen test numbers must never be mislabelled as validation, and base rates appear."""
+    html = bs.page_proof(state)
+    assert "frozen Brier (test, 2019+)" in html
+    assert "frozen Brier (validation)" not in html
+    assert "base rate" in html
+    assert 'id="proof-verify-btn"' in html
+
+
+def test_overview_ask_and_briefing_expose_summary_qa_and_avatar_chat(state: dict) -> None:
+    ov = bs.page_overview(state)
+    assert "Executive daily summary" in ov
+    assert 'href="ask.html"' in ov
+    assert 'href="briefing.html"' in ov
+    assert 'href="weekly.html"' in ov
+
+    ask_html = bs.page_ask(state)
+    assert 'id="ask-form"' in ask_html
+    assert 'id="ask-decision-toggle"' in ask_html
+    assert "Give me today&#x27;s market summary" in ask_html
+
+    br_html = bs.page_briefing(state)
+    assert 'id="av-face"' in br_html
+    assert 'id="av-mouth"' in br_html
+    assert 'id="av-form"' in br_html
+    assert 'id="av-voice"' in br_html
+    assert 'id="av-mic"' in br_html
+    assert 'id="av-mode-live"' in br_html
+
+
+def test_all_pairs_preserves_fx_majors_over_g10_overlap(state: dict) -> None:
+    fx_eur = state["markets"]["fx"]["pairs"]["EURUSD"]
+    merged = bs.all_pairs(state)
+    assert merged["EURUSD"] == fx_eur
+
+
+def test_public_data_bundles_are_strict_rfc8259_json() -> None:
+    """Browsers reject Python's non-standard NaN/Infinity tokens in JSON.parse()."""
+    data_dir = ROOT / "public" / "data"
+    if not data_dir.exists():
+        pytest.skip("public/data not built yet")
+    files = sorted(data_dir.glob("*.json"))
+    assert files, "expected exported JSON bundles in public/data/"
+
+    def _forbid(token: str):
+        raise ValueError(f"non-standard JSON token {token!r}")
+
+    for p in files:
+        json.loads(p.read_text(encoding="utf-8"), parse_constant=_forbid)
 
 
 def test_no_colour_is_written_by_hand(state: dict) -> None:

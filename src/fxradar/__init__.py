@@ -16,7 +16,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
-__version__ = "2.43.0"
+__version__ = "2.44.0"
 
 if TYPE_CHECKING:
     from fxradar import advisor, archive, ask, cli, docs, external, qa, realtime, scenario

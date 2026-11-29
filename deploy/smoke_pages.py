@@ -15,7 +15,7 @@ from streamlit.testing.v1 import AppTest
 pages = sorted(Path("app/views").glob("*.py"))
 failed = []
 for page in pages:
-    at = AppTest.from_file(str(page), default_timeout=120).run()
+    at = AppTest.from_file(str(page.resolve()), default_timeout=120).run()
     if at.exception:
         failed.append(page.name)
         print(f"{page.name:24s} EXCEPTION {at.exception[0].message[:200]}", flush=True)

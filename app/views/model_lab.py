@@ -7,16 +7,15 @@ and the live ledger always run on the champion — this page is the research ben
 
 from __future__ import annotations
 
-import json
-import os
+import html
 import sys
 from pathlib import Path
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 
@@ -34,30 +33,94 @@ LAB_PARQUET, LAB_JSON = DATA_DIR / "model_lab.parquet", DATA_DIR / "model_lab.js
 PRICES_PATH = DATA_DIR / "prices.parquet"
 
 
-def _mtime(path: Path) -> float:
-    return os.path.getmtime(path) if path.exists() else -1.0
+@st.cache_resource(ttl=None, show_spinner=False, max_entries=24)
+def _build_price_fig(
+    lab_path: str,
+    lab_mtime: float,
+    prices_path: str,
+    prices_mtime: float,
+    model_key: str,
+    pair_key: str,
+    uni_name: str,
+    oos: str | None,
+):
+    """Build & cache the price + regime-bands Plotly chart for one `(model, pair)`."""
+    import plotly.graph_objects as go
+
+    runs, downsampled = dc.load_model_lab_runs(lab_path, lab_mtime, model_key, pair_key)
+    prices_df = dc.load_prices(prices_path, prices_mtime)
+    px = prices_df[prices_df["pair"] == pair_key]
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=px["date"],
+            y=px["close"],
+            mode="lines",
+            line=dict(color=ui.TEXT, width=1.0),
+            hovertemplate="%{x|%Y-%m-%d}<br>%{y}<extra></extra>",
+        )
+    )
+    shapes = ui.regime_bands(runs)
+    if oos:
+        shapes.append(
+            dict(
+                type="line",
+                xref="x",
+                yref="paper",
+                x0=oos,
+                x1=oos,
+                y0=0,
+                y1=1,
+                line=dict(color=ui.MUTED, width=1, dash="dash"),
+            )
+        )
+    fig.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        shapes=shapes,
+        height=380,
+        margin=dict(l=40, r=20, t=24, b=36),
+        yaxis=dict(tickformat=",.5~g", type="log" if uni_name == "crypto" else "linear"),
+        showlegend=False,
+    )
+    return fig, downsampled
 
 
-@st.cache_data(show_spinner=False)
-def load_lab(path: str, mtime: float) -> pd.DataFrame:
-    return pd.read_parquet(path)
+@st.cache_resource(ttl=None, show_spinner=False, max_entries=16)
+def _build_ribbons_fig(lab_path: str, lab_mtime: float, pair_key: str, models_tup: tuple[str, ...]):
+    """Build & cache the stacked multi-lens heatmap for one pair."""
+    import plotly.graph_objects as go
 
-
-@st.cache_data(show_spinner=False)
-def load_json(path: str, mtime: float) -> dict:
-    p = Path(path)
-    return json.loads(p.read_text()) if p.exists() else {}
-
-
-@st.cache_data(show_spinner=False)
-def load_prices(path: str, mtime: float) -> pd.DataFrame:
-    return pd.read_parquet(path)[["date", "pair", "close"]]
+    dates, z, customdata = dc.load_model_lab_heatmap(lab_path, lab_mtime, pair_key, models_tup)
+    scale = []
+    for i, r in enumerate(["calm", "trend", "chop", "crisis"]):
+        scale += [[i / 4, ui.REGIME_COLORS[r]], [(i + 1) / 4, ui.REGIME_COLORS[r]]]
+    ribbons = go.Figure(
+        go.Heatmap(
+            z=z,
+            x=dates,
+            y=[MODEL_LABELS[m] for m in models_tup],
+            colorscale=scale,
+            zmin=-0.5,
+            zmax=3.5,
+            showscale=False,
+            hovertemplate="%{y}<br>%{x|%Y-%m-%d}: %{customdata}<extra></extra>",
+            customdata=customdata,
+        )
+    )
+    ribbons.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        height=54 + 40 * len(models_tup),
+        margin=dict(l=10, r=20, t=8, b=28),
+        yaxis=dict(autorange="reversed", showgrid=False),
+        xaxis=dict(showgrid=False),
+    )
+    return ribbons
 
 
 st.markdown(
     '<div class="fx-header"><div><span class="fx-wordmark">Model lab</span>'
     '<span class="fx-sub">the same history under three regime lenses — research bench, not the record</span></div>'
-    f'<div class="fx-right">{UNI.label}</div></div>',
+    f'<div class="fx-right">{html.escape(UNI.label)}</div></div>',
     unsafe_allow_html=True,
 )
 ui.mobile_bar(UNI, PAIRS)
@@ -71,9 +134,9 @@ if not (LAB_PARQUET.exists() and PRICES_PATH.exists()):
     ui.footer(DISCLAIMER)
     st.stop()
 
-lab = load_lab(str(LAB_PARQUET), _mtime(LAB_PARQUET))
-meta = load_json(str(LAB_JSON), _mtime(LAB_JSON))
-prices = load_prices(str(PRICES_PATH), _mtime(PRICES_PATH))
+MT_LAB, MT_PX = dc.mtime(LAB_PARQUET), dc.mtime(PRICES_PATH)
+lab = dc.load_parquet(str(LAB_PARQUET), MT_LAB)
+meta = dc.load_json(str(LAB_JSON), dc.mtime(LAB_JSON))
 models = [m for m in ("hmm", "jump", "gmm") if m in set(lab["model"])]
 
 # ---- the two clicks: which lens, which market --------------------------------------------------
@@ -94,53 +157,17 @@ note = (meta.get("model_notes") or {}).get(model, "")
 lam = (meta.get("lambda") or {}).get(pair)
 badge = f" · λ = {lam:g}" if (model == "jump" and lam is not None) else ""
 st.markdown(
-    f'<div class="fx-muted" style="font-size:0.84rem;margin:-2px 0 8px 2px">{note}{badge}. '
+    f'<div class="fx-muted" style="font-size:0.84rem;margin:-2px 0 8px 2px">{html.escape(str(note))}{html.escape(badge)}. '
     "The live ledger and every published forecast run on the champion; research lenses exist to be "
     "compared, not believed.</div>",
     unsafe_allow_html=True,
 )
 
 # ---- price with the selected model's regime bands ----------------------------------------------
-sel = lab[(lab["model"] == model) & (lab["pair"] == pair)].sort_values("date")
-px = prices[prices["pair"] == pair].sort_values("date")
-runs = ui.runs_from_labels(sel["date"], sel["regime"])
-downsampled = False
-if len(runs) > 350:  # a flickery lens (GMM) would mean thousands of Plotly shapes — Plotly
-    # validates each one, so the tint uses the WEEKLY MAJORITY label instead (identical to the eye
-    # at a 21-year zoom; the anatomy table below carries the true daily switch counts).
-    wk = (
-        sel.set_index("date")["regime"]
-        .resample("W")
-        .agg(lambda x: x.mode().iloc[0] if len(x) else None)
-        .dropna()
-    )
-    runs = ui.runs_from_labels(pd.Series(wk.index), wk.reset_index(drop=True))
-    downsampled = True
-fig = go.Figure()
-fig.add_trace(
-    go.Scatter(
-        x=px["date"],
-        y=px["close"],
-        mode="lines",
-        line=dict(color=ui.TEXT, width=1.0),
-        hovertemplate="%{x|%Y-%m-%d}<br>%{y}<extra></extra>",
-    )
-)
 oos = meta.get("oos_start")
-shapes = ui.regime_bands(runs)
-if oos:
-    shapes.append(
-        dict(
-            type="line",
-            xref="x",
-            yref="paper",
-            x0=oos,
-            x1=oos,
-            y0=0,
-            y1=1,
-            line=dict(color=ui.MUTED, width=1, dash="dash"),
-        )
-    )
+fig, downsampled = _build_price_fig(
+    str(LAB_PARQUET), MT_LAB, str(PRICES_PATH), MT_PX, model, pair, UNI.name, oos
+)
 legend = " ".join(ui.regime_pill(r) for r in ["calm", "trend", "chop", "crisis"])
 st.markdown(
     f'<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 -4px 2px">'
@@ -154,47 +181,10 @@ st.markdown(
     f"<span>{legend}</span></div>",
     unsafe_allow_html=True,
 )
-fig.update_layout(
-    template=ui.PLOTLY_TEMPLATE,
-    shapes=shapes,
-    height=380,
-    margin=dict(l=40, r=20, t=24, b=36),
-    yaxis=dict(tickformat=",.5~g", type="log" if UNI.name == "crypto" else "linear"),
-    showlegend=False,
-)
 st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 # ---- all three lenses stacked for this pair (one heatmap — fast, no shape explosion) ------------
-CODE = {"calm": 0, "trend": 1, "chop": 2, "crisis": 3}
-wide = (
-    lab[lab["pair"] == pair]
-    .pivot_table(index="model", columns="date", values="regime", aggfunc="first")
-    .reindex(models)
-)
-z = wide.apply(lambda row: row.map(CODE)).to_numpy(dtype=float)
-scale = []
-for i, r in enumerate(["calm", "trend", "chop", "crisis"]):
-    scale += [[i / 4, ui.REGIME_COLORS[r]], [(i + 1) / 4, ui.REGIME_COLORS[r]]]
-ribbons = go.Figure(
-    go.Heatmap(
-        z=z,
-        x=list(wide.columns),
-        y=[MODEL_LABELS[m] for m in models],
-        colorscale=scale,
-        zmin=-0.5,
-        zmax=3.5,
-        showscale=False,
-        hovertemplate="%{y}<br>%{x|%Y-%m-%d}: %{customdata}<extra></extra>",
-        customdata=wide.to_numpy(),
-    )
-)
-ribbons.update_layout(
-    template=ui.PLOTLY_TEMPLATE,
-    height=54 + 40 * len(models),
-    margin=dict(l=10, r=20, t=8, b=28),
-    yaxis=dict(autorange="reversed", showgrid=False),
-    xaxis=dict(showgrid=False),
-)
+ribbons = _build_ribbons_fig(str(LAB_PARQUET), MT_LAB, pair, tuple(models))
 st.plotly_chart(ribbons, width="stretch", config={"displayModeBar": False})
 st.markdown(
     '<div class="fx-dim" style="font-size:0.72rem;margin:-8px 0 10px 2px">one row per lens, same days — where the rows disagree is where the model choice matters; the GMM row\'s flicker is what the persistence machinery (transition matrix / jump penalty) removes</div>',

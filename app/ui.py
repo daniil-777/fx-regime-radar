@@ -47,120 +47,178 @@ CSS = f"""
 <style>
 @import url('{tk.FONT_IMPORT}');
 {tk.css_variables()}
+:root {{
+  --ease: cubic-bezier(.22,.61,.21,1);
+  --glass: color-mix(in srgb, {SURFACE} 82%, transparent);
+  --glass-hi: color-mix(in srgb, {SURFACE} 88%, {TEXT} 5%);
+  --field: color-mix(in srgb, {TEXT} 6%, transparent);
+  --field-hover: color-mix(in srgb, {TEXT} 11%, transparent);
+  --rim: inset 0 1px 0 color-mix(in srgb, {TEXT} 8%, transparent);
+  --shadow-soft: 0 0 0 1px {LINE}, var(--rim), 0 8px 24px rgba(0,0,0,.22);
+  --shadow-lift: 0 0 0 1px color-mix(in srgb, {ACCENT} 28%, {LINE}), var(--rim), 0 18px 44px rgba(0,0,0,.38);
+}}
 #MainMenu, footer, [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"], [data-testid="stMainMenuButton"], [data-testid="stDecoration"], [data-testid="stStatusWidget"], .stDeployButton {{ display: none !important; visibility: hidden !important; }}
 header[data-testid="stHeader"] {{ background: transparent !important; pointer-events: none; }}
-header[data-testid="stHeader"] button {{ pointer-events: auto; background: {SURFACE}; border: 1px solid {LINE}; border-radius: 8px; color: {TEXT}; }}
+header[data-testid="stHeader"] button {{ pointer-events: auto; background: var(--field); border: 1px solid {LINE}; border-radius: 10px; color: {TEXT}; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease); }}
+header[data-testid="stHeader"] button:hover {{ border-color: {ACCENT}; color: {ACCENT}; background: var(--field-hover); }}
 [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapsedControl"] button {{ color: {MUTED}; }}
-html, body, [data-testid="stAppViewContainer"], .stApp {{ background: {BG} !important; color: {TEXT}; font-family: {FONT_UI}; font-size: 15px; line-height: 1.55; }}
-[data-testid="stSidebar"] {{ background: {SURFACE} !important; border-right: 1px solid {LINE}; }}
+html, body, [data-testid="stAppViewContainer"], .stApp {{ background: radial-gradient(920px 520px at 14% -8%, color-mix(in srgb, {ACCENT} 7%, transparent), transparent 62%), {BG} !important; color: {TEXT}; font-family: {FONT_UI}; font-size: 15px; line-height: 1.55; letter-spacing: -0.011em; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}
+::selection {{ background: color-mix(in srgb, {ACCENT} 26%, transparent); }}
+[data-testid="stSidebar"] {{ background: var(--glass) !important; backdrop-filter: saturate(180%) blur(22px); -webkit-backdrop-filter: saturate(180%) blur(22px); border-right: 1px solid {LINE}; }}
 [data-testid="stSidebar"] *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded) {{ font-family: {FONT_UI}; }}
-.block-container {{ padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1280px; }}
-h1, h2, h3, h4 {{ font-family: {FONT_UI}; color: {TEXT}; letter-spacing: -0.005em; font-weight: 500; }}
+.block-container {{ padding-top: 1.2rem; padding-bottom: 2.8rem; max-width: 1280px; }}
+h1, h2, h3, h4 {{ font-family: {FONT_UI}; color: {TEXT}; letter-spacing: -0.02em; font-weight: 500; text-wrap: balance; }}
 p, li, label, .stMarkdown {{ color: {TEXT}; }}
+code {{ background: var(--field); border: 1px solid {LINE}; border-radius: 6px; padding: 1px 6px; font-family: {FONT_MONO}; font-size: 0.84em; color: {ACCENT}; }}
 a, a:visited {{ color: {ACCENT}; text-decoration: none; }}
 a:hover {{ text-decoration: underline; }}
-:focus-visible, button:focus-visible, a:focus-visible, [role="tab"]:focus-visible {{ outline: 2px solid {ACCENT} !important; outline-offset: 2px; }}
+:focus-visible, button:focus-visible, a:focus-visible, [role="tab"]:focus-visible {{ outline: 3px solid color-mix(in srgb, {ACCENT} 68%, transparent) !important; outline-offset: 2px; border-radius: 6px; }}
 strong, b {{ font-weight: 500; }}
 .fx-num {{ font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }}
 .fx-muted {{ color: {MUTED}; }}
 .fx-dim {{ color: {DIM}; }}
-.fx-disp {{ font-family: {FONT_DISPLAY}; font-weight: 500; letter-spacing: 0.01em; }}
-.fx-card {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }}
-.fx-card h3 {{ margin: 0 0 8px 0; font-size: 0.78rem; font-weight: 400; color: {DIM}; letter-spacing: 0.04em; text-transform: uppercase; }}
-.fx-header {{ display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid {LINE}; padding-bottom: 10px; gap: 12px; flex-wrap: wrap; }}
-.fx-wordmark {{ font-family: {FONT_DISPLAY}; font-size: 1.25rem; font-weight: 500; letter-spacing: 0.04em; }}
-.fx-sub {{ color: {DIM}; margin-left: 12px; font-size: 0.85rem; }}
-.fx-right {{ color: {MUTED}; font-size: 0.8rem; text-align: right; font-family: {FONT_MONO}; }}
-.fx-live {{ display: inline-flex; align-items: center; gap: 7px; font-family: {FONT_MONO}; font-size: 0.76rem; color: {MUTED}; }}
-.fx-dot {{ width: 7px; height: 7px; border-radius: 50%; background: {REGIME_COLORS["calm"]}; display: inline-block; animation: fx-lp 2.4s ease-in-out infinite; }}
+.fx-disp {{ font-family: {FONT_DISPLAY}; font-weight: 500; letter-spacing: -0.015em; }}
+/* ---- quick-jump navigation chips ------------------------------------------------------- */
+.fx-quickbar {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 0 13px 0; margin: 0 0 14px 0; border-bottom: 1px solid {LINE}; }}
+.fx-qlabel {{ font-family: {FONT_MONO}; font-size: 0.68rem; letter-spacing: 0.11em; text-transform: uppercase; color: {DIM}; margin-right: 4px; }}
+.fx-qchip, .fx-qchip:visited {{ display: inline-flex; align-items: center; gap: 5px; padding: 5px 13px; min-height: 34px; border-radius: 999px; background: var(--field); border: 1px solid transparent; color: {MUTED}; font-family: {FONT_UI}; font-size: 0.78rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.15s var(--ease); }}
+.fx-qchip:hover {{ border-color: color-mix(in srgb, {ACCENT} 34%, transparent); color: {TEXT}; background: var(--field-hover); text-decoration: none; }}
+.fx-qchip:active {{ transform: scale(0.97); }}
+.fx-qchip.is-active, .fx-qchip.is-active:visited {{ border-color: color-mix(in srgb, {ACCENT} 34%, transparent); color: {TEXT}; background: color-mix(in srgb, {ACCENT} 15%, {SURFACE}); box-shadow: var(--rim); }}
+/* ---- bento cards, headers & status pills ----------------------------------------------- */
+.fx-card {{ background: color-mix(in srgb, {SURFACE} 88%, {BG}); border: 0; border-radius: 16px; padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow-soft); transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease); }}
+.fx-card:hover, .fx-card:focus-within {{ box-shadow: var(--shadow-lift); }}
+.fx-card h3 {{ margin: 0 0 10px 0; font-family: {FONT_MONO}; font-size: 0.72rem; font-weight: 400; color: {DIM}; letter-spacing: 0.08em; text-transform: uppercase; }}
+.fx-header {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid {LINE}; padding-bottom: 14px; gap: 10px 18px; flex-wrap: wrap; }}
+.fx-wordmark {{ font-family: {FONT_DISPLAY}; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.02em; color: {TEXT}; text-wrap: balance; }}
+.fx-sub {{ color: {MUTED}; margin-left: 12px; font-size: 0.85rem; text-wrap: pretty; }}
+.fx-right {{ color: {MUTED}; font-size: 0.78rem; text-align: right; font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
+.fx-live {{ display: inline-flex; align-items: center; gap: 7px; font-family: {FONT_MONO}; font-size: 0.74rem; color: {MUTED}; padding: 3px 10px; border-radius: 999px; background: var(--field); border: 1px solid {LINE}; font-variant-numeric: tabular-nums; }}
+.fx-dot {{ width: 7px; height: 7px; border-radius: 50%; background: {REGIME_COLORS["calm"]}; display: inline-block; flex: 0 0 auto; animation: fx-lp 2.4s ease-in-out infinite; }}
 @keyframes fx-lp {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.35; }} }}
-@media (prefers-reduced-motion: reduce) {{ .fx-dot, .fx-now {{ animation: none; }} }}
+@media (prefers-reduced-motion: reduce) {{ .fx-dot, .fx-now {{ animation: none; }} *, *::before, *::after {{ transition: none !important; }} }}
 .fx-now {{ animation: fx-lp 2.4s ease-in-out infinite; }}  /* the trace's end point — the same single heartbeat as the live dot */
-.fx-pill {{ display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-weight: 500; font-size: 0.78rem; letter-spacing: 0.02em; font-family: {FONT_UI}; }}
+.fx-pill {{ display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-weight: 500; font-size: 0.78rem; letter-spacing: 0.01em; font-family: {FONT_UI}; }}
 .fx-pill::before {{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }}
 .fx-pill-lg {{ padding: 6px 14px; font-size: 1rem; font-family: {FONT_DISPLAY}; }}
-.fx-bar {{ height: 6px; border-radius: 3px; background: {LINE}; overflow: hidden; margin: 8px 0 4px 0; }}
-.fx-bar > div {{ height: 100%; border-radius: 3px; }}
-.fx-kv {{ display: flex; justify-content: space-between; font-size: 0.84rem; color: {MUTED}; }}
+.fx-bar {{ height: 6px; border-radius: 999px; background: var(--field); overflow: hidden; margin: 8px 0 4px 0; }}
+.fx-bar > div {{ height: 100%; border-radius: 999px; }}
+.fx-kv {{ display: flex; justify-content: space-between; align-items: baseline; font-size: 0.84rem; color: {MUTED}; gap: 8px; }}
+/* ---- tables & Streamlit dataframes ----------------------------------------------------- */
 .fx-table {{ width: 100%; border-collapse: collapse; font-size: 0.85rem; }}
-.fx-table th {{ text-align: left; color: {DIM}; font-weight: 400; padding: 8px 10px; border-bottom: 1px solid {LINE}; font-size: 0.76rem; letter-spacing: 0.03em; text-transform: uppercase; }}
-.fx-table td {{ padding: 8px 10px; border-bottom: 1px solid {LINE}; font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; text-align: right; }}
+.fx-table th {{ text-align: left; color: {DIM}; font-family: {FONT_MONO}; font-weight: 400; padding: 10px 12px; border-bottom: 1px solid {BORDER}; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; background: {alpha(BG, 0.5)}; }}
+.fx-table td {{ padding: 10px 12px; border-bottom: 1px solid {LINE}; font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; text-align: right; transition: background-color 0.14s var(--ease); }}
 .fx-table th:not(:first-child) {{ text-align: right; }}
 .fx-table td:first-child {{ font-family: {FONT_UI}; text-align: left; }}
-.fx-footer {{ color: {DIM}; font-size: 0.78rem; margin-top: 28px; padding-top: 12px; border-top: 1px solid {LINE}; }}
+.fx-table tbody tr:last-child td {{ border-bottom: 0; }}
+.fx-table tbody tr:hover td {{ background: var(--field); }}
+[data-testid="stDataFrame"] {{ border: 1px solid {LINE}; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-soft); }}
+[data-testid="stTable"] table {{ width: 100%; border-collapse: collapse; font-size: 0.85rem; background: color-mix(in srgb, {SURFACE} 88%, {BG}); border: 1px solid {LINE}; border-radius: 14px; overflow: hidden; }}
+[data-testid="stTable"] th {{ font-family: {FONT_MONO}; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: {DIM}; border-bottom: 1px solid {BORDER}; background: {BG}; }}
+[data-testid="stTable"] td {{ font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; border-bottom: 1px solid {LINE}; }}
+.fx-footer {{ color: {DIM}; font-size: 0.78rem; margin-top: 32px; padding-top: 16px; border-top: 1px solid {LINE}; line-height: 1.5; }}
 div[data-testid="stSelectbox"] label, div[data-testid="stDateInput"] label, div[data-testid="stTextInput"] label, div[data-testid="stNumberInput"] label, div[data-testid="stSlider"] label, div[data-testid="stRadio"] label {{ color: {MUTED}; font-size: 0.78rem; }}
-.fx-side-h {{ color: {DIM}; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 14px 0 -6px 0; }}
-.fx-kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 4px 0 14px 0; }}
-.fx-kpi {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; padding: 12px 14px; }}
-.fx-kpi-l {{ color: {DIM}; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }}
-.fx-kpi-v {{ font-size: 1.3rem; font-weight: 500; margin-top: 2px; }}
-.fx-kpi-s {{ color: {MUTED}; font-size: 0.76rem; margin-top: 2px; font-family: {FONT_MONO}; }}
-.fx-section {{ font-weight: 500; font-size: 0.98rem; margin: 18px 0 8px 2px; }}
-.fx-alert {{ display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid {LINE}; margin-bottom: 6px; font-size: 0.84rem; }}
-[data-testid="stSidebarNav"] a span:not([data-testid="stIconMaterial"]) {{ color: {TEXT}; font-family: {FONT_UI}; }}
-[data-testid="stSidebarNav"] a {{ border-radius: 8px; }}
-[data-testid="stSidebarNav"] a[aria-current="page"] {{ border-left: 2px solid {REGIME_COLORS["calm"]}; border-radius: 0 8px 8px 0; }}
+/* ---- frosted macOS sidebar chrome & squircle icon pills -------------------------------- */
+.fx-sb-brand {{ background: linear-gradient(160deg, color-mix(in srgb, {ACCENT} 9%, {BG}), {BG}); border: 1px solid {LINE}; box-shadow: var(--rim); border-radius: 14px; padding: 13px 14px; margin: 2px 0 8px 0; }}
+.fx-sb-brand .fx-wordmark {{ font-size: 1.05rem; letter-spacing: -0.015em; display: block; line-height: 1.2; }}
+.fx-sb-status {{ display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: var(--field); border: 1px solid {LINE}; font-family: {FONT_MONO}; font-size: 0.69rem; color: {MUTED}; font-variant-numeric: tabular-nums; }}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{ color: {DIM} !important; font-size: 0.72rem !important; line-height: 1.45 !important; }}
+.fx-side-h {{ font-family: {FONT_MONO} !important; color: {DIM}; font-size: 0.68rem; letter-spacing: 0.11em; text-transform: uppercase; margin: 14px 0 5px 0; padding-top: 12px; border-top: 1px solid {LINE}; }}
+[data-testid="stSidebarNavSectionHeader"], [data-testid="stSidebarNav"] header {{ font-family: {FONT_MONO} !important; font-size: 0.67rem !important; letter-spacing: 0.11em; text-transform: uppercase; color: {DIM} !important; font-weight: 400 !important; padding-top: 8px; }}
+[data-testid="stSidebarNav"] a {{ border-radius: 12px; border: 1px solid transparent; padding: 6px 10px; min-height: 42px; gap: 10px; transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease); }}
+[data-testid="stSidebarNav"] a span:not([data-testid="stIconMaterial"]) {{ color: {MUTED}; font-family: {FONT_UI}; font-size: 0.87rem; letter-spacing: -0.01em; transition: color 0.2s var(--ease); }}
+[data-testid="stSidebarNav"] a [data-testid="stIconMaterial"] {{ width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--field); color: {MUTED}; font-size: 1.05rem; transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease); }}
+[data-testid="stSidebarNav"] a:hover {{ background: var(--field); }}
+[data-testid="stSidebarNav"] a:hover span:not([data-testid="stIconMaterial"]) {{ color: {TEXT}; }}
+[data-testid="stSidebarNav"] a:hover [data-testid="stIconMaterial"] {{ background: var(--field-hover); color: {TEXT}; }}
+[data-testid="stSidebarNav"] a[aria-current="page"] {{ background: color-mix(in srgb, {ACCENT} 13%, {SURFACE}); border-color: color-mix(in srgb, {ACCENT} 30%, transparent); box-shadow: var(--rim), 0 4px 14px rgba(0,0,0,.22); border-radius: 12px; }}
+[data-testid="stSidebarNav"] a[aria-current="page"] span:not([data-testid="stIconMaterial"]) {{ color: {TEXT}; font-weight: 500; }}
+[data-testid="stSidebarNav"] a[aria-current="page"] [data-testid="stIconMaterial"] {{ background: color-mix(in srgb, {ACCENT} 22%, transparent); color: {ACCENT}; box-shadow: inset 0 0 0 1px color-mix(in srgb, {ACCENT} 38%, transparent); }}
 [data-testid="stSidebarNavSeparator"] {{ border-color: {LINE}; }}
-div[data-testid="stExpander"] details {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; }}
-button[kind="secondary"], .stButton > button {{ border-radius: 999px; border: 1px solid {LINE}; background: {SURFACE}; color: {TEXT}; font-weight: 500; }}
-.stButton > button:hover {{ border-color: {ACCENT}; color: {ACCENT}; }}
+/* ---- KPI tiles, sections, alerts ------------------------------------------------------- */
+.fx-kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(162px, 1fr)); gap: 14px; margin: 6px 0 18px 0; }}
+.fx-kpi {{ background: color-mix(in srgb, {SURFACE} 88%, {BG}); border: 0; border-radius: 16px; padding: 15px 18px; box-shadow: var(--shadow-soft); transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease); }}
+.fx-kpi:hover {{ box-shadow: var(--shadow-lift); }}
+.fx-kpi-l {{ font-family: {FONT_MONO}; color: {DIM}; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }}
+.fx-kpi-v {{ font-size: 1.4rem; font-weight: 500; margin-top: 4px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }}
+.fx-kpi-s {{ color: {MUTED}; font-size: 0.76rem; margin-top: 4px; font-family: {FONT_MONO}; }}
+[data-testid="stMetric"] {{ background: color-mix(in srgb, {SURFACE} 88%, {BG}); border: 0; box-shadow: var(--shadow-soft); border-radius: 16px; padding: 14px 16px; }}
+[data-testid="stMetricValue"] {{ font-family: {FONT_MONO}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }}
+.fx-section {{ font-family: {FONT_DISPLAY}; font-weight: 500; font-size: 1.06rem; margin: 22px 0 12px 2px; letter-spacing: -0.018em; }}
+.fx-alert {{ display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, {SURFACE} 88%, {BG}); box-shadow: var(--shadow-soft); border: 1px solid {LINE}; margin-bottom: 8px; font-size: 0.84rem; }}
+div[data-testid="stExpander"] details {{ background: color-mix(in srgb, {SURFACE} 88%, {BG}); border: 0; box-shadow: var(--shadow-soft); border-radius: 16px; transition: box-shadow 0.24s var(--ease); }}
+div[data-testid="stExpander"] details:hover {{ box-shadow: var(--shadow-lift); }}
+/* ---- Apple buttons, page links, tabs & inputs ------------------------------------------ */
+button[kind="primary"], [data-testid="stBaseButton-primary"] {{ border-radius: 999px; border: 1px solid color-mix(in srgb, {ACCENT} 48%, transparent); background: color-mix(in srgb, {ACCENT} 16%, {SURFACE}); color: {TEXT}; font-weight: 500; min-height: 38px; padding: 0.35rem 1.15rem; box-shadow: var(--rim); transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease); }}
+button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {{ background: color-mix(in srgb, {ACCENT} 24%, {SURFACE}); border-color: {ACCENT}; color: {TEXT}; }}
+button[kind="secondary"], [data-testid="stBaseButton-secondary"], .stButton > button {{ border-radius: 999px; border: 1px solid {LINE}; background: var(--field); color: {TEXT}; font-weight: 500; min-height: 38px; padding: 0.35rem 1rem; transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.15s var(--ease); }}
+.stButton > button:hover, button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {{ border-color: color-mix(in srgb, {ACCENT} 40%, transparent); color: {TEXT}; background: var(--field-hover); }}
+.stButton > button:active, button[kind="primary"]:active, button[kind="secondary"]:active, [data-testid="stSegmentedControl"] button:active {{ transform: scale(0.97); }}
+[data-testid="stPageLink-NavLink"] {{ display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid {LINE}; background: var(--field); color: {ACCENT}; font-size: 0.82rem; font-weight: 500; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease); }}
+[data-testid="stPageLink-NavLink"]:hover {{ border-color: color-mix(in srgb, {ACCENT} 40%, transparent); background: var(--field-hover); text-decoration: none; }}
+[data-testid="stTabs"] [role="tablist"] {{ gap: 6px; border-bottom: 1px solid {LINE}; }}
+[data-testid="stTabs"] [role="tab"] {{ min-height: 40px; padding: 8px 14px; color: {MUTED}; font-size: 0.86rem; font-weight: 500; border-radius: 10px 10px 0 0; transition: color 0.2s var(--ease), background-color 0.2s var(--ease); }}
+[data-testid="stTabs"] [role="tab"]:hover {{ color: {TEXT}; background: var(--field); }}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {{ color: {TEXT}; border-bottom: 2px solid {ACCENT}; }}
 .fx-table-wrap {{ overflow-x: auto; -webkit-overflow-scrolling: touch; }}
 .fx-mobile-bar {{ display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: -4px 0 10px 0; }}
 .fx-mobile-hint {{ color: {MUTED}; font-size: 0.74rem; }}
 /* ---- signature 1: the condition banner ----------------------------------------------- */
-.fx-banner {{ padding: 22px 0 14px 0; }}
-.fx-eyebrow {{ font-family: {FONT_MONO}; font-size: 0.76rem; color: {DIM}; letter-spacing: 0.08em; text-transform: uppercase; }}
+.fx-banner {{ padding: 20px 0 16px 0; }}
+.fx-eyebrow {{ font-family: {FONT_MONO}; font-size: 0.75rem; color: {DIM}; letter-spacing: 0.08em; text-transform: uppercase; }}
 .fx-condrow {{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }}
-.fx-cond {{ font-family: {FONT_DISPLAY}; font-weight: 500; font-size: clamp(52px, 8vw, 84px); line-height: 1.05; letter-spacing: -0.01em; }}
-.fx-metrics {{ font-family: {FONT_MONO}; font-size: 0.9rem; color: {MUTED}; font-feature-settings: 'tnum'; margin-top: 4px; }}
+.fx-cond {{ font-family: {FONT_DISPLAY}; font-weight: 500; font-size: clamp(52px, 8vw, 84px); line-height: 1.02; letter-spacing: -0.032em; text-wrap: balance; }}
+.fx-metrics {{ font-family: {FONT_MONO}; font-size: 0.9rem; color: {MUTED}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; margin-top: 6px; }}
 .fx-metrics .fx-dim {{ color: {DIM}; }}
 .fx-consensus {{ font-size: 0.78rem; color: {DIM}; text-align: right; padding-bottom: 8px; }}
 .fx-votes {{ display: flex; gap: 14px; margin-top: 6px; justify-content: flex-end; }}
 .fx-votes span {{ display: inline-flex; align-items: center; gap: 5px; color: {MUTED}; font-size: 0.78rem; }}
 .fx-pip {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; border: 1.5px solid {DIM}; }}
-.fx-trace {{ margin-top: 12px; display: block; }}
-.fx-trace-axis {{ display: flex; justify-content: space-between; font-family: {FONT_MONO}; font-size: 0.68rem; color: {DIM}; margin-top: 2px; letter-spacing: 0.02em; }}
+.fx-trace {{ margin-top: 14px; display: block; }}
+.fx-trace-axis {{ display: flex; justify-content: space-between; font-family: {FONT_MONO}; font-size: 0.68rem; color: {DIM}; margin-top: 3px; letter-spacing: 0.02em; }}
 .fx-clamp {{ display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }}
 .fx-clamp2 {{ display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
-/* ---- inputs: defined fields, not blended blobs --------------------------------------- */
-[data-baseweb="select"] > div, [data-testid="stNumberInput"] div[data-baseweb="input"], [data-testid="stDateInput"] div[data-baseweb="input"], [data-testid="stTextInput"] div[data-baseweb="input"] {{ background: {BG} !important; border: 1px solid {LINE} !important; border-radius: 8px !important; }}
-[data-baseweb="select"] > div:focus-within, div[data-baseweb="input"]:focus-within {{ border-color: {ACCENT} !important; }}
+/* ---- inputs & Apple segmented pill track --------------------------------------------- */
+[data-baseweb="select"] > div, [data-testid="stNumberInput"] div[data-baseweb="input"], [data-testid="stDateInput"] div[data-baseweb="input"], [data-testid="stTextInput"] div[data-baseweb="input"], [data-testid="stTextArea"] div[data-baseweb="textarea"] {{ background: color-mix(in srgb, {BG} 78%, {SURFACE}) !important; border: 1px solid {BORDER} !important; border-radius: 11px !important; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease); }}
+[data-baseweb="select"] > div:focus-within, div[data-baseweb="input"]:focus-within, div[data-baseweb="textarea"]:focus-within {{ border-color: {ACCENT} !important; background: {BG} !important; }}
 [data-testid="stNumberInput"] button {{ background: {SURFACE}; border-left: 1px solid {LINE}; }}
-[data-testid="stSidebarNavSectionHeader"], [data-testid="stSidebarNav"] header {{ font-family: {FONT_MONO} !important; font-size: 0.68rem !important; letter-spacing: 0.1em; text-transform: uppercase; color: {DIM} !important; font-weight: 400 !important; }}
-[data-testid="stSidebarNav"] a span {{ font-size: 0.9rem; }}
-[data-testid="stSidebarNav"] a:hover {{ background: {BG}; }}
-.fx-table tbody tr:hover td {{ background: {BG}; }}
-[data-testid="stSegmentedControl"] button {{ border-radius: 999px !important; font-family: {FONT_UI}; font-size: 0.82rem; }}
-[data-testid="stSegmentedControl"] button[aria-checked="true"], [data-testid="stSegmentedControl"] button[data-active="true"] {{ border-color: {ACCENT} !important; color: {TEXT} !important; }}
+[data-testid="stSegmentedControl"] [role="radiogroup"], [data-testid="stSegmentedControl"] > div {{ background: color-mix(in srgb, {BG} 72%, {SURFACE}); border: 1px solid {LINE}; border-radius: 999px; padding: 3px; }}
+[data-testid="stSegmentedControl"] button {{ border-radius: 999px !important; font-family: {FONT_UI}; font-size: 0.82rem; min-height: 36px; border: 0 !important; transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease); }}
+[data-testid="stSegmentedControl"] button[aria-checked="true"], [data-testid="stSegmentedControl"] button[data-active="true"] {{ background: var(--glass-hi) !important; color: {TEXT} !important; box-shadow: var(--rim), 0 2px 8px rgba(0,0,0,.28); }}
 /* ---- signature 2: the trust strip ---------------------------------------------------- */
-.fx-trust {{ border-top: 1px solid {LINE}; border-bottom: 1px solid {LINE}; padding: 9px 0; margin: 6px 0 14px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: {FONT_MONO}; font-size: 0.76rem; color: {MUTED}; font-feature-settings: 'tnum'; }}
+.fx-trust {{ background: color-mix(in srgb, {SURFACE} 86%, {BG}); border: 0; box-shadow: var(--shadow-soft); border-radius: 12px; padding: 11px 16px; margin: 8px 0 18px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-family: {FONT_MONO}; font-size: 0.76rem; color: {MUTED}; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }}
 .fx-trust .fx-dim {{ color: {DIM}; }}
-.fx-trust a {{ color: {ACCENT}; }}
-.fx-state {{ border: 1px dashed {LINE}; border-radius: 12px; padding: 16px 18px; color: {MUTED}; font-size: 0.88rem; }}
+.fx-trust a {{ color: {ACCENT}; font-weight: 500; }}
+.fx-state {{ background: color-mix(in srgb, {SURFACE} 82%, {BG}); border: 1px dashed {BORDER}; border-radius: 16px; padding: 18px 20px; color: {MUTED}; font-size: 0.88rem; }}
 .fx-state b {{ color: {TEXT}; }}
 /* ---- responsive: one layout that adapts (no device sniffing) --------------------------- */
 @media (min-width: 769px) {{ .fx-mobile-hint {{ display: none; }} .fx-mobile-bar {{ margin: 2px 0 4px 0; }} }}
 @media (max-width: 768px) {{
   .block-container {{ padding: 3.4rem 0.85rem 2rem 0.85rem !important; }}  /* room for the » sidebar button */
-  .fx-header {{ flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 10px; }}
-  .fx-wordmark {{ font-size: 1.1rem; }}
+  .fx-quickbar {{ flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }}
+  .fx-qlabel {{ display: none; }}
+  .fx-qchip, .fx-qchip:visited {{ min-height: 44px; padding: 8px 14px; flex: 0 0 auto; }}
+  .fx-header {{ flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 10px; }}
+  .fx-wordmark {{ font-size: 1.12rem; }}
   .fx-sub {{ display: block; margin-left: 0; font-size: 0.82rem; }}
   .fx-right {{ text-align: left; font-size: 0.74rem; }}
   .fx-kpis {{ grid-template-columns: 1fr 1fr; gap: 8px; }}
   .fx-kpi {{ padding: 10px 12px; }}
-  .fx-kpi-v {{ font-size: 1.1rem; }}
+  .fx-kpi-v {{ font-size: 1.15rem; }}
   .fx-card {{ padding: 14px; margin-bottom: 10px; }}
   .fx-pill-lg {{ padding: 5px 12px; font-size: 0.95rem; }}
   .fx-table {{ font-size: 0.8rem; }}
   .fx-table th, .fx-table td {{ padding: 6px 8px; white-space: nowrap; }}
-  .fx-section {{ margin-top: 12px; }}
+  .fx-section {{ margin-top: 14px; }}
   .fx-banner {{ padding: 12px 0 8px 0; }}
   .fx-cond {{ font-size: clamp(44px, 14vw, 64px); }}
   .fx-consensus {{ text-align: left; }}
   .fx-votes {{ justify-content: flex-start; }}
-  .fx-trust {{ font-size: 0.7rem; gap: 6px; }}
+  .fx-trust {{ font-size: 0.7rem; gap: 6px; padding: 8px 10px; }}
   [data-testid="stSidebar"] {{ width: min(86vw, 330px) !important; }}
-  .stButton > button, [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}  /* touch targets (44px floor, audit SURF-08) */
+  [data-testid="stSidebarNav"] a {{ min-height: 44px; }}
+  [data-testid="stTabs"] [role="tab"] {{ min-height: 44px; }}
+  .stButton > button, button[kind="primary"], button[kind="secondary"], [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}  /* touch targets (44px floor, audit SURF-08) */
   .st-key-fx_mobile_bar [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}
 }}
 @media (max-width: 1024px) {{
@@ -467,11 +525,90 @@ def html_table(df: pd.DataFrame, formats: dict[str, str] | None = None) -> str:
     return f'<div class="fx-table-wrap"><table class="fx-table"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
 
 
+@st.cache_data(show_spinner=False)
+def _sidebar_meta(data_dir: str, mtimes: tuple[float, float]) -> tuple[str, int]:
+    """Read compact live data-through date + forward-test day count (cached on file mtimes)."""
+    del mtimes
+    d = Path(data_dir)
+    through = ""
+    days = 0
+    for fname in ("live_record.json", "pipeline_status.json"):
+        p = d / fname
+        if not p.exists():
+            continue
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(doc, dict):
+            continue
+        if not through:
+            through = str(doc.get("through") or doc.get("data_through") or "")
+        if not days and doc.get("days_recorded"):
+            try:
+                days = int(doc["days_recorded"])
+            except (TypeError, ValueError):
+                days = 0
+    return through, days
+
+
+QUICK_NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
+    ("./", "Overview", ""),
+    ("ask", "Ask · Q&A", "ask"),
+    ("briefing", "Avatar Briefing", "briefing"),
+    ("pairs", "Pairs", "pairs"),
+    ("treasury", "Treasury", "treasury"),
+    ("proof", "Proof", "proof"),
+    ("weekly", "Weekly", "weekly"),
+)
+
+
+def quick_nav(active: str = "") -> None:
+    """Compact quick-jump navigation chips for jumping straight to key radar surfaces."""
+    cur = (active or "").strip("/").lower()
+    if cur == "overview":
+        cur = ""
+    chips = []
+    for href, label, slug in QUICK_NAV_ITEMS:
+        is_on = cur == slug
+        cls = "fx-qchip is-active" if is_on else "fx-qchip"
+        aria = ' aria-current="page"' if is_on else ""
+        chips.append(
+            f'<a class="{cls}" href="{href}" target="_self"{aria}>{html.escape(label)}</a>'
+        )
+    st.markdown(
+        '<nav class="fx-quickbar" aria-label="Quick navigation">'
+        '<span class="fx-qlabel">Jump</span>' + "".join(chips) + "</nav>",
+        unsafe_allow_html=True,
+    )
+
+
 def sidebar(disclaimer: str) -> None:
-    """Sidebar chrome: wordmark + disclaimer (page-specific widgets are added by the page)."""
+    """Sidebar chrome: wordmark, compact live data-through pill, and standing disclaimer."""
+    from fxradar import config
+
+    d = config.DATA_DIR
+    mtimes = (
+        os.path.getmtime(d / "live_record.json") if (d / "live_record.json").exists() else -1.0,
+        (
+            os.path.getmtime(d / "pipeline_status.json")
+            if (d / "pipeline_status.json").exists()
+            else -1.0
+        ),
+    )
+    through, days = _sidebar_meta(str(d), mtimes)
+    if through and days:
+        status_txt = f"through {through} · day {days}"
+    elif through:
+        status_txt = f"through {through}"
+    else:
+        status_txt = "live artifacts"
     with st.sidebar:
         st.markdown(
-            '<div class="fx-wordmark" style="font-size:1.1rem">FX Regime Radar</div>',
+            '<div class="fx-sb-brand">'
+            '<span class="fx-wordmark">FX Regime Radar</span>'
+            f'<div class="fx-sb-status"><span class="fx-dot"></span><span>{html.escape(status_txt)}</span></div>'
+            "</div>",
             unsafe_allow_html=True,
         )
         st.caption(disclaimer)
@@ -526,12 +663,14 @@ def universe_selector() -> tuple[str, object, dict]:
         st.session_state["universe_select"] = names[0]
     st.session_state["_universe_names"] = names
     with st.sidebar:
+        st.markdown('<div class="fx-side-h">Universe</div>', unsafe_allow_html=True)
         label = st.selectbox(
             "Universe",
             names,
             format_func=lambda n: universes.get(n).label,
             key="universe_select",
             on_change=_sync_state("universe_select", "m_universe"),
+            label_visibility="collapsed",
         )
     st.session_state["universe"] = label
     return label, universes.get(label), config.universe_dirs(label)

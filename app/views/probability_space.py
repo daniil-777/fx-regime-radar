@@ -12,15 +12,14 @@ Every other page stays 2-D on purpose.
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
-from fxradar import viz3d  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 
 ui.sidebar(DISCLAIMER)
@@ -28,39 +27,11 @@ UNI_NAME, UNI, DIRS = ui.universe_selector()
 PAIRS = list(UNI.pairs)
 DATA, MODELS = DIRS["data"], DIRS["models"]
 
-
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
-
-
-@st.cache_resource(show_spinner=False)
-def _inputs(data_dir: str, models_dir: str, mtime_r: float, mtime_f: float):
-    """features, regimes and frozen HMM bundles for one universe (cached per artifact version)."""
-    return viz3d.load_inputs(Path(data_dir), Path(models_dir))
-
-
-@st.cache_data(show_spinner=False)
-def _prob_frame(data_dir: str, models_dir: str, mtime_r: float, mtime_f: float, pair: str):
-    features, regimes, bundles = _inputs(data_dir, models_dir, mtime_r, mtime_f)
-    return viz3d.probability_frame(pair, features, regimes, bundles[pair])
-
-
-@st.cache_data(show_spinner=False)
-def _land_frame(data_dir: str, models_dir: str, mtime_r: float, mtime_f: float, pair: str):
-    features, regimes, _ = _inputs(data_dir, models_dir, mtime_r, mtime_f)
-    return viz3d.landscape_frame(pair, features, regimes)
-
-
-@st.cache_resource(show_spinner=False)
-def _embedding(models_dir: str, pair: str, mtime: float):
-    return viz3d.load_embedding(pair, Path(models_dir))
-
-
 REGIMES_PATH, FEATURES_PATH = DATA / "regimes.parquet", DATA / "features.parquet"
 if not (REGIMES_PATH.exists() and FEATURES_PATH.exists()):
     st.error("Artifacts missing — run the pipeline first (`make pipeline`).")
     st.stop()
-MT_R, MT_F = _mtime(REGIMES_PATH), _mtime(FEATURES_PATH)
+MT_R, MT_F = dc.mtime(REGIMES_PATH), dc.mtime(FEATURES_PATH)
 
 # --------------------------------------------------------------------------------------
 # header + controls
@@ -101,18 +72,18 @@ st.markdown(
     unsafe_allow_html=True,
 )
 try:
-    frame = _prob_frame(str(DATA), str(MODELS), MT_R, MT_F, pair)
+    frame = dc.load_prob_frame(str(DATA), str(MODELS), MT_R, MT_F, pair)
+    fig_a = dc.load_tetrahedron_fig(
+        str(DATA), str(MODELS), MT_R, MT_F, pair, UNI.display(pair), color_by, ui.PLOTLY_TEMPLATE
+    )
 except FileNotFoundError as exc:
     st.error(f"Frozen HMM bundle not found for this universe ({exc}).")
     st.stop()
-fig_a = viz3d.tetrahedron_figure(frame, UNI.display(pair), color_by, template=ui.PLOTLY_TEMPLATE)
 st.plotly_chart(fig_a, width="stretch", config={"displayModeBar": False, "scrollZoom": True})
 last = frame.iloc[-1]
 st.markdown(
     f'<div class="fx-muted" style="font-size:0.8rem;margin:-6px 0 4px 2px">Latest day {last["date"]:%Y-%m-%d}: '
-    + " · ".join(
-        f'{r} <span class="fx-num">{last[f"p_{r}"]:.2f}</span>' for r in viz3d.REGIME_ORDER
-    )
+    + " · ".join(f'{r} <span class="fx-num">{last[f"p_{r}"]:.2f}</span>' for r in dc.REGIME_ORDER)
     + f' · siren <span class="fx-num">{float(last["anomaly_pct"] or 0):.0f}</span>. '
     "Hover any point for its four probabilities.</div>",
     unsafe_allow_html=True,
@@ -131,7 +102,7 @@ st.markdown(
     "the ringed marker is the latest day. Axes are principal components: unit-free, ranked by variance.</div>",
     unsafe_allow_html=True,
 )
-emb_path = viz3d.embedding_path(pair, MODELS)
+emb_path = MODELS / f"landscape_{pair}_pca.joblib"
 if not emb_path.exists():
     st.info(
         "The landscape embedding has not been fit for this universe yet. Run "
@@ -139,9 +110,11 @@ if not emb_path.exists():
         "python -m fxradar.viz3d --fit` (offline, train rows only) — the app never fits it."
     )
 else:
-    emb = _embedding(str(MODELS), pair, _mtime(emb_path))
-    lframe = _land_frame(str(DATA), str(MODELS), MT_R, MT_F, pair)
-    fig_b = viz3d.landscape_figure(lframe, emb, UNI.display(pair), template=ui.PLOTLY_TEMPLATE)
+    mt_emb = dc.mtime(emb_path)
+    emb = dc.load_viz3d_embedding(str(MODELS), pair, mt_emb)
+    fig_b = dc.load_landscape_fig(
+        str(DATA), str(MODELS), MT_R, MT_F, mt_emb, pair, UNI.display(pair), ui.PLOTLY_TEMPLATE
+    )
     st.plotly_chart(fig_b, width="stretch", config={"displayModeBar": False, "scrollZoom": True})
     st.markdown(
         f'<div class="fx-muted" style="font-size:0.8rem;margin:-6px 0 4px 2px">Embedding fit on '

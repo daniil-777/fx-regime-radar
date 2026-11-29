@@ -41,7 +41,7 @@ TREASURY_PATH = config.DATA_DIR / "treasury_risk.json"
 LIVE_RECORD_PATH = config.DATA_DIR / "live_record.json"
 DETAIL_PATH = config.DATA_DIR / "siren_detail.parquet"
 
-DEFAULT_APP_URL = "https://fx-regime-radar.streamlit.app"
+DEFAULT_APP_URL = "https://fx-regime-radar.fly.dev"
 DEFAULT_REPO_URL = "https://github.com/daniil-777/fx-regime-radar"
 PROOF_PATH = "/proof"
 RSS_KEEP = 52  # one year of Mondays

@@ -3,36 +3,19 @@
 from __future__ import annotations
 
 import html
-import json
-import os
 import sys
 from pathlib import Path
 
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 from fxradar.metrics_page import HEADLINE, METRICS_PATH  # noqa: E402
 from fxradar.weekly import DEFAULT_REPO_URL, WEEKLY_DIR  # noqa: E402
 
 ui.sidebar(DISCLAIMER)
-
-
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
-
-
-@st.cache_data(show_spinner=False)
-def load_metrics(path: str, mtime: float) -> dict:
-    return json.loads(Path(path).read_text())
-
-
-@st.cache_data(show_spinner=False)
-def latest_report(weekly_dir: str, mtime: float) -> str | None:
-    files = sorted(Path(weekly_dir).glob("????-??-??.md"))
-    return files[-1].stem if files else None
-
 
 st.markdown(
     '<div class="fx-header"><div><span class="fx-wordmark">Metrics</span>'
@@ -50,7 +33,7 @@ if not METRICS_PATH.exists():
     ui.footer(DISCLAIMER)
     st.stop()
 
-m = load_metrics(str(METRICS_PATH), _mtime(METRICS_PATH))
+m = dc.load_json(str(METRICS_PATH), dc.mtime(METRICS_PATH))
 tiles = []
 for key, label in HEADLINE:
     value = m.get(key, 0)
@@ -66,7 +49,8 @@ for key, label in HEADLINE:
     tiles.append(ui.kpi(label, shown, sub, color))
 ui.kpi_strip(tiles)
 
-latest = latest_report(str(WEEKLY_DIR), _mtime(WEEKLY_DIR))
+latest_name, _ = dc.dir_latest_mtime(WEEKLY_DIR)
+latest = Path(latest_name).stem if latest_name else None
 weekly_url = f"{DEFAULT_REPO_URL}/blob/main/docs/weekly"
 feed_url = f"{DEFAULT_REPO_URL}/blob/main/docs/feed.xml"
 latest_line = (

@@ -4,18 +4,15 @@ clearly separated from the live record. Reads data/storm_replays.json + reports/
 from __future__ import annotations
 
 import html
-import json
-import os
 import re
 import sys
 from pathlib import Path
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
-from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar import config  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
@@ -28,26 +25,113 @@ PRICES_PATH = config.PRICES_PATH
 REGIME_ORDER = ["calm", "trend", "chop", "crisis"]
 
 
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
+@st.cache_resource(ttl=None, show_spinner=False, max_entries=8)
+def _build_storm_fig(
+    replays_path: str, replays_mtime: float, prices_path: str, prices_mtime: float, storm_key: str
+):
+    """Build & cache the 3-panel crisis replay figure per storm."""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
 
+    entry_loc = dc.load_json(replays_path, replays_mtime)[storm_key]
+    pair_loc = entry_loc["pair"]
+    thr_loc = float(entry_loc.get("threshold", 0.22))
+    rows_df = pd.DataFrame(entry_loc["rows"])
+    rows_df["date"] = pd.to_datetime(rows_df["date"])
+    told_df = rows_df[rows_df["pair"] == pair_loc].sort_values("date").reset_index(drop=True)
+    px = dc.load_storm_closes(
+        prices_path, prices_mtime, pair_loc, entry_loc["start"], entry_loc["end"]
+    )
 
-@st.cache_data(show_spinner=False)
-def load_replays(path: str, mtime: float) -> dict:
-    return json.loads(Path(path).read_text())
-
-
-@st.cache_data(show_spinner=False)
-def load_closes(path: str, mtime: float, pair: str, start: str, end: str) -> pd.DataFrame:
-    """Close prices of one pair inside the window (the only slice of prices.parquet the page needs)."""
-    px = pd.read_parquet(path, columns=["date", "pair", "close"])
-    px = px[(px["pair"] == pair) & (px["date"] >= start) & (px["date"] <= end)]
-    return px.sort_values("date").reset_index(drop=True)
-
-
-@st.cache_data(show_spinner=False)
-def load_report(path: str, mtime: float) -> str:
-    return Path(path).read_text() if Path(path).exists() else ""
+    fig = make_subplots(
+        rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.04, row_heights=[0.5, 0.25, 0.25]
+    )
+    if len(px):
+        fig.add_trace(
+            go.Scatter(
+                x=px["date"],
+                y=px["close"],
+                mode="lines",
+                name="close",
+                line=dict(color=ui.TEXT, width=1.3),
+                hovertemplate="%{x|%Y-%m-%d}<br>close %{y}<extra></extra>",
+            ),
+            row=1,
+            col=1,
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=told_df["date"],
+            y=100 * told_df["change_risk_5d"].astype(float),
+            mode="lines",
+            name="change risk %",
+            line=dict(color=ui.REGIME_COLORS["trend"], width=1.4),
+            hovertemplate="%{x|%Y-%m-%d}<br>change risk %{y:.0f} %<extra></extra>",
+        ),
+        row=2,
+        col=1,
+    )
+    if "risk_hi" in told_df.columns and told_df["risk_hi"].notna().any():
+        fig.add_trace(
+            go.Scatter(
+                x=pd.concat([told_df["date"], told_df["date"][::-1]]),
+                y=pd.concat(
+                    [
+                        100 * told_df["risk_hi"].astype(float),
+                        (100 * told_df["risk_lo"].astype(float))[::-1],
+                    ]
+                ),
+                fill="toself",
+                fillcolor=ui.REGIME_COLORS["trend"],
+                opacity=0.15,
+                line=dict(width=0),
+                name="90 % conformal band",
+                hoverinfo="skip",
+            ),
+            row=2,
+            col=1,
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=told_df["date"],
+            y=told_df["anomaly_pct"].astype(float),
+            mode="lines+markers",
+            name="siren pct",
+            line=dict(color=ui.REGIME_COLORS["crisis"], width=1.1),
+            marker=dict(size=5),
+            hovertemplate="%{x|%Y-%m-%d}<br>siren pct %{y:.0f}<extra></extra>",
+        ),
+        row=3,
+        col=1,
+    )
+    shapes = ui.regime_bands(ui.runs_from_labels(told_df["date"], told_df["regime"]))
+    if entry_loc.get("event_date"):
+        shapes.append(
+            dict(
+                type="line",
+                xref="x",
+                yref="paper",
+                x0=entry_loc["event_date"],
+                x1=entry_loc["event_date"],
+                y0=0,
+                y1=1,
+                line=dict(color=ui.MUTED, width=1, dash="dot"),
+            )
+        )
+    fig.add_hline(y=100 * thr_loc, line=dict(color=ui.MUTED, width=1, dash="dash"), row=2, col=1)
+    fig.add_hline(y=98, line=dict(color=ui.MUTED, width=1, dash="dash"), row=3, col=1)
+    fig.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        height=560,
+        shapes=shapes,
+        showlegend=False,
+        margin=dict(l=40, r=20, t=20, b=40),
+        hovermode="x unified",
+    )
+    fig.update_yaxes(title_text="close", row=1, col=1)
+    fig.update_yaxes(title_text="change risk %", range=[0, 100], row=2, col=1)
+    fig.update_yaxes(title_text="siren pct", range=[0, 103], row=3, col=1)
+    return fig
 
 
 st.markdown(
@@ -66,7 +150,8 @@ if not REPLAYS_PATH.exists():
     ui.footer(DISCLAIMER)
     st.stop()
 
-replays = load_replays(str(REPLAYS_PATH), _mtime(REPLAYS_PATH))
+MT_REPLAYS = dc.mtime(REPLAYS_PATH)
+replays = dc.load_json(str(REPLAYS_PATH), MT_REPLAYS)
 keys = list(replays)
 labels = {k: f"{replays[k]['title']} · {replays[k]['pair']}" for k in keys}
 key = st.radio(
@@ -88,7 +173,7 @@ story = entry.get("storyline") or {}
 
 # ---- banner: causal reconstruction, not the live record -------------------------------------
 st.markdown(
-    f'<div class="fx-card" style="border-color:{ui.REGIME_COLORS["chop"]}66;padding:12px 16px;margin-bottom:12px">'
+    f'<div class="fx-card" style="border-color:{ui.alpha(ui.REGIME_COLORS["chop"], 0.4)};padding:12px 16px;margin-bottom:12px">'
     f'<span style="color:{ui.REGIME_COLORS["chop"]};font-weight:500">{html.escape(entry.get("causal_note", ""))}</span>'
     f'<div class="fx-muted" style="font-size:0.85rem;margin-top:4px">{html.escape(entry.get("selection_rule", ""))} '
     f"Every row below was computed from prices truncated at that day and the saved models "
@@ -135,98 +220,13 @@ if story:
     )
 
 # ---- reconstruction figure: close + regime bands, change risk, siren -------------------------
-px = load_closes(str(PRICES_PATH), _mtime(PRICES_PATH), pair, entry["start"], entry["end"])
 legend = " ".join(ui.regime_pill(r) for r in REGIME_ORDER)
 st.markdown(
     f'<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 -4px 2px">'
     f'<span style="font-weight:500">{html.escape(pair)} — {html.escape(entry["title"])}: close with replayed regime bands, change risk, siren</span><span>{legend}</span></div>',
     unsafe_allow_html=True,
 )
-fig = make_subplots(
-    rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.04, row_heights=[0.5, 0.25, 0.25]
-)
-if len(px):
-    fig.add_trace(
-        go.Scatter(
-            x=px["date"],
-            y=px["close"],
-            mode="lines",
-            name="close",
-            line=dict(color=ui.TEXT, width=1.3),
-            hovertemplate="%{x|%Y-%m-%d}<br>close %{y}<extra></extra>",
-        ),
-        row=1,
-        col=1,
-    )
-fig.add_trace(
-    go.Scatter(
-        x=told["date"],
-        y=100 * told["change_risk_5d"].astype(float),
-        mode="lines",
-        name="change risk %",
-        line=dict(color=ui.REGIME_COLORS["trend"], width=1.4),
-        hovertemplate="%{x|%Y-%m-%d}<br>change risk %{y:.0f} %<extra></extra>",
-    ),
-    row=2,
-    col=1,
-)
-if "risk_hi" in told.columns and told["risk_hi"].notna().any():
-    fig.add_trace(
-        go.Scatter(
-            x=pd.concat([told["date"], told["date"][::-1]]),
-            y=pd.concat(
-                [100 * told["risk_hi"].astype(float), (100 * told["risk_lo"].astype(float))[::-1]]
-            ),
-            fill="toself",
-            fillcolor=ui.REGIME_COLORS["trend"],
-            opacity=0.15,
-            line=dict(width=0),
-            name="90 % conformal band",
-            hoverinfo="skip",
-        ),
-        row=2,
-        col=1,
-    )
-fig.add_trace(
-    go.Scatter(
-        x=told["date"],
-        y=told["anomaly_pct"].astype(float),
-        mode="lines+markers",
-        name="siren pct",
-        line=dict(color=ui.REGIME_COLORS["crisis"], width=1.1),
-        marker=dict(size=5),
-        hovertemplate="%{x|%Y-%m-%d}<br>siren pct %{y:.0f}<extra></extra>",
-    ),
-    row=3,
-    col=1,
-)
-shapes = ui.regime_bands(ui.runs_from_labels(told["date"], told["regime"]))
-if entry.get("event_date"):
-    shapes.append(
-        dict(
-            type="line",
-            xref="x",
-            yref="paper",
-            x0=entry["event_date"],
-            x1=entry["event_date"],
-            y0=0,
-            y1=1,
-            line=dict(color=ui.MUTED, width=1, dash="dot"),
-        )
-    )
-fig.add_hline(y=100 * thr, line=dict(color=ui.MUTED, width=1, dash="dash"), row=2, col=1)
-fig.add_hline(y=98, line=dict(color=ui.MUTED, width=1, dash="dash"), row=3, col=1)
-fig.update_layout(
-    template=ui.PLOTLY_TEMPLATE,
-    height=560,
-    shapes=shapes,
-    showlegend=False,
-    margin=dict(l=40, r=20, t=20, b=40),
-    hovermode="x unified",
-)
-fig.update_yaxes(title_text="close", row=1, col=1)
-fig.update_yaxes(title_text="change risk %", range=[0, 100], row=2, col=1)
-fig.update_yaxes(title_text="siren pct", range=[0, 103], row=3, col=1)
+fig = _build_storm_fig(str(REPLAYS_PATH), MT_REPLAYS, str(PRICES_PATH), dc.mtime(PRICES_PATH), key)
 st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 st.caption(
     f"Bands: the replayed filtered regime of each day. Dashed: alarm threshold {thr:.2f} and siren 98. "
@@ -235,7 +235,7 @@ st.caption(
 
 # ---- narrative (from the markdown report) + day-by-day table ------------------------------------
 report_path = STORMS_DIR / f"{key}_{pair}.md"
-report = load_report(str(report_path), _mtime(report_path))
+report = dc.load_text(str(report_path), dc.mtime(report_path))
 left, right = st.columns([1.05, 1])
 with left:
     if report:

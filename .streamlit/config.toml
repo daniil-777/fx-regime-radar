@@ -10,6 +10,15 @@ font = "sans serif"
 [server]
 headless = true
 runOnSave = false
+fileWatcherType = "none"
+enableWebsocketCompression = true
+
+[runner]
+fastReruns = true
+magicEnabled = false
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

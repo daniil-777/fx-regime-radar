@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import html
-import os
 import sys
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar import arcade  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
@@ -20,13 +19,7 @@ UNI_NAME, UNI, DIRS = ui.universe_selector()
 PAIRS = list(UNI.pairs)
 REGIMES_PATH = DIRS["data"] / "regimes.parquet"
 
-
-@st.cache_data(show_spinner=False)
-def load_regimes(mtime: float) -> pd.DataFrame:
-    return pd.read_parquet(REGIMES_PATH)
-
-
-regimes = load_regimes(os.path.getmtime(REGIMES_PATH) if REGIMES_PATH.exists() else -1.0)
+regimes = dc.load_regimes(str(REGIMES_PATH), dc.mtime(REGIMES_PATH))
 conn = arcade.connect()
 
 st.markdown(
@@ -58,7 +51,7 @@ except ValueError as e:
     st.stop()
 st.session_state["nick"] = nick
 arcade.record_visit(conn, nick)
-live = {p: str(regimes[regimes["pair"] == p].sort_values("date").iloc[-1]["regime"]) for p in PAIRS}
+live = {p: str(regimes[regimes["pair"] == p].iloc[-1]["regime"]) for p in PAIRS}
 badges_now = arcade.evaluate_badges(conn, nick, live_regimes=live)
 
 # ---- observatory ------------------------------------------------------------------------
@@ -141,17 +134,24 @@ st.markdown(
 )
 opened = arcade.unlocked_storms(conn, nick)
 gcols = st.columns(3)
-for i, storm in enumerate(arcade.load_storms()):
+storms_list = dc.load_storms_yaml(str(arcade.STORMS_PATH), dc.mtime(arcade.STORMS_PATH))
+for i, storm in enumerate(storms_list):
     with gcols[i % 3]:
         is_open = storm["id"] in opened
+        spair = storm["pair"]
+        spair_lbl = (
+            UNI.display(spair)
+            if spair in PAIRS
+            else (f"{spair[:3]}/{spair[3:]}" if len(spair) == 6 else spair)
+        )
         with st.expander(
-            f'{"✓ " if is_open else ""}{storm["title"]} — {UNI.display(storm["pair"])} {storm["date"]}',
+            f'{"✓ " if is_open else ""}{storm["title"]} — {spair_lbl} {storm["date"]}',
             expanded=False,
         ):
             if not is_open:
                 arcade.open_storm(conn, nick, storm["id"])
             st.markdown(
-                f'<div class="fx-muted" style="font-size:0.82rem">siren percentile {storm["siren_pct"]:.0f} · regime next day: {storm["regime_next_day"]}</div>',
+                f'<div class="fx-muted" style="font-size:0.82rem">siren percentile {storm["siren_pct"]:.0f} · regime next day: {html.escape(str(storm["regime_next_day"]))}</div>',
                 unsafe_allow_html=True,
             )
             for line in storm["story"].strip().split("\n"):

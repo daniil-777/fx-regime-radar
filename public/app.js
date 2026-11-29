@@ -1,19 +1,203 @@
-// Progressive enhancement only. Every number on these pages is already in the HTML the server
-// sent; nothing here is required to read the market state. If this file fails to load, the page is
-// still correct — which is the whole reason the state is baked at build time.
+// Progressive shell controller: mobile drawer, instant soft-navigation router + hover prefetch,
+// SW registration, and stale-build badge. Every number is baked into HTML at build time; zero CLS.
 (function () {
   "use strict";
 
-  // Register the service worker so a cold open offline shows yesterday's reading with a badge.
+  var btn = document.getElementById("nav-toggle");
+  var backdrop = document.getElementById("nav-backdrop");
+  function setNav(open) {
+    document.body.classList.toggle("nav-open", open);
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      setNav(!document.body.classList.contains("nav-open"));
+    });
+  }
+  if (backdrop) {
+    backdrop.addEventListener("click", function () { setNav(false); });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") setNav(false);
+  });
+
+  // ---- instant client-side soft-navigation + hover prefetch ---------------------------------
+  var BASE_DIR = location.pathname.replace(/[^/]*$/, "");
+  var SHELL_PAGES = { "index.html": true };
+  var sbLinks = document.querySelectorAll("#sidebar nav a");
+  for (var i = 0; i < sbLinks.length; i++) {
+    var hAttr = sbLinks[i].getAttribute("href") || "";
+    if (hAttr && hAttr.indexOf("/") < 0 && hAttr.slice(-5) === ".html") {
+      SHELL_PAGES[hAttr] = true;
+    }
+  }
+
+  function resolveShellFile(href) {
+    try {
+      var u = new URL(href, location.href);
+      if (u.origin !== location.origin) return null;
+      if (u.pathname.indexOf(BASE_DIR) !== 0) return null;
+      var rel = u.pathname.slice(BASE_DIR.length) || "index.html";
+      if (rel.indexOf("/") >= 0 || !SHELL_PAGES[rel]) return null;
+      return { file: rel, url: u };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var PAGE_CACHE = new Map();
+  var mainEl = document.querySelector("main");
+  var initialTarget = resolveShellFile(location.href);
+  if (mainEl && initialTarget) {
+    PAGE_CACHE.set(
+      initialTarget.file,
+      Promise.resolve({
+        title: document.title,
+        page: document.body.getAttribute("data-page") || "",
+        mainHtml: mainEl.innerHTML,
+        needsUiJs: !!document.querySelector('script[src*="radar-ui.js"]'),
+      })
+    );
+  }
+
+  function fetchPage(file) {
+    if (PAGE_CACHE.has(file)) return PAGE_CACHE.get(file);
+    var p = fetch(BASE_DIR + file)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      })
+      .then(function (htmlText) {
+        var doc = new DOMParser().parseFromString(htmlText, "text/html");
+        var nextMain = doc.querySelector("main");
+        if (!nextMain) throw new Error("missing main");
+        return {
+          title: doc.title || document.title,
+          page: (doc.body && doc.body.getAttribute("data-page")) || "",
+          mainHtml: nextMain.innerHTML,
+          needsUiJs: !!doc.querySelector('script[src*="radar-ui.js"]'),
+        };
+      })
+      .catch(function (err) {
+        PAGE_CACHE.delete(file);
+        throw err;
+      });
+    PAGE_CACHE.set(file, p);
+    return p;
+  }
+
+  function syncActiveNav(file) {
+    var links = document.querySelectorAll("#sidebar nav a, .qbar a.qchip");
+    for (var j = 0; j < links.length; j++) {
+      var lh = links[j].getAttribute("href") || "";
+      if (lh === file) links[j].setAttribute("aria-current", "page");
+      else links[j].removeAttribute("aria-current");
+    }
+  }
+
+  function finishMount(entry, file, href) {
+    if (
+      entry.needsUiJs &&
+      !window.__fxRadarUiReady &&
+      !document.querySelector('script[src*="radar-ui.js"]')
+    ) {
+      var s = document.createElement("script");
+      s.src = BASE_DIR + "radar-ui.js";
+      s.defer = true;
+      document.body.appendChild(s);
+      return;
+    }
+    window.dispatchEvent(
+      new CustomEvent("fx:navigate", { detail: { page: entry.page, file: file, url: href } })
+    );
+  }
+
+  var navSeq = 0;
+  function navigateTo(target, push) {
+    if (!mainEl || !window.DOMParser || !window.history || !history.pushState) {
+      location.assign(target.url.href);
+      return;
+    }
+    var seq = ++navSeq;
+    fetchPage(target.file)
+      .then(function (entry) {
+        if (seq !== navSeq) return;
+        document.title = entry.title;
+        document.body.setAttribute("data-page", entry.page);
+        mainEl.innerHTML = entry.mainHtml;
+        syncActiveNav(target.file);
+        setNav(false);
+        if (push) {
+          history.pushState(
+            { file: target.file },
+            entry.title,
+            target.url.pathname + target.url.search + target.url.hash
+          );
+        }
+        if (target.url.hash) {
+          var anchor = document.getElementById(target.url.hash.slice(1));
+          if (anchor) anchor.scrollIntoView();
+          else window.scrollTo(0, 0);
+        } else {
+          window.scrollTo(0, 0);
+        }
+        finishMount(entry, target.file, target.url.href);
+      })
+      .catch(function () {
+        if (seq === navSeq) location.assign(target.url.href);
+      });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || !a.closest("#sidebar, .qbar, .mbar, main")) return;
+    if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    var raw = a.getAttribute("href") || "";
+    if (!raw || raw.charAt(0) === "#") return;
+    var target = resolveShellFile(a.href);
+    if (!target) return;
+    if (target.url.pathname === location.pathname && target.url.search === location.search) {
+      e.preventDefault();
+      setNav(false);
+      if (!target.url.hash) window.scrollTo(0, 0);
+      return;
+    }
+    e.preventDefault();
+    navigateTo(target, true);
+  });
+
+  function maybePrefetch(el) {
+    if (!el || (navigator.connection && navigator.connection.saveData)) return;
+    var a = el.closest ? el.closest("#sidebar nav a[href], .qbar a[href]") : null;
+    if (!a) return;
+    var target = resolveShellFile(a.href);
+    if (target && !PAGE_CACHE.has(target.file)) {
+      fetchPage(target.file).catch(function () {});
+    }
+  }
+  document.addEventListener("pointerover", function (e) {
+    if (e.pointerType === "touch") return;
+    maybePrefetch(e.target);
+  });
+  document.addEventListener("focusin", function (e) {
+    maybePrefetch(e.target);
+  });
+
+  window.addEventListener("popstate", function () {
+    var target = resolveShellFile(location.href);
+    if (target) navigateTo(target, false);
+  });
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     });
   }
 
-  // If the cached page is older than the published state, say so rather than showing a stale
-  // number as though it were today's. The badge is the honest version of a fast page.
-  var meta = document.querySelector('[data-through]');
+  var meta = document.querySelector("[data-through]");
   fetch("state.json", { cache: "no-cache" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (fresh) {

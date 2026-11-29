@@ -14,10 +14,10 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import data_cache as dc  # noqa: E402
 import ui  # noqa: E402
 from fxradar import config  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
@@ -28,37 +28,58 @@ REPORTS = config.ROOT / "reports"
 REPO_URL = os.environ.get("FXRADAR_REPO_URL", "https://github.com/daniil-777/fx-regime-radar")
 
 
-def _mtime(path: Path) -> float:
-    return os.path.getmtime(path) if path.exists() else -1.0
+@st.cache_resource(ttl=None, show_spinner=False, max_entries=4)
+def _build_coverage_fig(cov_path: str, cov_mtime: float):
+    """Build & cache the 120-day rolling empirical coverage Plotly figure."""
+    import plotly.graph_objects as go
+
+    cov = dc.load_json(cov_path, cov_mtime)
+    roll = (cov.get("frozen_test") or {}).get("rolling_120d") or {}
+    if not roll:
+        return None
+    xs = pd.to_datetime(list(roll.keys()))
+    fig = go.Figure()
+    fig.add_hline(y=0.9, line=dict(color=ui.MUTED, width=1, dash="dash"))
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=list(roll.values()),
+            mode="lines",
+            line=dict(color=ui.REGIME_COLORS["trend"], width=1.4),
+            name="rolling coverage",
+            hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1%}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        template=ui.PLOTLY_TEMPLATE,
+        height=260,
+        margin=dict(l=40, r=10, t=24, b=30),
+        yaxis=dict(tickformat=".0%", range=[0.7, 1.0]),
+        showlegend=False,
+        title=dict(
+            text="Empirical coverage on the frozen test (120-day rolling) vs the 90 % line",
+            font=dict(size=13),
+        ),
+    )
+    return fig
 
 
-@st.cache_data(show_spinner=False)
-def load_json(path: str, mtime: float) -> dict:
-    p = Path(path)
-    return json.loads(p.read_text()) if p.exists() else {}
+COV_PATH = DATA / "conformal_coverage.json"
+LEDGER_PARQUET = DATA / "ledger.parquet"
+LEDGER_JSONL = DATA / "ledger.jsonl"
 
-
-@st.cache_data(show_spinner=False)
-def load_parquet(path: str, mtime: float) -> pd.DataFrame:
-    return pd.read_parquet(path) if Path(path).exists() else pd.DataFrame()
-
-
-@st.cache_data(show_spinner=False)
-def load_text(path: str, mtime: float) -> str:
-    p = Path(path)
-    return p.read_text() if p.exists() else ""
-
-
-live = load_json(str(DATA / "live_record.json"), _mtime(DATA / "live_record.json"))
-status = load_json(str(DATA / "status.json"), _mtime(DATA / "status.json"))
-coverage = load_json(
-    str(DATA / "conformal_coverage.json"), _mtime(DATA / "conformal_coverage.json")
+live = dc.load_json(str(DATA / "live_record.json"), dc.mtime(DATA / "live_record.json"))
+status = dc.load_json(str(DATA / "status.json"), dc.mtime(DATA / "status.json"))
+MT_COV = dc.mtime(COV_PATH)
+coverage = dc.load_json(str(COV_PATH), MT_COV)
+board = dc.load_json(
+    str(REPORTS / "live_scoreboard.json"), dc.mtime(REPORTS / "live_scoreboard.json")
 )
-board = load_json(str(REPORTS / "live_scoreboard.json"), _mtime(REPORTS / "live_scoreboard.json"))
-ledger = load_parquet(str(DATA / "ledger.parquet"), _mtime(DATA / "ledger.parquet"))
-head = load_text(str(DATA / "ledger_head.txt"), _mtime(DATA / "ledger_head.txt")).split()
-cb_live = load_json(
-    str(DATA / "cb" / "live_tracking.json"), _mtime(DATA / "cb" / "live_tracking.json")
+MT_LEDGER = dc.mtime(LEDGER_PARQUET)
+ledger = dc.load_parquet(str(LEDGER_PARQUET), MT_LEDGER)
+head = dc.load_text(str(DATA / "ledger_head.txt"), dc.mtime(DATA / "ledger_head.txt")).split()
+cb_live = dc.load_json(
+    str(DATA / "cb" / "live_tracking.json"), dc.mtime(DATA / "cb" / "live_tracking.json")
 )
 
 st.markdown(
@@ -192,31 +213,9 @@ if coverage:
     left, right = st.columns([3, 2])
     with left:
         if roll:
-            xs = pd.to_datetime(list(roll.keys()))
-            fig = go.Figure()
-            fig.add_hline(y=0.9, line=dict(color=ui.MUTED, width=1, dash="dash"))
-            fig.add_trace(
-                go.Scatter(
-                    x=xs,
-                    y=list(roll.values()),
-                    mode="lines",
-                    line=dict(color=ui.REGIME_COLORS["trend"], width=1.4),
-                    name="rolling coverage",
-                    hovertemplate="%{x|%Y-%m-%d}<br>%{y:.1%}<extra></extra>",
-                )
-            )
-            fig.update_layout(
-                template=ui.PLOTLY_TEMPLATE,
-                height=260,
-                margin=dict(l=40, r=10, t=24, b=30),
-                yaxis=dict(tickformat=".0%", range=[0.7, 1.0]),
-                showlegend=False,
-                title=dict(
-                    text="Empirical coverage on the frozen test (120-day rolling) vs the 90 % line",
-                    font=dict(size=13),
-                ),
-            )
-            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+            fig = _build_coverage_fig(str(COV_PATH), MT_COV)
+            if fig is not None:
+                st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
     with right:
         rows = pd.DataFrame(
             {
@@ -340,14 +339,14 @@ if len(ledger):
     )
     st.download_button(
         "Download ledger (parquet)",
-        data=(DATA / "ledger.parquet").read_bytes(),
+        data=dc.load_bytes(str(LEDGER_PARQUET), MT_LEDGER),
         file_name="ledger.parquet",
         mime="application/octet-stream",
     )
-    if (DATA / "ledger.jsonl").exists():
+    if LEDGER_JSONL.exists():
         st.download_button(
             "Download ledger (jsonl, for the stdlib verifier)",
-            data=(DATA / "ledger.jsonl").read_bytes(),
+            data=dc.load_bytes(str(LEDGER_JSONL), dc.mtime(LEDGER_JSONL)),
             file_name="ledger.jsonl",
             mime="application/jsonl",
         )

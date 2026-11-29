@@ -20,7 +20,12 @@ PAGES = [
     ROOT / "rust/fxradar-serve/static/avatar.html",
     ROOT / "rust/fxradar-serve/static/widget.html",
 ]
-SCRIPTS = [ROOT / "rust/fxradar-serve/static/widget.js"]
+SCRIPTS = [
+    ROOT / "rust/fxradar-serve/static/widget.js",
+    ROOT / "scripts/radar_ui.js",
+    ROOT / "public/app.js",
+    ROOT / "public/radar-ui.js",
+]
 MODULES = [ROOT / "rust/fxradar-serve/static/cards.js"]  # ES modules: checked with a .mjs copy
 
 
