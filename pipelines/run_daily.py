@@ -248,6 +248,16 @@ def stage_arcade(ctx: dict) -> None:
     ctx.setdefault("extra_writers", {})["arcade.db (resolutions)"] = _resolve
 
 
+def stage_doc_mood(ctx: dict) -> None:
+    """Institutional document mood panel & summary (lazy optional stage; FX universe only)."""
+    try:
+        from fxradar.docs.pipeline_stage import stage as doc_mood_stage  # noqa: PLC0415
+    except ImportError:
+        log.info("doc_mood: fxradar.docs.pipeline_stage not available — skipping")
+        return
+    doc_mood_stage(ctx)
+
+
 def stage_write(ctx: dict) -> None:
     """Write every artifact atomically (only reached when all compute stages succeeded)."""
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -337,6 +347,9 @@ register(
     "advisor", stage_advisor
 )  # stability / durability / risk budgets from the finished numbers
 register("treasury", fx_only(treasury.stage))  # phase 25: regime-conditional VaR/ES + traffic light
+register(
+    "doc_mood", fx_only(stage_doc_mood)
+)  # institutional document mood panel & summary → doc_mood.parquet + doc_mood_summary.json
 register(
     "avatar", avatar_context.stage
 )  # phase 35: the presenter's daily mind → avatar_context.json

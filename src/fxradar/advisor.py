@@ -310,7 +310,7 @@ def template_answer(question: str, snap: dict) -> str:
                 f"{m['label']}: {m['risk_budget']['budget']:.0%} of normal size (allocation weight {m.get('allocation_weight', 0):.0%}) — {m['risk_budget']['reasons'][0] if m['risk_budget']['reasons'] else 'no reduction'}."
             )
         lines.append(
-            "This is a risk budget, not a direction: the models never say which way. Use the calculator on the Advisor page to turn it into a notional for your own capital and volatility target."
+            "This is a risk budget, not a direction: the models never say which way. Use the calculator on the Advisor page to turn it into a notional for your own capital and annualised volatility goal."
         )
         return " ".join(lines) + " Evidence: markets[*].risk_budget, allocation_weight."
     return (
@@ -326,10 +326,11 @@ def template_answer(question: str, snap: dict) -> str:
 def answer(question: str, snap: dict, api_key: str | None = None) -> tuple[str, str]:
     """(text, source) — LLM grounded in the snapshot when a key exists, else the template.
 
-    Audit GUARD-01 fix:
+    Audit GUARD-01 + Wave 3C fix:
     1. Direction and trade-advice questions are refused deterministically BEFORE calling Anthropic.
-    2. Every LLM response must pass direction-word, advice-word, AND numeric-grounding checks
-       against `(snap, GLOSSARY, question)`; any gate violation falls back to `template_answer`.
+    2. Every LLM response must pass direction-word, advice-word, AND strict numeric-grounding checks
+       against `(snap, GLOSSARY)` ONLY (never whitelisting user-planted numbers in `question`); any
+       gate violation falls back to `template_answer`.
     """
     question = (question or "").strip()[:500]
     q_low = question.lower()
@@ -361,7 +362,6 @@ def answer(question: str, snap: dict, api_key: str | None = None) -> tuple[str, 
         gate_report = qa_gates.run_all_gates(
             text,
             allowed_sources=(snap, GLOSSARY),
-            question=question,
             strict_llm=True,
         )
         if not gate_report.passed:

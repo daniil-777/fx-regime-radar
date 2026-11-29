@@ -369,9 +369,26 @@ def price_exposure(
 
 
 _AMOUNT_CCY_RE = re.compile(
-    r"(?:(?P<sym>[€$£])\s*(?P<a1>\d[\d,._]*(?:\.\d+)?)\s*(?P<u1>[km]|million|thousand)?)"
-    r"|(?:(?P<a2>\d[\d,._]*(?:\.\d+)?)\s*(?P<u2>[km]|million|thousand)?\s*"
+    r"(?:(?P<sym>[€$£])\s*(?P<s1>[-+]?)\s*(?P<a1>\d(?:[\d,_]*\d)?(?:\.\d+)?)\s*(?P<u1>[km]|million|thousand)?)"
+    r"|(?:\b(?<!\.)(?P<s2>[-+]?)(?P<a2>\d(?:[\d,_]*\d)?(?:\.\d+)?)(?!\.\d)\s*(?P<u2>[km]|million|thousand)?\s*"
     r"(?P<ccy>eur|usd|gbp|chf|euros?|dollars?|pounds?|sterling|francs?)\b)",
+    re.IGNORECASE,
+)
+_NEG_PREFIX_SYM_RE = re.compile(r"(?:^|[\s(])-\s*[€$£]\s*\d")
+_MALFORMED_CCY_NUM_RE = re.compile(
+    r"(?:[€$£]\s*[-+]?\s*(?:\d+[.,_]*\.\.+[\d.,_]*|\d+(?:\.\d+){2,}|nan|inf\w*))"
+    r"|(?:[-+]?(?:\d+[.,_]*\.\.+[\d.,_]*|\d+(?:\.\d+){2,}|nan|inf\w*)\s*(?:[km]|million|thousand)?\s*"
+    r"(?:eur|usd|gbp|chf|euros?|dollars?|pounds?|sterling|francs?)\b)",
+    re.IGNORECASE,
+)
+_NONPOS_CCY_NUM_RE = re.compile(
+    r"(?:-\s*[€$£]\s*\d)"
+    r"|(?:[€$£]\s*-\s*\d)"
+    r"|(?:[€$£]\s*0+(?:\.0+)?\b)"
+    r"|(?:(?:^|[\s(])-\s*\d(?:[\d,_]*\d)?(?:\.\d+)?\s*(?:[km]|million|thousand)?\s*"
+    r"(?:eur|usd|gbp|chf|euros?|dollars?|pounds?|sterling|francs?)\b)"
+    r"|(?:\b0+(?:\.0+)?\s*(?:[km]|million|thousand)?\s*"
+    r"(?:eur|usd|gbp|chf|euros?|dollars?|pounds?|sterling|francs?)\b)",
     re.IGNORECASE,
 )
 _HORIZON_RE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?\s*(week|weeks|wk|wks|month|months)\b", re.I)
@@ -400,32 +417,49 @@ _WORD_TO_CCY = {
     "francs": "CHF",
 }
 
+_SCENARIO_CUES: tuple[str, ...] = (
+    "exposure",
+    "receivable",
+    "payable",
+    "invoice",
+    "var",
+    "expected shortfall",
+    "shortfall",
+    "cost of waiting",
+    "tranche",
+    "price exposure",
+    "price ",
+    "hedge ratio",
+    "what would a",
+    "how much would a",
+)
+
+
+def detect_invalid_scenario_query(question: str) -> str | None:
+    """Return `'malformed_amount'` or `'non_positive_amount'` when an exposure question carries an
+    unparseable (`1..2 EUR`) or non-positive (`0 EUR`, `-500 EUR`) notional; `None` otherwise."""
+    q = (question or "").strip()
+    if not q:
+        return None
+    if _MALFORMED_CCY_NUM_RE.search(q):
+        return "malformed_amount"
+    if _NONPOS_CCY_NUM_RE.search(q) or _NEG_PREFIX_SYM_RE.search(q):
+        return "non_positive_amount"
+    return None
+
 
 def parse_scenario_query(question: str, default_pair: str | None = None) -> dict[str, Any] | None:
     """Extract deterministic scenario inputs from an exposure/cost-of-waiting question, or None."""
     q = (question or "").strip()
     if not q:
         return None
-    low = q.lower()
-    scenario_cues = (
-        "exposure",
-        "receivable",
-        "payable",
-        "invoice",
-        "var",
-        "expected shortfall",
-        "shortfall",
-        "cost of waiting",
-        "tranche",
-        "price exposure",
-        "hedge ratio",
-        "what would a",
-        "how much would a",
-    )
-    m_amt = _AMOUNT_CCY_RE.search(q)
-    if m_amt is None and not (any(c in low for c in scenario_cues) and _HYPO_MOVE_RE.search(q)):
+    if detect_invalid_scenario_query(q) is not None:
         return None
-    if not any(c in low for c in scenario_cues) and m_amt is None:
+    low = q.lower()
+    m_amt = _AMOUNT_CCY_RE.search(q)
+    if m_amt is None and not (any(c in low for c in _SCENARIO_CUES) and _HYPO_MOVE_RE.search(q)):
+        return None
+    if not any(c in low for c in _SCENARIO_CUES) and m_amt is None:
         return None
 
     amount = 1_000_000.0
@@ -433,14 +467,21 @@ def parse_scenario_query(question: str, default_pair: str | None = None) -> dict
     if m_amt is not None:
         if m_amt.group("sym"):
             exp_ccy = _WORD_TO_CCY[m_amt.group("sym")]
+            sign_str = m_amt.group("s1") or ""
             raw_num = m_amt.group("a1")
             mult_word = (m_amt.group("u1") or "").lower()
         else:
             exp_ccy = _WORD_TO_CCY[m_amt.group("ccy").lower()]
+            sign_str = m_amt.group("s2") or ""
             raw_num = m_amt.group("a2")
             mult_word = (m_amt.group("u2") or "").lower()
-        cleaned = raw_num.replace(",", "").replace("_", "")
-        amount = float(cleaned)
+        cleaned = f"{sign_str}{raw_num}".replace(",", "").replace("_", "")
+        try:
+            amount = float(cleaned)
+        except ValueError:
+            return None
+        if not math.isfinite(amount) or amount <= 0.0:
+            return None
         if mult_word in {"m", "million"}:
             amount *= 1_000_000.0
         elif mult_word in {"k", "thousand"}:

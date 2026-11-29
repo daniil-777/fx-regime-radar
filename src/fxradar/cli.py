@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -180,18 +181,95 @@ def _cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build_fallback_mood_briefing(
+    docs: Sequence[Any],
+    comp: Any,
+    *,
+    as_of: str | None = None,
+) -> dict[str, Any]:
+    """Deterministic cross-bank briefing payload used when `fxradar.docs.briefing` is not present."""
+    from fxradar.docs.mood import DocMoodScorer  # noqa: PLC0415
+    from fxradar.docs.understand import chunk_document, extract_facts  # noqa: PLC0415
+
+    scorer = DocMoodScorer()
+    latest_by_inst: dict[str, Any] = {}
+    for rec in docs:
+        prev = latest_by_inst.get(rec.institution)
+        if prev is None or rec.published_at >= prev.published_at:
+            latest_by_inst[rec.institution] = rec
+
+    institutions_out: dict[str, Any] = {}
+    for inst in sorted(latest_by_inst):
+        rec = latest_by_inst[inst]
+        rdg = scorer.score_document(rec)
+        chunks = chunk_document(rec, max_chars=450, include_boilerplate=False)
+        facts = [
+            {
+                "fact_type": f.fact_type,
+                "value": f.value,
+                "unit": f.unit,
+                "raw_span": f.raw_span,
+                "section_type": f.section_type,
+            }
+            for f in extract_facts(rec)
+        ]
+        institutions_out[inst] = {
+            "doc_id": rec.doc_id,
+            "published_at": rec.published_at,
+            "stance_label": rdg.stance_label,
+            "tone": round(rdg.tone, 4),
+            "uncertainty": round(rdg.uncertainty, 4),
+            "stress_score": round(rdg.stress_score, 4),
+            "lead_passage": chunks[0].passage if chunks else "",
+            "sha256": rec.sha256,
+            "facts": facts,
+        }
+
+    disp = float(comp.policy_dispersion) if comp is not None else 0.0
+    alert = "elevated_dispersion" if disp >= 0.35 else "aligned"
+    summary_text = (
+        f"As of {comp.date if comp is not None else (as_of or 'unknown')}, institutional document "
+        f"mood index is {comp.mood_index:.1f}/100 with cross-bank policy dispersion {disp:.3f} "
+        f"({alert.replace('_', ' ')})."
+        if comp is not None
+        else "No active central-bank mood composite available."
+    )
+    return {
+        "as_of": comp.date if comp is not None else as_of,
+        "dispersion_alert": alert,
+        "summary_text": summary_text,
+        "summary": summary_text,
+        "institutions": institutions_out,
+    }
+
+
 def _cmd_mood(args: argparse.Namespace) -> int:
     import pandas as pd  # noqa: PLC0415
 
     from fxradar.docs.ingest import coerce_as_of_date, load_all_documents  # noqa: PLC0415
     from fxradar.docs.mood import build_market_mood_panel, latest_market_mood  # noqa: PLC0415
+    from fxradar.docs.schema import effective_date  # noqa: PLC0415
 
     data_dir = _resolve_data_dir(args.data_dir)
-    docs = load_all_documents(
+    all_docs = load_all_documents(
         cb_dir=data_dir / "cb",
         docs_dir=data_dir / "docs",
-        as_of=args.as_of,
     )
+    if args.as_of:
+        ao_txt = args.as_of.strip()
+        if "T" in ao_txt or " " in ao_txt:
+            parsed_dt = datetime.fromisoformat(ao_txt.replace("Z", "+00:00"))
+            if parsed_dt.tzinfo is None:
+                parsed_dt = parsed_dt.replace(tzinfo=UTC)
+            docs = [d for d in all_docs if d.pub_datetime <= parsed_dt]
+            target_ts = effective_date(parsed_dt)
+        else:
+            target_ts = coerce_as_of_date(ao_txt)
+            docs = [d for d in all_docs if d.effective_timestamp <= target_ts]
+    else:
+        docs = all_docs
+        target_ts = pd.Timestamp("1970-01-01")
+
     if not docs:
         payload: dict[str, Any] = {
             "status": "empty",
@@ -205,9 +283,7 @@ def _cmd_mood(args: argparse.Namespace) -> int:
         )
         return 0
 
-    if args.as_of:
-        target_ts = coerce_as_of_date(args.as_of)
-    else:
+    if not args.as_of:
         reg_path = data_dir / "regimes.parquet"
         max_doc_ts = max(r.effective_timestamp for r in docs)
         if reg_path.exists():
@@ -226,6 +302,22 @@ def _cmd_mood(args: argparse.Namespace) -> int:
         **comp_dict,
     }
 
+    briefing_dict: dict[str, Any] | None = None
+    if getattr(args, "briefing", False):
+        try:
+            from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+
+            raw_brief = summarize_mood_briefing(docs, as_of=args.as_of)
+            if hasattr(raw_brief, "to_dict"):
+                briefing_dict = raw_brief.to_dict()
+            elif isinstance(raw_brief, dict):
+                briefing_dict = dict(raw_brief)
+            else:
+                briefing_dict = {"summary": str(raw_brief)}
+        except ImportError:
+            briefing_dict = _build_fallback_mood_briefing(docs, comp, as_of=args.as_of)
+        payload["briefing"] = briefing_dict
+
     if comp is None:
         lines = [f"Institutional document mood ({len(docs)} docs): no active reading."]
     else:
@@ -239,24 +331,65 @@ def _cmd_mood(args: argparse.Namespace) -> int:
             surp = surp_map.get(bank)
             surp_txt = f"{surp:+.3f}" if surp is not None else "n/a"
             lines.append(f"  {bank:<5} tone={tone:+.3f}  surprise={surp_txt}")
+        if briefing_dict is not None:
+            summary_line = str(
+                briefing_dict.get("summary_text")
+                or briefing_dict.get("summary")
+                or briefing_dict.get("text")
+                or briefing_dict.get("headline")
+                or ""
+            )
+            if summary_line:
+                lines.append(f"  briefing: {summary_line}")
     _emit(payload, as_json=bool(args.json), human_lines=lines)
     return 0
+
+
+_CLI_SEARCH_CACHE: dict[tuple[Any, ...], Any] = {}
 
 
 def _cmd_docs_search(args: argparse.Namespace) -> int:
     from fxradar.docs.search import DocumentSearchIndex  # noqa: PLC0415
 
     data_dir = _resolve_data_dir(args.data_dir)
-    index = DocumentSearchIndex.from_directories(
-        cb_dir=data_dir / "cb",
-        docs_dir=data_dir / "docs",
+    cb_dir = data_dir / "cb"
+    docs_dir = data_dir / "docs"
+    idx_path = cb_dir / "index.json"
+    cache_key = (
+        str(cb_dir.resolve()),
+        idx_path.stat().st_mtime_ns if idx_path.exists() else 0,
+        docs_dir.stat().st_mtime_ns if docs_dir.exists() else 0,
     )
-    hits = index.search(
+    index = _CLI_SEARCH_CACHE.get(cache_key)
+    if index is None:
+        index = DocumentSearchIndex.from_directories(cb_dir=cb_dir, docs_dir=docs_dir)
+        _CLI_SEARCH_CACHE[cache_key] = index
+
+    ao_arg = args.as_of
+    active_index = index
+    if ao_arg and ("T" in ao_arg or " " in ao_arg.strip()):
+        from fxradar.docs.ingest import load_all_documents  # noqa: PLC0415
+        from fxradar.docs.schema import effective_date  # noqa: PLC0415
+
+        parsed_dt = datetime.fromisoformat(ao_arg.strip().replace("Z", "+00:00"))
+        if parsed_dt.tzinfo is None:
+            parsed_dt = parsed_dt.replace(tzinfo=UTC)
+        sub = [
+            d
+            for d in load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
+            if d.pub_datetime <= parsed_dt
+        ]
+        active_index = DocumentSearchIndex(sub, scorer=index.scorer)
+        ao_search: Any = str(effective_date(parsed_dt).date())
+    else:
+        ao_search = ao_arg
+
+    hits = active_index.search(
         args.query or "",
         institution=args.institution,
         doc_type=args.doc_type,
         section=args.section,
-        as_of=args.as_of,
+        as_of=ao_search,
         top_k=args.k,
     )
     payload = {
@@ -347,18 +480,22 @@ def _cmd_verify_ledger(args: argparse.Namespace) -> int:
 
     if jsonl_path.exists():
         ok, head, n_rows = _verify_jsonl_chain(jsonl_path)
-    if args.path is None and parquet_path.exists():
+        if args.path is None and parquet_path.exists():
+            import pandas as pd  # noqa: PLC0415
+
+            pq_df = pd.read_parquet(parquet_path, columns=["prev_hash", "row_hash"])
+            pq_head = str(pq_df["row_hash"].iloc[-1]) if len(pq_df) else _LEDGER_GENESIS
+            parquet_ok = (len(pq_df) == n_rows) and (pq_head == head)
+            ok = ok and parquet_ok
+    elif args.path is None and parquet_path.exists():
         from fxradar import ledger as ledger_mod  # noqa: PLC0415
 
         df = ledger_mod.load(parquet_path)
         parquet_ok = ledger_mod.verify_chain(df)
-        if not jsonl_path.exists():
-            ok = parquet_ok
-            n_rows = len(df)
-            head = str(df["row_hash"].iloc[-1]) if len(df) else _LEDGER_GENESIS
-            target_used = str(parquet_path)
-        else:
-            ok = ok and parquet_ok and (len(df) == n_rows)
+        ok = parquet_ok
+        n_rows = len(df)
+        head = str(df["row_hash"].iloc[-1]) if len(df) else _LEDGER_GENESIS
+        target_used = str(parquet_path)
 
     payload = {
         "valid": ok,
@@ -435,6 +572,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="show latest institutional document mood index, dispersion, and per-bank tone",
     )
     p_mood.add_argument("--as-of", default=None, help="point-in-time cutoff date (YYYY-MM-DD)")
+    p_mood.add_argument(
+        "--briefing",
+        action="store_true",
+        default=False,
+        help="include deterministic cross-bank stance comparison and policy facts briefing",
+    )
     p_mood.set_defaults(func=_cmd_mood)
 
     p_docs = sub.add_parser(
