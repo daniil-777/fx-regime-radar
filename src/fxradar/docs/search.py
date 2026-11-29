@@ -23,7 +23,7 @@ from __future__ import annotations
 import bisect
 import math
 import re
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -282,7 +282,13 @@ def _directory_fingerprint(folder: Path) -> tuple[Any, ...]:
     return tuple(items)
 
 
-_DIR_INDEX_CACHE: dict[tuple[Any, ...], DocumentSearchIndex] = {}
+MAX_DIR_INDEX_CACHE = 8
+_DIR_INDEX_CACHE: OrderedDict[tuple[Any, ...], DocumentSearchIndex] = OrderedDict()
+
+
+def clear_index_cache() -> None:
+    """Clear the bounded in-process `DocumentSearchIndex.from_directories` LRU cache."""
+    _DIR_INDEX_CACHE.clear()
 
 
 class DocumentSearchIndex:
@@ -477,10 +483,14 @@ class DocumentSearchIndex:
             key = (str(cb_dir.resolve()), cb_fp, str(docs_dir.resolve()), docs_fp)
             cached = _DIR_INDEX_CACHE.get(key)
             if cached is not None:
+                _DIR_INDEX_CACHE.move_to_end(key)
                 return cached
             docs = load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
             built = cls(docs)
             _DIR_INDEX_CACHE[key] = built
+            _DIR_INDEX_CACHE.move_to_end(key)
+            while len(_DIR_INDEX_CACHE) > MAX_DIR_INDEX_CACHE:
+                _DIR_INDEX_CACHE.popitem(last=False)
             return built
         docs = load_all_documents(cb_dir=cb_dir, docs_dir=docs_dir)
         return cls(docs, scorer=scorer)
@@ -705,7 +715,7 @@ class DocumentSearchIndex:
         if expand_query:
             term_weights = expand_query_terms(q_clean)
         else:
-            term_weights = {t: 1.0 for t in orig_tokens}
+            term_weights = dict.fromkeys(orig_tokens, 1.0)
 
         q_bigrams = (
             tuple(f" {orig_tokens[i]} {orig_tokens[i + 1]} " for i in range(len(orig_tokens) - 1))

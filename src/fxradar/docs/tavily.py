@@ -19,13 +19,14 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from urllib.parse import urlparse
 
 import requests
 
@@ -43,7 +44,18 @@ from fxradar.docs.sources import (
     infer_news_source_from_url,
     normalize_institution,
 )
+from fxradar.docs.sources import (
+    canonical_url_key as canonical_url_key,
+)
+from fxradar.docs.sources import (
+    canonicalize_url as canonicalize_url,
+)
+from fxradar.docs.sources import (
+    domain_matches as domain_matches,
+)
 from fxradar.external.atomic import atomic_write_json
+
+_domain_matches = domain_matches
 
 log = logging.getLogger(__name__)
 
@@ -59,21 +71,6 @@ DEFAULT_OFFICIAL_DOMAINS: tuple[str, ...] = tuple(
 )
 DEFAULT_NEWS_DOMAINS: tuple[str, ...] = tuple(
     dict.fromkeys(dom for spec in NEWS_SOURCES.values() for dom in spec.allowed_domains)
-)
-
-_TRACKING_QUERY_KEYS: frozenset[str] = frozenset(
-    {
-        "utm_source",
-        "utm_medium",
-        "utm_campaign",
-        "utm_term",
-        "utm_content",
-        "fbclid",
-        "gclid",
-        "mc_cid",
-        "mc_eid",
-        "ref",
-    }
 )
 
 VALID_TIME_RANGES: frozenset[str] = frozenset({"day", "week", "month", "year", "d", "w", "m", "y"})
@@ -93,11 +90,6 @@ class TavilyAuthError(TavilyError):
     """Raised when `TAVILY_API_KEY` is missing or rejected (HTTP 401/403)."""
 
 
-def _domain_matches(host: str, allowed: str) -> bool:
-    clean_allowed = allowed.lower().removeprefix("www.")
-    return host == clean_allowed or host.endswith("." + clean_allowed)
-
-
 def match_allowed_domain(url: str, allowed_domains: Iterable[str]) -> str | None:
     """Return the normalized hostname if `url` is `https://` and matches `allowed_domains`, else `None`."""
     raw = (url or "").strip()
@@ -108,40 +100,13 @@ def match_allowed_domain(url: str, allowed_domains: Iterable[str]) -> str | None
         return None
     host = extract_domain(raw)
     for allowed in allowed_domains:
-        if _domain_matches(host, allowed):
+        if domain_matches(host, allowed):
             return host
     return None
 
 
-def canonicalize_url(url: str) -> str:
-    """Normalize an HTTPS URL by stripping fragments and tracking query parameters."""
-    parsed = urlparse(url.strip())
-    scheme = parsed.scheme.lower()
-    netloc = (parsed.netloc or "").lower()
-    path = parsed.path or "/"
-    if len(path) > 1 and path.endswith("/"):
-        path = path.rstrip("/")
-    kept_params = [
-        (k, v)
-        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
-        if k.lower() not in _TRACKING_QUERY_KEYS and not k.lower().startswith("utm_")
-    ]
-    kept_params.sort()
-    query = urlencode(kept_params)
-    return urlunparse((scheme, netloc, path, "", query, ""))
-
-
-def canonical_url_key(url: str) -> str:
-    """Deduplication key folding `https://www.ecb.europa.eu/a/` and `https://ecb.europa.eu/a`."""
-    canon = canonicalize_url(url)
-    parsed = urlparse(canon)
-    host = (parsed.hostname or "").lower().removeprefix("www.")
-    path = parsed.path or "/"
-    return f"{host}{path}?{parsed.query}" if parsed.query else f"{host}{path}"
-
-
 def infer_publisher_code(domain: str) -> tuple[str, str]:
-    """Return `(publisher_code, source_tier)` from a normalized domain."""
+    """Return `(publisher_code, source_tier)` from a normalized domain (fail-closed to `'external_web'`)."""
     host = domain.lower().removeprefix("www.").rstrip(".")
     probe = f"https://{host}/"
     inst = infer_institution_from_url(probe)
@@ -150,7 +115,7 @@ def infer_publisher_code(domain: str) -> tuple[str, str]:
     news_src = infer_news_source_from_url(probe)
     if news_src is not None:
         return news_src.code, news_src.source_tier
-    return host.split(".")[0].upper() or "UNKNOWN", "official_institution"
+    return host.split(".")[0].upper() or "UNKNOWN", "external_web"
 
 
 def normalize_published_at(raw_pub: str | None, *, fallback_utc: str | None = None) -> str:
@@ -263,9 +228,14 @@ class TavilyResultItem:
     score: float = 0.0
     published_at: str = ""
     fetched_at: str = ""
-    source_tier: str = "official_institution"
+    source_tier: str = ""
     institution: str = ""
     content_sha256: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.source_tier:
+            _, inferred_tier = infer_publisher_code(self.domain)
+            object.__setattr__(self, "source_tier", inferred_tier)
 
     @property
     def best_text(self) -> str:
@@ -288,16 +258,19 @@ class TavilyResultItem:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TavilyResultItem:
+        dom = str(data["domain"])
+        raw_tier = str(data.get("source_tier") or "")
+        resolved_tier = raw_tier or infer_publisher_code(dom)[1]
         return cls(
             title=str(data.get("title") or ""),
             url=str(data["url"]),
-            domain=str(data["domain"]),
+            domain=dom,
             content=str(data.get("content") or ""),
             raw_content=str(data.get("raw_content") or ""),
             score=float(data.get("score") or 0.0),
             published_at=str(data.get("published_at") or ""),
             fetched_at=str(data.get("fetched_at") or ""),
-            source_tier=str(data.get("source_tier") or "official_institution"),
+            source_tier=resolved_tier,
             institution=str(data.get("institution") or ""),
             content_sha256=str(data.get("content_sha256") or ""),
         )
@@ -387,13 +360,28 @@ class TavilyExtractResponse:
         }
 
 
+def _redact_sensitive(text: str, api_key: str) -> str:
+    """Scrub API keys and Authorization/Bearer credentials from exception strings."""
+    out = text
+    if api_key:
+        out = out.replace(api_key, "[REDACTED]")
+    out = re.sub(r"(?i)authorization\s*:\s*bearer\s+\S+", "Authorization: [REDACTED]", out)
+    return re.sub(r"(?i)bearer\s+\S+", "Bearer [REDACTED]", out)
+
+
 def _default_requests_transport(
     url: str,
     payload: dict[str, Any],
     headers: dict[str, str],
     timeout_s: float,
-) -> tuple[int, dict[str, Any]]:  # pragma: no cover - live network path
-    resp = requests.post(url, json=payload, headers=headers, timeout=timeout_s)
+) -> tuple[int, dict[str, Any]]:
+    resp = requests.post(
+        url,
+        json=payload,
+        headers=headers,
+        timeout=timeout_s,
+        allow_redirects=False,
+    )
     try:
         body = resp.json() if resp.content else {}
     except ValueError:
@@ -445,7 +433,7 @@ class TavilyClient:
         env_val = (os.environ.get("TAVILY_API_KEY") or "").strip()
         if env_val:
             return env_val
-        from fxradar.ask import config as ask_config  # noqa: PLC0415
+        from fxradar.ask import config as ask_config
 
         ask_val = ask_config.tavily_key()
         return ask_val.strip() if ask_val and ask_val.strip() else None
@@ -507,15 +495,23 @@ class TavilyClient:
                 status, body = transport(url, payload, headers, self.timeout_s)
                 elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             except (requests.RequestException, TimeoutError, OSError) as exc:
-                last_err = TavilyError(f"Tavily transport error on {url}: {exc}")
+                safe_detail = _redact_sensitive(str(exc), key)
+                last_err = TavilyError(
+                    f"Tavily transport error on {url} ({type(exc).__name__}): {safe_detail}"
+                )
                 if attempt < self.max_retries - 1:
                     wait = min(self.backoff_cap_s, self.backoff_base_s * (2**attempt))
                     self._sleep(wait)
                     continue
-                raise last_err from exc
+                raise last_err from None
 
             if 200 <= status < 300:
                 return body, elapsed_ms
+
+            if 300 <= status < 400:
+                raise TavilyError(
+                    f"Tavily redirect HTTP {status} refused (Bearer token redirect forwarding is forbidden)"
+                )
 
             if status in {401, 403}:
                 raise TavilyAuthError(f"Tavily authentication rejected with HTTP {status}")

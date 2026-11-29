@@ -16,8 +16,9 @@ Tier 2 — Curated Financial & Macro News (`source_tier="financial_news"`, `NEWS
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from zoneinfo import ZoneInfo
 
 from fxradar.docs.schema import (
@@ -25,6 +26,25 @@ from fxradar.docs.schema import (
     NewsSourceSpec,
     extract_domain,
     parse_aware_datetime,
+)
+
+TRACKING_QUERY_PARAMS: frozenset[str] = frozenset(
+    {
+        "fbclid",
+        "gclid",
+        "mc_cid",
+        "mc_eid",
+        "mod",
+        "msclkid",
+        "ocid",
+        "ref",
+        "taid",
+        "utm_campaign",
+        "utm_content",
+        "utm_medium",
+        "utm_source",
+        "utm_term",
+    }
 )
 
 
@@ -472,8 +492,46 @@ def normalize_doc_type(value: str | None) -> str | None:
     return _DOC_TYPE_ALIASES.get(cleaned, cleaned)
 
 
-def _domain_matches(host: str, allowed: str) -> bool:
-    return host == allowed or host.endswith("." + allowed)
+def domain_matches(host: str, allowed: str) -> bool:
+    """Return True iff `host` equals `allowed` or is a strict subdomain of `allowed`."""
+    clean_host = host.strip().lower().removeprefix("www.").rstrip(".")
+    clean_allowed = allowed.strip().lower().removeprefix("www.").rstrip(".")
+    if not clean_host or not clean_allowed:
+        return False
+    return clean_host == clean_allowed or clean_host.endswith("." + clean_allowed)
+
+
+_domain_matches = domain_matches
+
+
+def canonicalize_url(url: str, *, strip_www: bool = False) -> str:
+    """Normalize an HTTP(S) URL by collapsing path slashes, sorting query params, and stripping tracking keys/fragments."""
+    parsed = urlparse(url.strip())
+    scheme = (parsed.scheme or "https").lower()
+    host = (parsed.hostname or "").lower()
+    if strip_www:
+        host = host.removeprefix("www.")
+    port_suffix = f":{parsed.port}" if parsed.port and parsed.port not in (80, 443) else ""
+    path = re.sub(r"/+", "/", parsed.path or "/")
+    if len(path) > 1 and path.endswith("/"):
+        path = path.rstrip("/")
+    kept_params = [
+        (k, v)
+        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+        if k.lower() not in TRACKING_QUERY_PARAMS and not k.lower().startswith("utm_")
+    ]
+    kept_params.sort()
+    query = urlencode(kept_params)
+    return urlunparse((scheme, f"{host}{port_suffix}", path, "", query, ""))
+
+
+def canonical_url_key(url: str) -> str:
+    """Deduplication key folding `www.` prefixes, trailing slashes, fragments, and tracking params."""
+    canon = canonicalize_url(url, strip_www=True)
+    parsed = urlparse(canon)
+    host = (parsed.hostname or "").lower()
+    path = parsed.path or "/"
+    return f"{host}{path}?{parsed.query}" if parsed.query else f"{host}{path}"
 
 
 def infer_institution_from_url(url: str) -> InstitutionSpec | None:

@@ -28,7 +28,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -48,10 +48,20 @@ from fxradar.docs.schema import (
 )
 from fxradar.docs.sources import (
     INSTITUTIONS,
+    DisallowedSourceError,
     normalize_institution,
     normalize_news_source,
     stamp_published_at,
     validate_source_url,
+)
+from fxradar.docs.sources import (
+    canonical_url_key as canonical_url_key,
+)
+from fxradar.docs.sources import (
+    canonicalize_url as _sources_canonicalize_url,
+)
+from fxradar.docs.sources import (
+    domain_matches as domain_matches,
 )
 from fxradar.docs.understand import ALL_COVERED_PAIRS
 
@@ -64,23 +74,6 @@ NEWS_EVENT_TYPES: tuple[str, ...] = (
     "geopolitical_shock",
     "fiscal_policy",
     "general_macro",
-)
-
-_TRACKING_QUERY_PARAMS = frozenset(
-    {
-        "utm_source",
-        "utm_medium",
-        "utm_campaign",
-        "utm_term",
-        "utm_content",
-        "fbclid",
-        "gclid",
-        "msclkid",
-        "ocid",
-        "mod",
-        "ref",
-        "taid",
-    }
 )
 
 _EVENT_CUES: dict[str, tuple[tuple[str, float], ...]] = {
@@ -323,23 +316,9 @@ _CLUSTER_STOPWORDS = frozenset(
 )
 
 
-def canonicalize_url(url: str) -> str:
-    """Normalize URL host/path and strip tracking query parameters & fragments for deduplication."""
-    parsed = urlparse(url.strip())
-    scheme = (parsed.scheme or "https").lower()
-    host = (parsed.hostname or "").lower().removeprefix("www.")
-    port_suffix = f":{parsed.port}" if parsed.port and parsed.port not in (80, 443) else ""
-    path = re.sub(r"/+", "/", parsed.path or "/")
-    if len(path) > 1 and path.endswith("/"):
-        path = path.rstrip("/")
-    kept_qs = [
-        (k, v)
-        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
-        if k.lower() not in _TRACKING_QUERY_PARAMS and not k.lower().startswith("utm_")
-    ]
-    kept_qs.sort()
-    query_str = urlencode(kept_qs)
-    return urlunparse((scheme, f"{host}{port_suffix}", path, "", query_str, ""))
+def canonicalize_url(url: str, *, strip_www: bool = True) -> str:
+    """Normalize news URL via `fxradar.docs.sources.canonicalize_url` (`strip_www=True` by default)."""
+    return _sources_canonicalize_url(url, strip_www=strip_www)
 
 
 @dataclass(frozen=True)
@@ -564,7 +543,7 @@ def classify_news_event(title: str, text: str = "") -> tuple[str, float]:
     """Classify `(title, text)` into `NEWS_EVENT_TYPES` with `2.5x` headline weight."""
     low_title = title.lower()
     low_body = text.lower()
-    scores: dict[str, float] = {ev: 0.0 for ev in NEWS_EVENT_TYPES}
+    scores: dict[str, float] = dict.fromkeys(NEWS_EVENT_TYPES, 0.0)
 
     for ev_type, cues in _EVENT_CUES.items():
         acc = 0.0
@@ -686,8 +665,6 @@ def score_news_item(
         norm_inst = normalize_institution(source)
         expected_code = norm_news or norm_inst
         if expected_code != spec.code:
-            from fxradar.docs.sources import DisallowedSourceError  # noqa: PLC0415
-
             raise DisallowedSourceError(
                 f"source {source!r} ({expected_code!r}) does not match URL publisher {spec.code!r}"
             )
@@ -922,7 +899,7 @@ def summarize_news_mood(
         if instant is not None
         and isinstance(as_of, (datetime, str))
         and ("T" in str(as_of) or isinstance(as_of, datetime))
-        else str(eff_day.date())
+        else eff_day.date().isoformat()
     )
 
     eligible: list[NewsItem] = []
@@ -939,8 +916,6 @@ def summarize_news_mood(
                 continue
             if window_hours is not None:
                 # Anchor date-only lookback window at 17:00 NY on `eff_day`
-                from zoneinfo import ZoneInfo  # noqa: PLC0415
-
                 ny_close = datetime(
                     eff_day.year,
                     eff_day.month,
@@ -955,7 +930,7 @@ def summarize_news_mood(
 
     if not eligible:
         empty_text = narrate.check_narration(
-            f"No allowlisted macro news stories are recorded through {str(eff_day.date())}."
+            f"No allowlisted macro news stories are recorded through {eff_day.date().isoformat()}."
         )
         return NewsMoodSnapshot(
             as_of=as_of_label,
@@ -1015,7 +990,7 @@ def summarize_news_mood(
 
     summary_text = narrate.check_narration(
         f"Across {n_c} deduplicated macro news stories ({len(eligible)} reports) through "
-        f"{str(eff_day.date())}, communication mood stands at {mood_idx:.1f} out of 100 "
+        f"{eff_day.date().isoformat()}, communication mood stands at {mood_idx:.1f} out of 100 "
         f"({stance_word} policy tone {mean_tone:+.2f}), led by {top_ev_name}. "
         f"Non-directional regime-shift pressure is {pressure:.2f} ({pressure_word}).{pair_clause}"
     )

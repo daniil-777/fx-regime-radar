@@ -18,12 +18,14 @@ import json
 import logging
 import re
 import xml.etree.ElementTree as ET
+from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 import pandas as pd
 
@@ -83,13 +85,41 @@ class FetchResult:
     fetched_at: str
 
 
-def _default_requests_transport(
-    url: str, headers: dict[str, str], timeout_s: float = DEFAULT_TIMEOUT_S
-) -> tuple[int, dict[str, str], bytes]:
-    import requests  # noqa: PLC0415
+def _validate_hop_url(
+    hop_url: str,
+    *,
+    institution: str | None = None,
+    allow_news: bool = False,
+) -> None:
+    """Validate a single request/redirect URL hop against the active allowlist tier."""
+    if institution is not None or not allow_news:
+        validate_official_url(hop_url, institution=institution)
+    else:
+        validate_source_url(hop_url, allow_news=True)
 
+
+def _default_requests_transport(
+    url: str,
+    headers: dict[str, str],
+    timeout_s: float = DEFAULT_TIMEOUT_S,
+    *,
+    institution: str | None = None,
+    allow_news: bool = False,
+) -> tuple[int, dict[str, str], bytes]:
+    import requests
+
+    _validate_hop_url(url, institution=institution, allow_news=allow_news)
     resp = requests.get(url, headers=headers, timeout=timeout_s, allow_redirects=True)
-    validate_official_url(resp.url)
+    for hop in getattr(resp, "history", ()) or ():
+        hop_url = getattr(hop, "url", None)
+        if hop_url:
+            _validate_hop_url(str(hop_url), institution=institution, allow_news=allow_news)
+        hop_headers = getattr(hop, "headers", None) or {}
+        loc = hop_headers.get("Location") or hop_headers.get("location")
+        if loc and hop_url:
+            resolved_loc = urljoin(str(hop_url), str(loc))
+            _validate_hop_url(resolved_loc, institution=institution, allow_news=allow_news)
+    _validate_hop_url(str(resp.url), institution=institution, allow_news=allow_news)
     norm_headers = {k.lower(): v for k, v in resp.headers.items()}
     return int(resp.status_code), norm_headers, bytes(resp.content)
 
@@ -105,7 +135,7 @@ class PoliteDocumentFetcher:
         user_agent: str = USER_AGENT,
     ) -> None:
         self.cache_dir = cache_dir
-        self._transport = transport or _default_requests_transport
+        self._transport = transport
         self.user_agent = user_agent
 
     def _meta_path(self, url: str) -> Path:
@@ -144,7 +174,15 @@ class PoliteDocumentFetcher:
         if cached_meta.get("last_modified"):
             req_headers["If-Modified-Since"] = str(cached_meta["last_modified"])
 
-        status, resp_headers, body = self._transport(url, req_headers)
+        if self._transport is None:
+            status, resp_headers, body = _default_requests_transport(
+                url,
+                req_headers,
+                institution=institution,
+                allow_news=allow_news,
+            )
+        else:
+            status, resp_headers, body = self._transport(url, req_headers)
         lower_headers = {k.lower(): v for k, v in resp_headers.items()}
         now_iso = datetime.now(UTC).replace(microsecond=0).isoformat()
 
@@ -806,7 +844,7 @@ def ingest_feeds(
                 res = client.fetch(feed_url, institution=spec.code)
                 xml_text = res.body.decode("utf-8", errors="replace")
                 feed_items = parse_feed_xml(xml_text, institution=spec.code)
-            except Exception as exc:  # noqa: BLE001 — polite feed runner skips failed feeds
+            except Exception as exc:
                 log.warning("feed fetch/parse failed for %s (%s): %s", spec.code, feed_url, exc)
                 continue
 
@@ -847,7 +885,7 @@ def ingest_feeds(
                                 pub_at = meta["published_at"]
                         if extracted:
                             body_text = extracted
-                    except Exception as exc:  # noqa: BLE001
+                    except Exception as exc:
                         log.debug(
                             "article fetch fallback to feed summary for %s: %s", norm_url, exc
                         )
@@ -885,7 +923,13 @@ def ingest_feeds(
     return ingested
 
 
-_CB_RECORDS_CACHE: dict[tuple[str, int, int], tuple[DocumentRecord, ...]] = {}
+MAX_CB_RECORDS_CACHE = 8
+_CB_RECORDS_CACHE: OrderedDict[tuple[str, int, int], tuple[DocumentRecord, ...]] = OrderedDict()
+
+
+def clear_ingest_cache() -> None:
+    """Clear the bounded in-process `load_cb_records` LRU cache."""
+    _CB_RECORDS_CACHE.clear()
 
 
 def load_cb_records(cb_dir: Path = cb_text.CB_DIR) -> list[DocumentRecord]:
@@ -897,6 +941,7 @@ def load_cb_records(cb_dir: Path = cb_text.CB_DIR) -> list[DocumentRecord]:
         cache_key = (str(cb_dir.resolve()), st.st_mtime_ns, st.st_size)
         cached = _CB_RECORDS_CACHE.get(cache_key)
         if cached is not None:
+            _CB_RECORDS_CACHE.move_to_end(cache_key)
             return list(cached)
 
     raw_docs = cb_text.load_docs(cb_dir)
@@ -908,6 +953,9 @@ def load_cb_records(cb_dir: Path = cb_text.CB_DIR) -> list[DocumentRecord]:
         records.append(DocumentRecord.from_cb_doc(raw, artifact_path=art))
     if cache_key is not None:
         _CB_RECORDS_CACHE[cache_key] = tuple(records)
+        _CB_RECORDS_CACHE.move_to_end(cache_key)
+        while len(_CB_RECORDS_CACHE) > MAX_CB_RECORDS_CACHE:
+            _CB_RECORDS_CACHE.popitem(last=False)
     return records
 
 

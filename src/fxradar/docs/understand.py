@@ -217,7 +217,7 @@ def _trim_and_subsplit(
 def classify_passage(text: str, *, position_ratio: float = 0.5) -> tuple[str, float]:
     """Classify a paragraph into one of the 7 `SECTION_TYPES` with a confidence in `(0, 1]`."""
     low = text.lower()
-    scores: dict[str, float] = {sec: 0.0 for sec in SECTION_TYPES}
+    scores: dict[str, float] = dict.fromkeys(SECTION_TYPES, 0.0)
 
     for sec, cues in _SECTION_CUES.items():
         for phrase, weight in cues:
@@ -229,9 +229,7 @@ def classify_passage(text: str, *, position_ratio: float = 0.5) -> tuple[str, fl
         scores["boilerplate"] += 3.0
 
     # Pure roll-call paragraphs at the end of FOMC statements belong to `dissent_vote`.
-    if low.startswith("voting for the monetary policy action") or low.startswith(
-        "voting against this action"
-    ):
+    if low.startswith(("voting for the monetary policy action", "voting against this action")):
         scores["dissent_vote"] += 8.0
 
     # If both `decision` (majority rate action) and `one member preferred` appear in an opening

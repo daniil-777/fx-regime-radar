@@ -38,12 +38,12 @@ from fxradar.docs.ingest import (
 from fxradar.docs.mood import DocMoodScorer
 from fxradar.docs.schema import DocumentRecord, SearchHit
 from fxradar.docs.search import DocumentSearchIndex
+from fxradar.docs.sources import canonical_url_key as canonical_url_key
 from fxradar.docs.tavily import (
     TavilyAuthError,
     TavilyClient,
     TavilyError,
     TavilyResultItem,
-    canonical_url_key,
 )
 from fxradar.docs.understand import chunk_document, segment_document
 
@@ -251,7 +251,7 @@ def _deduplicate_news_records(records: list[DocumentRecord]) -> list[DocumentRec
     if len(records) <= 1:
         return records
     try:
-        from fxradar.docs import news as docs_news  # noqa: PLC0415
+        from fxradar.docs import news as docs_news
 
         if hasattr(docs_news, "score_news_item") and hasattr(docs_news, "cluster_news"):
             news_items = [
@@ -267,8 +267,8 @@ def _deduplicate_news_records(records: list[DocumentRecord]) -> list[DocumentRec
             clusters = docs_news.cluster_news(news_items)
             lead_urls = {canonical_url_key(c.lead_item.url) for c in clusters}
             return [r for r in records if canonical_url_key(r.url) in lead_urls]
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("news cluster deduplication fallback to shingle Jaccard: %s", exc)
 
     kept: list[DocumentRecord] = []
     kept_shingles: list[set[tuple[str, ...]]] = []
