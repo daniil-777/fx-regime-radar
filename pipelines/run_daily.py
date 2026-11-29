@@ -43,6 +43,7 @@ from fxradar import (
     ledger,
     narrate,
     public_state,
+    realtime,
     regime_models,
     replay,
     rollups,
@@ -251,7 +252,7 @@ def stage_arcade(ctx: dict) -> None:
 def stage_doc_mood(ctx: dict) -> None:
     """Institutional document mood panel & summary (lazy optional stage; FX universe only)."""
     try:
-        from fxradar.docs.pipeline_stage import stage as doc_mood_stage  # noqa: PLC0415
+        from fxradar.docs.pipeline_stage import stage as doc_mood_stage
     except ImportError:
         log.info("doc_mood: fxradar.docs.pipeline_stage not available — skipping")
         return
@@ -299,7 +300,7 @@ def static_site_stage(ctx: dict) -> None:
     almost anything else — yesterday's pages plus today's data is a recoverable morning, a missing
     ledger row is not.
     """
-    import subprocess  # noqa: PLC0415
+    import subprocess
 
     def _build(c: dict) -> None:
         try:
@@ -316,7 +317,7 @@ def static_site_stage(ctx: dict) -> None:
                 log.warning(
                     "static site build failed (pages keep yesterday's): %s", out.stderr[-300:]
                 )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("static site build did not run: %s", exc)
 
     ctx.setdefault("extra_writers", {})["public/*.html"] = _build
@@ -351,6 +352,9 @@ register(
     "doc_mood", fx_only(stage_doc_mood)
 )  # institutional document mood panel & summary → doc_mood.parquet + doc_mood_summary.json
 register(
+    "realtime", fx_only(realtime.stage)
+)  # unified cross-universe predictions + institutional & news mood pulse → realtime_pulse.json
+register(
     "avatar", avatar_context.stage
 )  # phase 35: the presenter's daily mind → avatar_context.json
 register(
@@ -384,7 +388,7 @@ register(
 # --------------------------------------------------------------------------------------
 def run(stages: list[tuple[str, Stage]] | None = None) -> int:
     """Run all stages then the write stage. Returns 0 on success, 1 on the first failure."""
-    stages = list(stages if stages is not None else STAGES) + [("write", stage_write)]
+    stages = [*(stages if stages is not None else STAGES), ("write", stage_write)]
     simulate = os.environ.get("FXRADAR_SIMULATE_FAILURE")
     ctx: dict = {"timings": {}}
     t_all = time.perf_counter()

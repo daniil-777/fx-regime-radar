@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import html
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -15,13 +14,20 @@ _APP_DIR = Path(__file__).resolve().parents[1]
 if str(_APP_DIR) not in sys.path:
     sys.path.insert(0, str(_APP_DIR))
 
+import perf  # noqa: E402
 import ui  # noqa: E402
 from fxradar import advisor, config  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 
-
-def _mtime(p: Path) -> float:
-    return os.path.getmtime(p) if p.exists() else -1.0
+ADVISOR_FEATURE_COLUMNS: tuple[str, ...] = (
+    "date",
+    "pair",
+    "vol_20",
+    "vol_60",
+    "vol_ratio",
+    "mom_20",
+    "corr_20",
+)
 
 
 def _bundle_hmm_diag(models_dir: Path, pairs: tuple[str, ...]) -> dict[str, dict[str, float]]:
@@ -41,14 +47,11 @@ def _bundle_hmm_diag(models_dir: Path, pairs: tuple[str, ...]) -> dict[str, dict
                 hmm_path = bdir / f"hmm_{p}.json"
                 if not hmm_path.exists():
                     continue
-                try:
-                    spec = json.loads(hmm_path.read_text())
-                    names = spec.get("state_names") or []
-                    tmat = spec.get("transmat") or []
-                    if len(names) == len(tmat) and names:
-                        out[p] = {str(names[i]): float(tmat[i][i]) for i in range(len(names))}
-                except Exception:
-                    continue
+                spec = perf.load_json(hmm_path)
+                names = spec.get("state_names") or []
+                tmat = spec.get("transmat") or []
+                if len(names) == len(tmat) and names:
+                    out[p] = {str(names[i]): float(tmat[i][i]) for i in range(len(names))}
     return out
 
 
@@ -98,24 +101,41 @@ def compute_transmat_diag(
     return {p: diag[p] for p in pairs if p in diag}
 
 
-@st.cache_data(show_spinner=False)
-def load_parquet(path: str, mtime: float, cols: tuple[str, ...] | None = None) -> pd.DataFrame:
-    df = pd.read_parquet(path)
-    return df[list(cols)] if cols else df
+def load_parquet(
+    path: Path | str | perf.FileStamp,
+    mtime: float | None = None,
+    cols: tuple[str, ...] | None = None,
+) -> pd.DataFrame:
+    return perf.load_parquet_projected(path, mtime, columns=cols)
+
+
+def load_advisor_artifact(
+    path: Path | str | perf.FileStamp,
+    mtime: float | None = None,
+) -> dict | None:
+    doc = perf.load_json(path, mtime)
+    return doc or None
 
 
 @st.cache_data(show_spinner=False)
-def load_advisor_artifact(path: str, mtime: float) -> dict | None:
-    p = Path(path)
-    if not p.exists():
-        return None
-    try:
-        return json.loads(p.read_text())
-    except Exception:
-        return None
+def _cached_snapshot(
+    uni_name: str,
+    reg_stamp: perf.FileStamp,
+    feat_stamp: perf.FileStamp,
+    px_stamp: perf.FileStamp,
+    as_of: str,
+    diag: dict,
+) -> dict:
+    from fxradar import universes
+
+    r = perf.load_regimes(reg_stamp)
+    f = perf.load_parquet_projected(feat_stamp, columns=ADVISOR_FEATURE_COLUMNS)
+    p = perf.load_prices_close(px_stamp)
+    return advisor.snapshot(
+        r, f, p, transmat_diag=diag, as_of=pd.Timestamp(as_of), universe=universes.get(uni_name)
+    )
 
 
-@st.cache_data(show_spinner=False)
 def build_snapshot(
     uni_name: str,
     regimes_path: str,
@@ -127,13 +147,14 @@ def build_snapshot(
     as_of: str,
     diag: dict,
 ) -> dict:
-    from fxradar import universes
-
-    r = load_parquet(regimes_path, mtime_r)
-    f = load_parquet(features_path, mtime_f)
-    p = load_parquet(prices_path, mtime_p, ("date", "pair", "close"))
-    return advisor.snapshot(
-        r, f, p, transmat_diag=diag, as_of=pd.Timestamp(as_of), universe=universes.get(uni_name)
+    del mtime_r, mtime_f, mtime_p
+    return _cached_snapshot(
+        uni_name,
+        perf.file_stamp(regimes_path),
+        perf.file_stamp(features_path),
+        perf.file_stamp(prices_path),
+        as_of,
+        diag,
     )
 
 
@@ -153,9 +174,10 @@ def _render_page() -> None:
         )
         st.stop()
 
-    regimes_all = load_parquet(str(regimes_path), _mtime(regimes_path))
-    pair, as_of, time_machine, episode = ui.scenario_controls(uni, pairs, regimes_all)
-    advisor_doc = load_advisor_artifact(str(advisor_path), _mtime(advisor_path))
+    reg_stamp = perf.file_stamp(regimes_path)
+    regimes_all = perf.load_regimes(reg_stamp)
+    _pair, as_of, time_machine, episode = ui.scenario_controls(uni, pairs, regimes_all)
+    advisor_doc = load_advisor_artifact(advisor_path)
     as_of_str = str(as_of.date())
 
     if (
@@ -167,14 +189,11 @@ def _render_page() -> None:
         snap = advisor_doc
     else:
         diag = compute_transmat_diag(tuple(pairs), dirs["models"], advisor_doc, regimes_all, as_of)
-        snap = build_snapshot(
+        snap = _cached_snapshot(
             uni_name,
-            str(regimes_path),
-            str(features_path),
-            str(prices_path),
-            _mtime(regimes_path),
-            _mtime(features_path),
-            _mtime(prices_path),
+            reg_stamp,
+            perf.file_stamp(features_path),
+            perf.file_stamp(prices_path),
             as_of_str,
             diag,
         )
@@ -356,6 +375,5 @@ def _render_page() -> None:
     )
 
 
-# Streamlit executes page scripts directly (`__name__ == "__main__"` in AppTest and `streamlit run`).
 if __name__ in {"__main__", "__page__"}:
     _render_page()

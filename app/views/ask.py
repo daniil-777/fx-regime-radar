@@ -14,7 +14,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 _APP_DIR = Path(__file__).resolve().parents[1]
@@ -22,6 +21,7 @@ if str(_APP_DIR) not in sys.path:
     sys.path.insert(0, str(_APP_DIR))
 
 import fxradar  # noqa: E402
+import perf  # noqa: E402
 import ui  # noqa: E402
 from fxradar import config, universes  # noqa: E402
 from fxradar.ask import log as asklog  # noqa: E402
@@ -49,6 +49,18 @@ _DOMAIN = {
     "BoE": "bankofengland.co.uk",
     "BIS": "bis.org",
 }
+_ASK_REGIME_COLUMNS: tuple[str, ...] = (
+    "date",
+    "pair",
+    "regime",
+    "regime_prob",
+    "days_in_regime",
+    "change_risk_5d",
+    "risk_lo",
+    "risk_hi",
+    "anomaly_pct",
+    "agreement",
+)
 
 
 @dataclass(frozen=True)
@@ -84,37 +96,37 @@ def _tag() -> str:
             text=True,
             cwd=config.ROOT,
             timeout=3,
+            check=False,
         )
         return t.stdout.strip().lstrip("v") or fxradar.__version__
-    except Exception:
+    except Exception as exc:
+        perf.log.debug("git tag lookup fell back to package version: %s", exc)
         return fxradar.__version__
 
 
-def _regimes_mtimes() -> tuple[tuple[str, float], ...]:
-    stamps: list[tuple[str, float]] = []
+def _regimes_stamps() -> tuple[tuple[str, perf.FileStamp], ...]:
+    stamps: list[tuple[str, perf.FileStamp]] = []
     for uni_name in universes.UNIVERSES:
         p = config.universe_dirs(uni_name)["data"] / "regimes.parquet"
-        if p.exists():
-            stamps.append((uni_name, p.stat().st_mtime))
+        st_tuple = perf.file_stamp(p)
+        if st_tuple[1] >= 0:
+            stamps.append((uni_name, st_tuple))
     return tuple(stamps)
 
 
 @st.cache_data(show_spinner=False)
-def _all_latest_stats(stamps: tuple[tuple[str, float], ...]) -> dict[str, dict]:
-    """Latest regimes row per pair across every built universe (`fx` takes precedence on majors)."""
+def _all_latest_stats(
+    stamps: tuple[tuple[str, perf.FileStamp], ...],
+) -> dict[str, dict]:
+    """Latest regimes row per pair across built universes via projected `app/perf.py` loaders."""
     by_pair: dict[str, dict] = {}
-    for uni_name, _ in stamps:
-        p = config.universe_dirs(uni_name)["data"] / "regimes.parquet"
-        if not p.exists():
-            continue
+    for uni_name, reg_stamp in stamps:
         uni_spec = universes.get(uni_name)
-        r = pd.read_parquet(p)
-        latest = r[r["date"] == r["date"].max()]
-        for row in latest.itertuples():
-            raw_pair = str(row.pair)
-            if raw_pair in by_pair:
+        grouped = perf.load_regimes_by_pair(reg_stamp, columns=_ASK_REGIME_COLUMNS)
+        for raw_pair, grp in grouped.items():
+            if grp.empty or raw_pair in by_pair:
                 continue
-            d = row._asdict()
+            d = grp.iloc[-1].to_dict()
             # `askrender.fmt_stats` slices `pair[:3]/pair[3:]`, so normalise hyphenated codes
             d["pair"] = raw_pair.replace("-", "")
             d["raw_pair"] = raw_pair
@@ -130,7 +142,7 @@ def _stats_for(question: str) -> tuple[dict | None, MarketLookup]:
     lookup = resolve_question_market(question)
     if lookup.status == "uncovered":
         return None, lookup
-    all_stats = _all_latest_stats(_regimes_mtimes())
+    all_stats = _all_latest_stats(_regimes_stamps())
     if lookup.status == "covered" and lookup.pair:
         clean = lookup.pair.replace("-", "")
         found = all_stats.get(lookup.pair) or all_stats.get(clean)
