@@ -215,7 +215,7 @@ def main() -> None:
     if args.fit or not PARAMS_PATH.exists():
         save_params(fit(regimes))
     params = load_params()
-    print(json.dumps({k: v for k, v in params.items()}, indent=1))
+    print(json.dumps(dict(params.items()), indent=1))
     cov = frozen_test_coverage(regimes, params, through=params.get("frozen_through"))
     print("frozen-test coverage:", cov["overall"], cov["per_regime"], "n =", cov["n"])
     if args.receipt:

@@ -550,7 +550,7 @@ def render_png(
         3, 1, figsize=(11, 7.5), sharex=True, gridspec_kw={"height_ratios": [2.2, 1.3, 1.3]}
     )
     dates = g["date"].to_numpy()
-    ends = list(g["date"].iloc[1:]) + [g["date"].iloc[-1] + pd.Timedelta(days=1)]
+    ends = [*list(g["date"].iloc[1:]), g["date"].iloc[-1] + pd.Timedelta(days=1)]
     for ax in axes:
         for (_, r), end in zip(g.iterrows(), ends, strict=True):  # band t -> next trading day
             ax.axvspan(r["date"], end, color=PALETTE[str(r["regime"])], alpha=0.16, lw=0)

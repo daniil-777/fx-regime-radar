@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import time
+from collections import OrderedDict
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,6 +33,8 @@ from fxradar.docs.schema import DocumentRecord, SearchHit, sha256_text
 from fxradar.docs.search import _STOPWORDS, DocumentSearchIndex
 from fxradar.docs.understand import extract_facts
 from fxradar.external.atomic import atomic_write_text
+
+log = logging.getLogger(__name__)
 
 ALLOWLIST = ["snb.ch", "ecb.europa.eu", "federalreserve.gov", "bankofengland.co.uk", "bis.org"]
 
@@ -244,11 +248,20 @@ _GENERIC_CB_BOILERPLATE = frozenset(
     }
 )
 
-_LOCAL_INDEX_CACHE: dict[
+_MAX_LOCAL_INDEX_CACHE = 8
+_MAX_FACTS_CACHE = 256
+
+_LOCAL_INDEX_CACHE: OrderedDict[
     tuple[Any, ...],
     tuple[DocumentSearchIndex, dict[str, DocumentRecord], dict[str, str]],
-] = {}
-_FACTS_CACHE: dict[tuple[str, str], list[dict[str, Any]]] = {}
+] = OrderedDict()
+_FACTS_CACHE: OrderedDict[tuple[str, str], list[dict[str, Any]]] = OrderedDict()
+
+
+def clear_caches() -> None:
+    """Clear bounded in-process LRU caches for local search indices and extracted facts."""
+    _LOCAL_INDEX_CACHE.clear()
+    _FACTS_CACHE.clear()
 
 
 def _fact_to_dict(fact: Any) -> dict[str, Any]:
@@ -280,7 +293,8 @@ def _load_records_from_custom_dir(
             continue
         try:
             doc = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
+            log.debug("skipping unreadable CB JSON %s: %s", path, exc)
             continue
         text = str(doc.get("text") or "").strip()
         url = str(doc.get("url") or "").strip()
@@ -324,7 +338,8 @@ def _load_records_from_custom_dir(
         }
         try:
             rec = DocumentRecord.from_dict(normalized)
-        except Exception:
+        except Exception as exc:
+            log.debug("skipping invalid DocumentRecord in %s: %s", path, exc)
             continue
         records.append(rec)
         stored_sha[rec.doc_id] = raw_sha
@@ -364,6 +379,7 @@ def _get_local_search_index(
 
     cached = _LOCAL_INDEX_CACHE.get(cache_key)
     if cached is not None:
+        _LOCAL_INDEX_CACHE.move_to_end(cache_key)
         return cached
 
     if idx_path.exists():
@@ -385,6 +401,9 @@ def _get_local_search_index(
     rec_by_id = {r.doc_id: r for r in records}
     bundle = (index, rec_by_id, stored_sha)
     _LOCAL_INDEX_CACHE[cache_key] = bundle
+    _LOCAL_INDEX_CACHE.move_to_end(cache_key)
+    while len(_LOCAL_INDEX_CACHE) > _MAX_LOCAL_INDEX_CACHE:
+        _LOCAL_INDEX_CACHE.popitem(last=False)
     return bundle
 
 
@@ -392,9 +411,13 @@ def _get_doc_facts(rec: DocumentRecord) -> list[dict[str, Any]]:
     key = (rec.doc_id, rec.sha256)
     cached = _FACTS_CACHE.get(key)
     if cached is not None:
+        _FACTS_CACHE.move_to_end(key)
         return list(cached)
     extracted = [_fact_to_dict(f) for f in extract_facts(rec)]
     _FACTS_CACHE[key] = extracted
+    _FACTS_CACHE.move_to_end(key)
+    while len(_FACTS_CACHE) > _MAX_FACTS_CACHE:
+        _FACTS_CACHE.popitem(last=False)
     return list(extracted)
 
 
@@ -573,16 +596,16 @@ def find_official(
             stored = json.loads(cache.read_text(encoding="utf-8"))
             stored["latency_ms"] = {**stored.get("latency_ms", {}), "cache_hit": True}
             return Evidence(**stored)
-        except Exception:
-            pass
+        except Exception as exc:
+            log.debug("ignoring unreadable daily evidence cache %s: %s", cache, exc)
     try:
         # 1. When no test double is injected, search committed local central-bank statements first!
         if search is None and extract is None:
             local_ev = _search_local_cb(route, query=query, cb_dir=cb_dir, as_of=as_of)
             if local_ev is not None:
                 return local_ev
-            from fxradar.docs.retriever import is_historical_as_of  # noqa: PLC0415
-            from fxradar.docs.tavily import TavilyClient, TavilySearchRequest  # noqa: PLC0415
+            from fxradar.docs.retriever import is_historical_as_of
+            from fxradar.docs.tavily import TavilyClient, TavilySearchRequest
 
             # Never call live Tavily on historical `as_of` queries!
             if is_historical_as_of(as_of):
@@ -670,7 +693,8 @@ def find_official(
         )
         atomic_write_text(cache, json.dumps(asdict(ev), sort_keys=True))
         return ev
-    except Exception:
+    except Exception as exc:
+        log.debug("official retrieval failed for %s: %s", route.institution, exc)
         return None
 
 
@@ -682,6 +706,7 @@ def latest_cached(institution: str) -> Evidence | None:
     for h in hits:
         try:
             return Evidence(**json.loads(h.read_text(encoding="utf-8")))
-        except Exception:
+        except Exception as exc:
+            log.debug("skipping unreadable cached evidence %s: %s", h, exc)
             continue
     return None

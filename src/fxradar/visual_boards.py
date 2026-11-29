@@ -67,7 +67,7 @@ def _downsample(rows: list[dict]) -> list[dict]:
     if len(rows) <= MAX_TRACE_POINTS:
         return rows
     step = math.ceil(len(rows) / MAX_TRACE_POINTS)
-    return rows[::step] + [rows[-1]]
+    return [*rows[::step], rows[-1]]
 
 
 def _num(value: Any, nd: int = 2) -> float | None:
@@ -752,7 +752,7 @@ def build(ctx: dict, registry: visuals.Registry | None = None) -> dict:
         for args in combos:
             try:
                 data = fn(args, ctx)
-            except Exception as exc:  # noqa: BLE001 — one bad card must not fail the pipeline
+            except Exception as exc:
                 log.warning("card %s%s failed to resolve: %s", card.id, args, exc)
                 skipped[card.id] = str(exc)
                 continue
@@ -774,7 +774,7 @@ def build(ctx: dict, registry: visuals.Registry | None = None) -> dict:
                 log.warning("card %s%s caption has an empty value slot: %s", card.id, args, caption)
                 skipped.setdefault(card.id, "caption has an unresolved value")
                 continue
-            from fxradar.answer_packs import (  # noqa: PLC0415
+            from fxradar.answer_packs import (
                 provenance_for,
                 validate_provenance,
             )
@@ -1032,7 +1032,7 @@ def stage(ctx: dict) -> None:
     # user shown "I don't have that number and won't guess" about a number we ourselves computed.
     pack = ctx.get("avatar_context")
     if pack is not None:
-        from fxradar.avatar_context import NUMBER_RE, canon  # noqa: PLC0415
+        from fxradar.avatar_context import NUMBER_RE, canon
 
         allowed = set(pack.get("allowed_numbers") or [])
         before = len(allowed)

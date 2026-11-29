@@ -239,7 +239,7 @@ def _expand(tokens: list[str]) -> Counter:
     """Tokens plus their canonical domain terms — applied identically to queries and documents."""
     bag = Counter(tokens)
     for tok in tokens:
-        for canon in _EXPANSION.get(tok, ()):  # noqa: SIM118
+        for canon in _EXPANSION.get(tok, ()):
             bag[canon] += 1
     return bag
 
@@ -314,7 +314,7 @@ class Registry:
         belong here too. Golden questions are excluded verbatim, for exactly the reason they are
         excluded from training: an index that has memorised the test measures nothing.
         """
-        import json  # noqa: PLC0415
+        import json
 
         path = config.ROOT / "config" / "intent_paraphrases.json"
         if not path.exists():
@@ -413,7 +413,7 @@ class Registry:
             (c for c in self.built()),
             key=lambda c: (-self._score(c.id, q_bag, q_chars), c.tier, c.id),
         )
-        out = [c for c in ranked[:k]]
+        out = list(ranked[:k])
         for cid in CATCH_ALLS:
             card = self.cards.get(cid)
             if card and card.built and card not in out:

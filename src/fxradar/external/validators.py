@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
@@ -17,6 +18,8 @@ from fxradar.external.contracts import (
     ExternalSeriesSpec,
     ReleaseLagRule,
 )
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -314,16 +317,16 @@ def _infer_reference_as_of(
             px = pd.read_parquet(prices_path, columns=["date"])
             if not px.empty:
                 return pd.Timestamp(px["date"].max()).normalize()
-        except Exception:
-            pass
+        except Exception as exc:
+            log.debug("failed reading max date from %s: %s", prices_path, exc)
     status_path = base_dir / "pipeline_status.json"
     if status_path.exists():
         try:
             st = json.loads(status_path.read_text(encoding="utf-8"))
             if st.get("data_through"):
                 return pd.Timestamp(st["data_through"]).normalize()
-        except Exception:
-            pass
+        except Exception as exc:
+            log.debug("failed reading data_through from %s: %s", status_path, exc)
     return pd.Timestamp(datetime.now().date())
 
 

@@ -29,10 +29,10 @@ from fxradar.external.validators import (
 
 __all__ = [
     "EXTERNAL_SERIES_REGISTRY",
+    "NY_CLOSE_HOUR",
     "ExternalSeriesSpec",
     "HttpCacheEntry",
     "HttpResponse",
-    "NY_CLOSE_HOUR",
     "PoliteHttpClient",
     "ReleaseLagRule",
     "SeriesDiagnostic",

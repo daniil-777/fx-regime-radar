@@ -38,8 +38,7 @@ def load_events(path: Path = EVENTS_PATH) -> pd.DataFrame:
     ev = pd.read_csv(path)
     ev["date"] = pd.to_datetime(ev["date"])
     ev["type"] = ev["type"].str.upper().str.strip()
-    ev = ev.drop_duplicates(["date", "type"]).sort_values(["type", "date"]).reset_index(drop=True)
-    return ev
+    return ev.drop_duplicates(["date", "type"]).sort_values(["type", "date"]).reset_index(drop=True)
 
 
 def days_to_next(dates: pd.Series, event_dates: pd.Series) -> pd.Series:

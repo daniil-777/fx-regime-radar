@@ -72,7 +72,6 @@ _LAZY_SYMBOLS: dict[str, tuple[str, str]] = {
 }
 
 __all__ = [
-    "__version__",
     "ChatTurnResponse",
     "DocMoodReading",
     "DocMoodScorer",
@@ -86,6 +85,7 @@ __all__ = [
     "RadarChatSession",
     "SearchHit",
     "TavilyClient",
+    "__version__",
     "advisor",
     "archive",
     "ask",

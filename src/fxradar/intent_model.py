@@ -243,7 +243,7 @@ def save(model: TrainedIntentModel, path: Path | None = None) -> Path:
 def load(path: Path | None = None) -> TrainedIntentModel:
     p = path or MODEL_PATH
     with p.open("rb") as fh:
-        blob = pickle.load(fh)  # noqa: S301 — our own artifact, never crosses the wall (rule 11)
+        blob = pickle.load(fh)
     return TrainedIntentModel(
         pipeline=blob["pipeline"],
         labels=blob["labels"],

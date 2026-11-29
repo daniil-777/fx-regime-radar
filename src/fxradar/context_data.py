@@ -67,8 +67,7 @@ def _read_cache(name: str, context_dir: Path) -> pd.DataFrame | None:
     p = cache_path(name, context_dir)
     if not p.exists():
         return None
-    df = pd.read_csv(p, parse_dates=[0])
-    return df
+    return pd.read_csv(p, parse_dates=[0])
 
 
 def _write_cache(name: str, df: pd.DataFrame, context_dir: Path) -> None:

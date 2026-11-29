@@ -152,8 +152,7 @@ class ChatTurnResponse:
     disclaimer: str = config.DISCLAIMER
 
     def to_dict(self) -> dict[str, Any]:
-        out = asdict(self)
-        return out
+        return asdict(self)
 
 
 def _extract_explicit_date(text: str) -> str | None:
@@ -229,7 +228,7 @@ def _make_provenance(
     source_tier: str = "published_artifact",
 ) -> dict[str, Any]:
     now_str = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rec = {
+    return {
         "provenance_version": answer_packs.PROVENANCE_VERSION,
         "kind": kind,
         "locator": locator,
@@ -247,7 +246,18 @@ def _make_provenance(
             "provenance": answer_packs.PROVENANCE_VERSION,
         },
     }
-    return rec
+
+
+def _domain_matches_allowlist(domain: str, allowed: Sequence[str]) -> bool:
+    """Return True iff `domain` exactly matches or is a valid subdomain of an `allowed` entry."""
+    ev_dom = (domain or "").strip().lower().removeprefix("www.").rstrip(".")
+    if not ev_dom or ev_dom.startswith(".") or ".." in ev_dom:
+        return False
+    for entry in allowed:
+        norm = entry.lower().removeprefix("www.").rstrip(".")
+        if norm and (ev_dom == norm or ev_dom.endswith(f".{norm}")):
+            return True
+    return False
 
 
 class RadarChatSession:
@@ -283,7 +293,7 @@ class RadarChatSession:
 
     def _get_retriever(self) -> Any:
         if self._retriever is None:
-            from fxradar.docs.retriever import HybridRetriever  # noqa: PLC0415
+            from fxradar.docs.retriever import HybridRetriever
 
             self._retriever = HybridRetriever.from_directories(
                 cb_dir=self.cb_dir,
@@ -551,7 +561,7 @@ class RadarChatSession:
     ) -> ChatTurnResponse:
         allowed_doms: Sequence[str] | None = None
         if evidence is not None:
-            from fxradar.docs.sources import (  # noqa: PLC0415
+            from fxradar.docs.sources import (
                 ALLOWLIST_DOMAINS,
                 NEWS_ALLOWLIST_DOMAINS,
             )
@@ -568,18 +578,7 @@ class RadarChatSession:
                 # Official routes NEVER permit commercial news domains!
                 base_doms = official_set
 
-            ev_raw = (evidence.domain or "").strip()
-            ev_dom = ev_raw.lower().removeprefix("www.").rstrip(".")
-            if (
-                ev_dom
-                and not ev_dom.startswith(".")
-                and ".." not in ev_dom
-                and any(
-                    ev_dom == d.lower().removeprefix("www.").rstrip(".")
-                    or ev_dom.endswith("." + d.lower().removeprefix("www.").rstrip("."))
-                    for d in base_doms
-                )
-            ):
+            if _domain_matches_allowlist(evidence.domain, base_doms):
                 allowed_doms = tuple(dict.fromkeys([*base_doms, evidence.domain]))
             else:
                 allowed_doms = base_doms
@@ -1233,16 +1232,16 @@ class RadarChatSession:
         if not (is_global_mood or is_compare_stance or is_single_stance):
             return None
 
-        import pandas as pd  # noqa: PLC0415
+        import pandas as pd
 
-        from fxradar.docs.ingest import coerce_as_of_date, load_all_documents  # noqa: PLC0415
-        from fxradar.docs.mood import (  # noqa: PLC0415
+        from fxradar.docs.ingest import coerce_as_of_date, load_all_documents
+        from fxradar.docs.mood import (
             DocMoodScorer,
             build_market_mood_panel,
             latest_market_mood,
         )
-        from fxradar.docs.schema import effective_date  # noqa: PLC0415
-        from fxradar.docs.understand import chunk_document, extract_facts  # noqa: PLC0415
+        from fxradar.docs.schema import effective_date
+        from fxradar.docs.understand import chunk_document, extract_facts
 
         eff_as_of = as_of or self.as_of
         all_docs = load_all_documents(cb_dir=self.cb_dir, docs_dir=self.data_dir / "docs")
@@ -1348,7 +1347,7 @@ class RadarChatSession:
                         }
                     )
 
-        from fxradar.docs.briefing import summarize_mood_briefing  # noqa: PLC0415
+        from fxradar.docs.briefing import summarize_mood_briefing
 
         briefing_extra: dict[str, Any] = summarize_mood_briefing(
             docs,
