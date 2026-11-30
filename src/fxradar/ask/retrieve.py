@@ -456,7 +456,14 @@ def _search_local_cb(
         return None
 
     inst_filter = _INST_TO_CB_BANK.get(route.institution) if route.institution != "none" else None
-    dtype_filter = route.doc_type if route.doc_type in {"minutes", "speech"} else None
+    if route.doc_type in {"minutes", "speech"}:
+        dtype_candidates: tuple[str | None, ...] = (route.doc_type,)
+    elif route.doc_type == "decision":
+        # Prefer formal monetary-policy decision statements before falling back to press releases
+        # or short RSS title-only interview stubs (fixes QA-02 short-header ECB passage).
+        dtype_candidates = ("monetary_policy_statement", None)
+    else:
+        dtype_candidates = (None,)
 
     as_of_clean = as_of.strip() if isinstance(as_of, str) and as_of.strip() else None
     if as_of_clean is not None:
@@ -468,7 +475,7 @@ def _search_local_cb(
     q_low = (query or "").lower()
     mentioned_months = {m_num for m_name, m_num in _MONTH_NAMES.items() if m_name in q_low}
     has_calendar_mention = bool(year_mentions or mentioned_months)
-    pool_k = max(50, index.n_documents * 2) if has_calendar_mention else 5
+    pool_k = max(50, index.n_documents * 2) if has_calendar_mention else 20
 
     q_terms = [
         t
@@ -482,12 +489,12 @@ def _search_local_cb(
         else None
     )
 
-    def _run_search(q_str: str, win: str | None) -> list[SearchHit]:
+    def _run_search(q_str: str, win: str | None, dtype: str | None) -> list[SearchHit]:
         raw_hits = index.search(
             q_str,
             as_of=search_as_of,
             institution=inst_filter,
-            doc_type=dtype_filter,
+            doc_type=dtype,
             window=win,
             top_k=pool_k,
             max_chunks_per_doc=2,
@@ -510,7 +517,7 @@ def _search_local_cb(
                     "",
                     as_of=search_as_of,
                     institution=inst_filter,
-                    doc_type=dtype_filter,
+                    doc_type=dtype,
                     window=win,
                     top_k=pool_k,
                     max_chunks_per_doc=2,
@@ -532,18 +539,31 @@ def _search_local_cb(
             raw_hits, rec_by_id, year_mentions, mentioned_months
         )
 
-    hits = _run_search(clean_query, window_arg)
-    if not hits and clean_query:
-        hits = _run_search("", window_arg)
-    if not hits and window_arg is not None and route.window != "today":
-        hits = _run_search(clean_query, None)
-        if not hits and clean_query:
-            hits = _run_search("", None)
+    def _is_substantive(hit: SearchHit) -> bool:
+        passage_clean = hit.passage.strip()
+        if len(passage_clean) <= 40:
+            return False
+        title_clean = rec_by_id[hit.doc_id].title.strip().lower()
+        return passage_clean.lower() != title_clean
+
+    hits: list[SearchHit] = []
+    for dtype in dtype_candidates:
+        cand = _run_search(clean_query, window_arg, dtype)
+        if not cand and clean_query:
+            cand = _run_search("", window_arg, dtype)
+        if not cand and window_arg is not None and route.window != "today":
+            cand = _run_search(clean_query, None, dtype)
+            if not cand and clean_query:
+                cand = _run_search("", None, dtype)
+        if cand:
+            hits = cand
+            if any(_is_substantive(h) for h in hits):
+                break
 
     if not hits:
         return None
 
-    top_hit = hits[0]
+    top_hit = next((h for h in hits if _is_substantive(h)), hits[0])
     rec = rec_by_id[top_hit.doc_id]
     reading = top_hit.mood or index.scorer.score_document(rec)
     doc_sha = stored_sha.get(rec.doc_id, rec.sha256)

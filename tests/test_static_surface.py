@@ -130,10 +130,14 @@ def test_overview_ask_and_briefing_expose_summary_qa_and_avatar_chat(state: dict
 
     ask_html = bs.page_ask(state)
     assert 'id="ask-form"' in ask_html
-    assert 'id="ask-decision-toggle"' in ask_html
+    assert 'id="ask-decision-toggle" type="checkbox" checked' in ask_html
+    assert 'id="ask-ctx"' in ask_html
+    assert '<script src="qa-engine.js" defer></script>' in ask_html
     assert "Give me today&#x27;s market summary" in ask_html
+    assert '<script src="qa-engine.js" defer></script>' not in ov
 
     br_html = bs.page_briefing(state)
+    assert '<script src="qa-engine.js" defer></script>' in br_html
     assert 'id="av-portrait"' in br_html
     assert 'src="presenter.webp"' in br_html
     assert 'width="220" height="220"' in br_html
@@ -282,8 +286,18 @@ def test_mobile_native_shell_tabbar_pwa_and_touch_rules(state: dict) -> None:
         assert needle in css, f"missing mobile stylesheet rule: {needle!r}"
 
     assert len(re.findall(r"insertBefore|prepend\(", bs.APP_JS)) <= 1
-    for hook in ("tab-more", "mbar-page", ".tabbar", "touchstart", "touchmove"):
-        assert hook in bs.APP_JS, f"APP_JS missing mobile hook {hook!r}"
+    for hook in (
+        "tab-more",
+        "mbar-page",
+        ".tabbar",
+        "touchstart",
+        "touchmove",
+        "needsQaJs",
+        "qa-engine.js",
+        "FXRadarQA",
+    ):
+        assert hook in bs.APP_JS, f"APP_JS missing hook {hook!r}"
+    assert "./qa-engine.js" in bs.service_worker("2026-11-30")
 
 
 def test_streamlit_and_avatar_mobile_css_guardrails() -> None:

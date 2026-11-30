@@ -219,6 +219,25 @@ canvas{display:block;width:100%;max-width:100%}
 
 /* Ask Q&A, Local Whisper voice bar & Avatar Chat -------------------------------------------- */
 .qa-card{margin-bottom:14px;border-radius:18px}
+.qa-body{max-width:72ch}
+.qa-p{margin:0 0 8px;line-height:1.58}
+.qa-p:last-child{margin-bottom:0}
+.qa-panel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.qa-tranche{margin-bottom:8px}
+.qa-tranche:last-child{margin-bottom:0}
+.qa-ctx{font:400 11.5px/1.35 var(--mono);color:var(--beacon);
+background:color-mix(in srgb,var(--beacon) 10%,var(--front));
+border:1px solid color-mix(in srgb,var(--beacon) 28%,transparent);
+border-radius:var(--r-pill);padding:5px 12px;margin:0 0 12px;display:inline-flex;
+align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
+.followup-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;
+padding-top:10px;border-top:1px solid var(--line)}
+.fchip{background:var(--field);border:1px solid color-mix(in srgb,var(--beacon) 28%,var(--line));
+color:var(--tx1);border-radius:var(--r-pill);padding:6px 12px;min-height:34px;cursor:pointer;
+font-size:12px;font-weight:500;text-align:left;touch-action:manipulation;
+transition:border-color .2s var(--ease),background-color .2s var(--ease),transform .15s var(--ease)}
+.fchip:hover,.fchip:focus-visible{border-color:var(--beacon);background:var(--field-hover)}
+.fchip:active{transform:scale(.97)}
 .quote-box{border-left:2px solid var(--beacon);margin:10px 0;padding:9px 14px;
 color:var(--tx1);font-style:italic;background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
 border-radius:0 10px 10px 0}
@@ -329,6 +348,7 @@ footer p{margin:0 0 6px}
   .qchip,.seg{min-height:44px;flex:0 0 auto;white-space:nowrap}
   .qchip{padding:8px 14px}
   .btn,.btn-sec,.mbtn{min-height:44px}
+  .fchip{min-height:44px}
   .scroll table th,.scroll table td{padding:8px 9px}
   .scroll table th:first-child,.scroll table td:first-child{
     position:sticky;left:0;z-index:1;

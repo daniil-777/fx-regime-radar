@@ -94,6 +94,7 @@
         page: document.body.getAttribute("data-page") || "",
         mainHtml: mainEl.innerHTML,
         needsUiJs: !!document.querySelector('script[src*="radar-ui.js"]'),
+        needsQaJs: !!document.querySelector('script[src*="qa-engine.js"]'),
       })
     );
   }
@@ -114,6 +115,7 @@
           page: (doc.body && doc.body.getAttribute("data-page")) || "",
           mainHtml: nextMain.innerHTML,
           needsUiJs: !!doc.querySelector('script[src*="radar-ui.js"]'),
+          needsQaJs: !!doc.querySelector('script[src*="qa-engine.js"]'),
         };
       })
       .catch(function (err) {
@@ -146,20 +148,38 @@
   }
 
   function finishMount(entry, file, href) {
-    if (
-      entry.needsUiJs &&
-      !window.__fxRadarUiReady &&
-      !document.querySelector('script[src*="radar-ui.js"]')
-    ) {
-      var s = document.createElement("script");
-      s.src = BASE_DIR + "radar-ui.js";
-      s.defer = true;
-      document.body.appendChild(s);
+    function afterQa() {
+      if (
+        entry.needsUiJs &&
+        !window.__fxRadarUiReady &&
+        !document.querySelector('script[src*="radar-ui.js"]')
+      ) {
+        var s = document.createElement("script");
+        s.src = BASE_DIR + "radar-ui.js";
+        s.defer = true;
+        document.body.appendChild(s);
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("fx:navigate", { detail: { page: entry.page, file: file, url: href } })
+      );
+    }
+    if (entry.needsQaJs && !window.FXRadarQA) {
+      var existingQa = document.querySelector('script[src*="qa-engine.js"]');
+      if (existingQa) {
+        existingQa.addEventListener("load", afterQa, { once: true });
+        existingQa.addEventListener("error", afterQa, { once: true });
+        return;
+      }
+      var qs = document.createElement("script");
+      qs.src = BASE_DIR + "qa-engine.js";
+      qs.defer = true;
+      qs.addEventListener("load", afterQa, { once: true });
+      qs.addEventListener("error", afterQa, { once: true });
+      document.body.appendChild(qs);
       return;
     }
-    window.dispatchEvent(
-      new CustomEvent("fx:navigate", { detail: { page: entry.page, file: file, url: href } })
-    );
+    afterQa();
   }
 
   var navSeq = 0;

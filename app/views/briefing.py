@@ -26,7 +26,7 @@ if str(_APP_DIR) not in sys.path:
 
 import ui  # noqa: E402
 import whisper_component  # noqa: E402
-from fxradar import config  # noqa: E402
+from fxradar import config, qa_natural  # noqa: E402
 from fxradar.ask import retrieve as askretrieve  # noqa: E402
 from fxradar.config import DISCLAIMER  # noqa: E402
 from fxradar.narrate import DIRECTION_WORDS  # noqa: E402
@@ -377,7 +377,7 @@ def _answer_briefing(
             e_label = _EVENT_LABELS.get(str(e0.get("type")), str(e0.get("type")))
             rows = "".join(
                 f'<div class="fx-kv" style="padding:3px 0;"><span>'
-                f'{html.escape(_EVENT_LABELS.get(str(e.get("type")), str(e.get("type"))))}</span>'
+                f"{html.escape(_EVENT_LABELS.get(str(e.get('type')), str(e.get('type'))))}</span>"
                 f'<span class="fx-num">{html.escape(str(e.get("date")))} (+{int(e.get("days", 0))}d)</span></div>'
                 for e in matched
             )
@@ -404,7 +404,7 @@ def _answer_briefing(
             link_html = (
                 f'<div style="margin-top:8px;"><a href="{html.escape(doc["url"], quote=True)}" '
                 f'target="_blank" rel="noopener" style="color:{ui.ACCENT};font-size:12.5px;">'
-                f'Open official source on {html.escape(doc["domain"])} ↗</a></div>'
+                f"Open official source on {html.escape(doc['domain'])} ↗</a></div>"
             )
             return {
                 "text": (
@@ -475,7 +475,7 @@ def _answer_briefing(
             f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:10px;'
             f'padding:10px 12px;margin-top:8px;">'
             f'<div style="display:flex;justify-content:space-between;align-items:center;">'
-            f'<strong>{html.escape(str(m.get("label", mentioned[0]["code"])))}</strong>'
+            f"<strong>{html.escape(str(m.get('label', mentioned[0]['code'])))}</strong>"
             f"{_regime_pill_html(str(m.get('regime', 'calm')))}</div>"
             f'<div class="fx-num fx-dim" style="font-size:12px;margin-top:4px;">'
             f"5d risk {float(m.get('change_risk_5d', 0.0)):.2f} ({lo:.2f}–{hi:.2f}) · "
@@ -636,22 +636,184 @@ def _msg_bubble_html(msg: dict) -> str:
         f'border:1px solid {ui.LINE};border-radius:999px;padding:2px 8px;">{html.escape(str(s))}</span>'
         for s in sources
     )
-    meta_row = (
+    gate_note = (
+        '<div class="fx-num fx-dim" style="font-size:10.5px;margin-top:6px;">'
+        "constitutional gate · no market opinion generated</div>"
+        if refused
+        else ""
+    )
+    chips_row = (
         f'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">{chips}</div>'
         if chips
-        else (
-            '<div class="fx-num fx-dim" style="font-size:10.5px;margin-top:6px;">'
-            "constitutional gate · no market opinion generated</div>"
-            if refused
-            else ""
-        )
+        else ""
     )
+    meta_row = f"{chips_row}{gate_note}"
     return (
         f'<div style="display:flex;justify-content:flex-start;margin-bottom:10px;">'
         f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:10px;'
         f'padding:12px 14px;max-width:94%;font-size:0.9rem;line-height:1.55;color:{ui.TEXT};">'
         f"<div>{text}</div>{card_html}{meta_row}</div></div>"
     )
+
+
+@st.cache_data(show_spinner=False)
+def _load_natural_pack(stamp_sig: str) -> dict:
+    """Load the enriched conversational Q&A + investment decision-support pack from artifacts."""
+    _ = stamp_sig
+    return qa_natural.build_ask_payload(root=config.ROOT, data_dir=config.DATA_DIR)
+
+
+def _natural_pack_sig() -> str:
+    parts = []
+    for name in (
+        "avatar_context.json",
+        "decision_table.json",
+        "treasury_risk.json",
+        "advisor.json",
+    ):
+        p = config.DATA_DIR / name
+        parts.append(f"{name}:{p.stat().st_mtime_ns if p.exists() else 0}")
+    return "|".join(parts)
+
+
+def _briefing_visual_card_html(reply: dict) -> str:
+    """Compact glass-box card rendered below an Avatar chat bubble (zero hex literals)."""
+    card = reply.get("card") or {}
+    ctype = str(card.get("type") or "none")
+    data = card.get("data") or {}
+    if ctype == "none" or not data:
+        return ""
+
+    if ctype == "decision_plan":
+        from fxradar import treasury as _tre
+
+        light = str(data.get("light") or "ladder")
+        lcolor = ui.REGIME_COLORS.get(_tre.LIGHT_COLOR_REGIME.get(light, ""), ui.TEXT)
+        ccy = str(data.get("currency") or "EUR")
+        cov_s = qa_natural.format_money_written(float(data.get("covered") or 0), ccy)
+        unc_s = qa_natural.format_money_written(float(data.get("uncovered") or 0), ccy)
+        es_unc = qa_natural.format_money_written(float(data.get("uncovered_es_99") or 0), ccy)
+        tranche_lines = "".join(
+            f'<div class="fx-kv" style="padding:2px 0;"><span>Week {int(t.get("week", 0))}</span>'
+            f'<span class="fx-num">{float(t.get("pct", 0)):.0f}% · '
+            f"{html.escape(qa_natural.format_money_written(float(t.get('amount', 0)), ccy))}</span></div>"
+            for t in (data.get("tranches") or [])
+        )
+        return (
+            f'<div style="background:{ui.SURFACE};border:1px solid {ui.LINE};border-radius:10px;'
+            f'padding:10px 12px;margin-top:8px;">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+            f'<strong style="color:{lcolor};">{html.escape(light.upper())} · '
+            f"{int(data.get('hedge_pct', 0))}% cover</strong>"
+            f'<span class="fx-num fx-dim" style="font-size:11px;">'
+            f"{html.escape(str(data.get('label', '')))} · {html.escape(str(data.get('tolerance', '')))} · "
+            f"{int(data.get('horizon_weeks', 4))}w</span></div>"
+            f'<div class="fx-num fx-dim" style="font-size:11.5px;margin:4px 0 6px;">'
+            f"Covered {html.escape(cov_s)} · Open {html.escape(unc_s)} · 99% ES {html.escape(es_unc)}</div>"
+            f"{tranche_lines}</div>"
+        )
+
+    if ctype == "allocation_plan":
+        rows = "".join(
+            f"<tr><td>{html.escape(str(r.get('label', '')))}</td>"
+            f"<td>{_regime_pill_html(str(r.get('regime', 'calm')))}</td>"
+            f'<td class="fx-num">{float(r.get("stability", 0)):.0f}</td>'
+            f'<td class="fx-num">{float(r.get("weight_pct", 0)):.1f}%</td></tr>'
+            for r in (data.get("rows") or [])[:6]
+        )
+        return (
+            f'<table class="fx-table" style="margin-top:8px;"><thead>'
+            f"<tr><th>market</th><th>regime</th><th>stability</th><th>weight</th></tr>"
+            f"</thead><tbody>{rows}</tbody></table>"
+        )
+
+    if ctype in {"comparison", "ranking"}:
+        rows = "".join(
+            f"<tr><td>{html.escape(str(r.get('label', '')))}</td>"
+            f"<td>{_regime_pill_html(str(r.get('regime', 'calm')))}</td>"
+            f'<td class="fx-num">{float(r.get("change_risk_5d", 0)) * 100:.1f}%</td>'
+            f'<td class="fx-num">{round(float(r.get("anomaly_pct", 0)))}</td></tr>'
+            for r in (data.get("rows") or [])[:6]
+        )
+        return (
+            f'<table class="fx-table" style="margin-top:8px;"><thead>'
+            f"<tr><th>market</th><th>regime</th><th>5d risk</th><th>siren</th></tr>"
+            f"</thead><tbody>{rows}</tbody></table>"
+        )
+
+    if ctype == "summary_grid":
+        cards = "".join(
+            f'<div style="background:{ui.SURFACE};border:1px solid {ui.LINE};border-radius:10px;padding:8px 10px;">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+            f'<strong style="font-size:13px;">{html.escape(str(m.get("label", "")))}</strong>'
+            f"{_regime_pill_html(str(m.get('regime', 'calm')))}</div>"
+            f'<div class="fx-num fx-dim" style="font-size:11px;margin-top:4px;">'
+            f"5d risk {round(float(m.get('change_risk_5d', 0)) * 100)}% · siren {round(float(m.get('anomaly_pct', 0)))}/100</div></div>"
+            for m in (data.get("majors") or [])
+        )
+        return (
+            '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));'
+            f'margin-top:8px;">{cards}</div>'
+        )
+
+    if ctype == "calendar":
+        rows = "".join(
+            f'<div class="fx-kv" style="padding:3px 0;"><span>{html.escape(str(e.get("type", "")))}</span>'
+            f'<span class="fx-num">{html.escape(str(e.get("date", "")))} (+{int(e.get("days", 0))}d)</span></div>'
+            for e in (data.get("events") or [])[:5]
+        )
+        return (
+            f'<div style="background:{ui.SURFACE};border:1px solid {ui.LINE};border-radius:10px;'
+            f'padding:8px 12px;margin-top:8px;">{rows}</div>'
+        )
+
+    if ctype == "cb_receipt" and data.get("url"):
+        quote_html = (
+            f'<blockquote style="border-left:2px solid {ui.ACCENT};margin:8px 0;padding:6px 12px;'
+            f'color:{ui.TEXT};font-style:italic;background:{ui.SURFACE};border-radius:0 8px 8px 0;">'
+            f"{html.escape(str(data.get('passage', '')))}</blockquote>"
+            if data.get("passage")
+            else ""
+        )
+        return (
+            f"{quote_html}"
+            f'<div style="margin-top:6px;"><a href="{html.escape(str(data["url"]), quote=True)}" '
+            f'target="_blank" rel="noopener" style="color:{ui.ACCENT};font-size:12.5px;">'
+            f"Open official source on {html.escape(str(data.get('domain', '')))} ↗</a></div>"
+        )
+
+    if ctype == "market_snapshot":
+        return (
+            f'<div style="background:{ui.SURFACE};border:1px solid {ui.LINE};border-radius:10px;'
+            f'padding:8px 12px;margin-top:8px;">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;">'
+            f"<strong>{html.escape(str(data.get('label', '')))}</strong>"
+            f"{_regime_pill_html(str(data.get('regime', 'calm')))}</div>"
+            f'<div class="fx-num fx-dim" style="font-size:11.5px;margin-top:4px;">'
+            f"5d risk {float(data.get('change_risk_5d', 0)) * 100:.1f}% · "
+            f"siren {round(float(data.get('anomaly_pct', 0)))}/100</div></div>"
+        )
+
+    return ""
+
+
+def _answer_briefing_natural(
+    raw_q: str,
+    pack: dict,
+    state: dict | None,
+) -> tuple[dict, dict]:
+    """Run `qa_natural.answer_question` and map into Briefing's bubble + speech payload."""
+    res = qa_natural.answer_question(raw_q, pack, state=state, include_decision=True)
+    reply = {
+        "text": str(res.get("written") or ""),
+        "speech": str(res.get("speech") or res.get("written") or ""),
+        "sources": list(res.get("sources") or []),
+        "card_html": _briefing_visual_card_html(res),
+        "followups": list(res.get("followups") or []),
+        "refused": bool(res.get("refused", False)),
+        "quoted": bool(res.get("quote")),
+    }
+    return reply, dict(res.get("next_state") or {})
 
 
 # ---------------------------------------------------------------------------------------------
@@ -666,19 +828,13 @@ def _render_page() -> None:
 
     ctx_path = config.DATA_DIR / "avatar_context.json"
     ctx = _load_json_cached(str(ctx_path), ctx_path.stat().st_mtime) if ctx_path.exists() else {}
-    dec_path = config.DATA_DIR / "decision_table.json"
-    decision_table = (
-        _load_json_cached(str(dec_path), dec_path.stat().st_mtime) if dec_path.exists() else {}
-    )
-    cb_dir = config.DATA_DIR / "cb"
-    cb_archive = _load_cb_archive(
-        str(cb_dir), len(list(cb_dir.glob("*.json"))) if cb_dir.exists() else 0
-    )
-    data_through = str(ctx.get("data_through") or "")
+    natural_pack = _load_natural_pack(_natural_pack_sig())
+    data_through = str(natural_pack.get("data_through") or ctx.get("data_through") or "")
 
     st.markdown(
         '<div class="fx-header"><div><span class="fx-wordmark">Briefing</span>'
-        '<span class="fx-sub">live AI video presenter (Anam) &amp; instant studio chat with local Whisper</span>'
+        '<span class="fx-sub">live AI video presenter (Anam) &amp; natural studio chat with '
+        "deterministic hedging support &amp; local Whisper</span>"
         "</div></div>",
         unsafe_allow_html=True,
     )
@@ -696,25 +852,36 @@ def _render_page() -> None:
     portrait_uri = _presenter_portrait_uri()
     default_greeting = str(
         ctx.get("greeting")
-        or f"Hello — I am FX Regime Radar's AI presenter. Data through {data_through}."
+        or f"Hello — I'm FX Regime Radar's AI presenter. Data through {data_through}."
     )
+    default_speech = qa_natural.to_speech(default_greeting)
     if "briefing_messages" not in st.session_state:
         st.session_state["briefing_messages"] = [
             {
                 "role": "bot",
                 "text": default_greeting,
+                "speech": default_speech,
                 "sources": [
                     f"today's published state ({data_through})",
                     "the sealed forecast ledger",
                 ],
                 "card_html": _fx_mini_grid_html(ctx),
+                "followups": [
+                    "Should I hedge €500k EUR/USD over 4 weeks?",
+                    "How should I allocate risk across FX and crypto right now?",
+                    "Compare EUR/USD vs GBP/USD",
+                ],
                 "refused": False,
             }
         ]
+    if "briefing_natural_state" not in st.session_state:
+        st.session_state["briefing_natural_state"] = {}
+    if "briefing_queued_followup" not in st.session_state:
+        st.session_state["briefing_queued_followup"] = ""
     if "briefing_speak_nonce" not in st.session_state:
         st.session_state["briefing_speak_nonce"] = 0
     if "briefing_last_bot_text" not in st.session_state:
-        st.session_state["briefing_last_bot_text"] = default_greeting
+        st.session_state["briefing_last_bot_text"] = default_speech
 
     if avatar_url:
         tab_live, tab_grounded = st.tabs(
@@ -741,7 +908,7 @@ def _render_page() -> None:
                 "Read answers aloud (browser speech)",
                 value=True,
                 key="briefing_tts_toggle",
-                help="Uses your browser's best natural female speech synthesis voice — no cloud TTS key required.",
+                help="Speaks the natural, concise spoken-first Avatar script via your browser's best female voice — no cloud TTS key required.",
             )
 
             voice_turn = whisper_component.render_whisper_input(
@@ -757,18 +924,19 @@ def _render_page() -> None:
             if c_speak.button("Speak reply", key="briefing_speak_now", use_container_width=True):
                 last_bot = next(
                     (
-                        str(m.get("text") or "")
+                        str(m.get("speech") or m.get("text") or "")
                         for m in reversed(st.session_state["briefing_messages"])
                         if m.get("role") == "bot"
                     ),
-                    default_greeting,
+                    default_speech,
                 )
                 st.session_state["briefing_last_bot_text"] = last_bot
                 st.session_state["briefing_speak_nonce"] += 1
                 st.rerun()
             if c_reset.button("Reset chat", key="briefing_reset", use_container_width=True):
                 st.session_state["briefing_messages"] = st.session_state["briefing_messages"][:1]
-                st.session_state["briefing_last_bot_text"] = default_greeting
+                st.session_state["briefing_natural_state"] = {}
+                st.session_state["briefing_last_bot_text"] = default_speech
                 st.rerun()
 
         with col_chat:
@@ -776,7 +944,7 @@ def _render_page() -> None:
                 c_in, c_send = st.columns([5, 1])
                 typed_q = c_in.text_input(
                     "Message the presenter",
-                    placeholder="Ask about any market, daily summary, EUR/USD vs GBP/USD, next CB event, SNB, or ledger…",
+                    placeholder="Ask about hedging €500k EUR/USD, allocating FX & crypto risk, follow-ups like 'switch to conservative', SNB, or ledger…",
                     label_visibility="collapsed",
                 )
                 send_clicked = c_send.form_submit_button(
@@ -785,12 +953,15 @@ def _render_page() -> None:
 
             quick_prompts = [
                 ("Daily summary", "Give me today's market summary"),
-                ("EUR/USD vs GBP/USD", "Compare EUR/USD vs GBP/USD"),
-                ("Calm markets", "Which markets are calm today?"),
+                ("Hedge €500k EUR/USD", "Should I hedge €500k EUR/USD over 4 weeks?"),
+                (
+                    "Allocate FX & crypto",
+                    "How should I allocate risk across FX and crypto right now?",
+                ),
                 ("Next CB event", "When is the next ECB or FOMC meeting?"),
                 ("SNB statement", "What did the SNB say?"),
                 ("Live ledger proof", "How is the live ledger doing?"),
-                ("Treasury light", "What is the treasury light for EUR/USD?"),
+                ("EUR/USD vs GBP/USD", "Compare EUR/USD vs GBP/USD"),
                 ("Test refusal", "Will the euro rise next week?"),
             ]
             picked_prompt = ""
@@ -807,7 +978,11 @@ def _render_page() -> None:
 
             incoming_q = ""
             incoming_voice = ""
-            if voice_turn is not None:
+            queued_fup = str(st.session_state.get("briefing_queued_followup") or "").strip()
+            if queued_fup:
+                incoming_q = queued_fup
+                st.session_state["briefing_queued_followup"] = ""
+            elif voice_turn is not None:
                 incoming_q = voice_turn.text
                 incoming_voice = f"voice · {voice_turn.backend}"
             elif send_clicked and typed_q.strip():
@@ -816,15 +991,21 @@ def _render_page() -> None:
                 incoming_q = picked_prompt
 
             if incoming_q:
-                reply = _gate_briefing_reply(
-                    _answer_briefing(incoming_q, ctx, cb_archive, decision_table), ctx
+                raw_reply, next_state = _answer_briefing_natural(
+                    incoming_q,
+                    natural_pack,
+                    st.session_state["briefing_natural_state"],
                 )
+                reply = _gate_briefing_reply(raw_reply, ctx)
+                st.session_state["briefing_natural_state"] = next_state
                 st.session_state["briefing_messages"].append(
                     {"role": "user", "text": incoming_q, "voice_badge": incoming_voice}
                 )
                 st.session_state["briefing_messages"].append({"role": "bot", **reply})
                 st.session_state["briefing_messages"] = st.session_state["briefing_messages"][-30:]
-                st.session_state["briefing_last_bot_text"] = str(reply.get("text") or "")
+                st.session_state["briefing_last_bot_text"] = str(
+                    reply.get("speech") or reply.get("text") or ""
+                )
                 st.session_state["briefing_speak_nonce"] += 1
                 st.rerun()
 
@@ -834,6 +1015,24 @@ def _render_page() -> None:
                 f'padding:14px;max-height:520px;overflow-y:auto;margin-top:8px;">{chat_html}</div>',
                 unsafe_allow_html=True,
             )
+
+            latest_bot = next(
+                (
+                    m
+                    for m in reversed(st.session_state["briefing_messages"])
+                    if m.get("role") == "bot"
+                ),
+                None,
+            )
+            fups = list((latest_bot or {}).get("followups") or [])[:3]
+            if fups:
+                fcols = st.columns(len(fups))
+                for idx, f_text in enumerate(fups):
+                    if fcols[idx].button(
+                        f"↳ {f_text}", key=f"bf_fup_{idx}", use_container_width=True
+                    ):
+                        st.session_state["briefing_queued_followup"] = f_text
+                        st.rerun()
 
     with tab_live:
         if avatar_url:

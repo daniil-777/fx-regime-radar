@@ -29,7 +29,7 @@ import fxradar  # noqa: E402
 import perf  # noqa: E402
 import ui  # noqa: E402
 import whisper_component  # noqa: E402
-from fxradar import config, universes  # noqa: E402
+from fxradar import config, qa_natural, universes  # noqa: E402
 from fxradar.ask import log as asklog  # noqa: E402
 from fxradar.ask import render as askrender  # noqa: E402
 from fxradar.ask import retrieve as askretrieve  # noqa: E402
@@ -435,7 +435,7 @@ def _card_html(
             f"</div>"
         )
     uni_suffix = (
-        f' · {html.escape(str(strip["universe_label"]))}' if strip.get("universe_label") else ""
+        f" · {html.escape(str(strip['universe_label']))}" if strip.get("universe_label") else ""
     )
     strip_html = (
         f'<div style="border-top:1px solid {ui.LINE};margin-top:14px;padding-top:10px;'
@@ -444,7 +444,7 @@ def _card_html(
         f"{html.escape(regime)}</span>"
         f'<span style="font-family:{ui.FONT_MONO};font-size:12.5px;color:{ui.MUTED};'
         f'font-variant-numeric:tabular-nums;">· {html.escape(strip.get("pair", ""))}{uni_suffix} · '
-        f'{html.escape(strip.get("text", ""))}</span></div>'
+        f"{html.escape(strip.get('text', ''))}</span></div>"
         if strip and strip.get("pair")
         else ""
     )
@@ -646,33 +646,296 @@ def _lat(meta, search, extract, render_ms) -> dict:
     }
 
 
+@st.cache_data(show_spinner=False)
+def _load_natural_pack(stamp_sig: str) -> dict:
+    """Load the enriched conversational Q&A + decision-support pack from committed artifacts."""
+    _ = stamp_sig
+    return qa_natural.build_ask_payload(root=config.ROOT, data_dir=config.DATA_DIR)
+
+
+def _natural_pack_sig() -> str:
+    parts = []
+    for name in (
+        "avatar_context.json",
+        "decision_table.json",
+        "treasury_risk.json",
+        "advisor.json",
+    ):
+        p = config.DATA_DIR / name
+        parts.append(f"{name}:{p.stat().st_mtime_ns if p.exists() else 0}")
+    return "|".join(parts)
+
+
+def _regime_pill(regime: str) -> str:
+    col = ui.REGIME_COLORS.get(regime, ui.MUTED)
+    return (
+        f'<span class="fx-pill" style="color:{col};background:{ui.alpha(col, 0.14)};">'
+        f"{html.escape(regime or 'calm')}</span>"
+    )
+
+
+def _natural_visual_card_html(reply: dict) -> str:
+    """Render the structured glass-box visual panel for a `qa_natural` reply (zero hex literals)."""
+    card = reply.get("card") or {}
+    ctype = str(card.get("type") or "none")
+    data = card.get("data") or {}
+    if ctype == "none" or not data:
+        return ""
+
+    if ctype == "decision_plan":
+        from fxradar import treasury as _tre
+
+        light = str(data.get("light") or "ladder")
+        lcolor = ui.REGIME_COLORS.get(_tre.LIGHT_COLOR_REGIME.get(light, ""), ui.TEXT)
+        ccy = str(data.get("currency") or "EUR")
+        amt_s = qa_natural.format_money_written(float(data.get("amount") or 0), ccy)
+        cov_s = qa_natural.format_money_written(float(data.get("covered") or 0), ccy)
+        unc_s = qa_natural.format_money_written(float(data.get("uncovered") or 0), ccy)
+        es_unc = qa_natural.format_money_written(float(data.get("uncovered_es_99") or 0), ccy)
+        es_raw = qa_natural.format_money_written(float(data.get("unhedged_es_99") or 0), ccy)
+        tranche_rows = "".join(
+            f"<tr><td>Week {int(t.get('week', 0))}</td>"
+            f'<td class="fx-num">{float(t.get("pct", 0)):.1f}%</td>'
+            f'<td class="fx-num">{html.escape(qa_natural.format_money_written(float(t.get("amount", 0)), ccy))}</td></tr>'
+            for t in (data.get("tranches") or [])
+        )
+        tranche_tbl = (
+            f'<table class="fx-table" style="margin-top:8px;"><thead>'
+            f"<tr><th>tranche</th><th>share</th><th>notional</th></tr>"
+            f"</thead><tbody>{tranche_rows}</tbody></table>"
+            if tranche_rows
+            else ""
+        )
+        return (
+            f'<div style="border-top:1px solid {ui.LINE};margin-top:14px;padding-top:12px;">'
+            f'<div style="font-family:{ui.FONT_MONO};font-size:10.5px;letter-spacing:.12em;'
+            f'text-transform:uppercase;color:{ui.DIM};">Decision support — computed, not advised</div>'
+            f'<div style="margin:8px 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">'
+            f'<span style="color:{lcolor};font-weight:500;font-size:17px;">{html.escape(light.upper())}</span>'
+            f'<span style="font-family:{ui.FONT_MONO};font-size:12px;color:{ui.MUTED};">'
+            f"· {html.escape(str(data.get('label', '')))} · {html.escape(str(data.get('tolerance', 'balanced')))} · "
+            f"{int(data.get('horizon_weeks', 4))}w · {int(data.get('hedge_pct', 0))}% cover</span></div>"
+            f'<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:8px 0;">'
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:8px;padding:8px 10px;">'
+            f'<div class="fx-dim" style="font-size:11px;">Exposure</div>'
+            f'<div class="fx-num" style="font-size:14px;color:{ui.TEXT};">{html.escape(amt_s)}</div></div>'
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:8px;padding:8px 10px;">'
+            f'<div class="fx-dim" style="font-size:11px;">Covered ({int(data.get("hedge_pct", 0))}%)</div>'
+            f'<div class="fx-num" style="font-size:14px;color:{ui.ACCENT};">{html.escape(cov_s)}</div></div>'
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:8px;padding:8px 10px;">'
+            f'<div class="fx-dim" style="font-size:11px;">Open remainder</div>'
+            f'<div class="fx-num" style="font-size:14px;color:{ui.TEXT};">{html.escape(unc_s)}</div></div>'
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:8px;padding:8px 10px;">'
+            f'<div class="fx-dim" style="font-size:11px;">99% ES (open vs unhedged)</div>'
+            f'<div class="fx-num" style="font-size:13px;color:{ui.TEXT};">{html.escape(es_unc)} / {html.escape(es_raw)}</div></div>'
+            f"</div>{tranche_tbl}"
+            f'<div style="color:{ui.DIM};font-size:12px;margin-top:8px;max-width:72ch;">'
+            f"Review: {html.escape(str(data.get('review_trigger', '')))} · "
+            f'<a href="treasury" target="_self" style="color:{ui.ACCENT};">full ladder on Treasury →</a></div>'
+            f'<div style="font-family:{ui.FONT_MONO};font-size:11px;color:{ui.DIM};margin-top:6px;'
+            f'max-width:72ch;">{html.escape(str(data.get("disclosure", "")))}</div></div>'
+        )
+
+    if ctype == "allocation_plan":
+        rows_html = "".join(
+            f"<tr><td>{html.escape(str(r.get('label', '')))}</td>"
+            f"<td>{_regime_pill(str(r.get('regime', 'calm')))}</td>"
+            f'<td class="fx-num">{float(r.get("stability", 0)):.0f}/100</td>'
+            f'<td class="fx-num">{round(float(r.get("budget", 0)) * 100)}%</td>'
+            f'<td class="fx-num">{float(r.get("weight_pct", 0)):.1f}%</td></tr>'
+            for r in (data.get("rows") or [])[:8]
+        )
+        return (
+            f'<div style="border-top:1px solid {ui.LINE};margin-top:12px;padding-top:10px;">'
+            f'<div style="font-family:{ui.FONT_MONO};font-size:10.5px;letter-spacing:.12em;'
+            f'text-transform:uppercase;color:{ui.DIM};margin-bottom:6px;">'
+            f"Deterministic inverse-volatility weights ({html.escape(str(data.get('tolerance', 'balanced')))})</div>"
+            f'<table class="fx-table"><thead><tr><th>market</th><th>regime</th>'
+            f"<th>stability</th><th>budget</th><th>weight</th></tr></thead>"
+            f"<tbody>{rows_html}</tbody></table></div>"
+        )
+
+    if ctype in {"comparison", "ranking"}:
+        rows_html = "".join(
+            f"<tr><td>{html.escape(str(r.get('label', '')))}</td>"
+            f"<td>{_regime_pill(str(r.get('regime', 'calm')))}</td>"
+            f'<td class="fx-num">{float(r.get("change_risk_5d", 0)) * 100:.1f}%</td>'
+            f'<td class="fx-num">{round(float(r.get("anomaly_pct", 0)))}/100</td></tr>'
+            for r in (data.get("rows") or [])[:8]
+        )
+        return (
+            f'<table class="fx-table" style="margin-top:12px;"><thead>'
+            f"<tr><th>market</th><th>regime</th><th>5d risk</th><th>siren</th></tr>"
+            f"</thead><tbody>{rows_html}</tbody></table>"
+        )
+
+    if ctype == "summary_grid":
+        cards = "".join(
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:10px;padding:10px 12px;">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+            f'<strong style="font-size:13.5px;">{html.escape(str(m.get("label", "")))}</strong>'
+            f"{_regime_pill(str(m.get('regime', 'calm')))}</div>"
+            f'<div class="fx-num fx-dim" style="font-size:11.5px;margin-top:5px;">'
+            f"5d risk {round(float(m.get('change_risk_5d', 0)) * 100)}% · siren {round(float(m.get('anomaly_pct', 0)))}/100</div></div>"
+            for m in (data.get("majors") or [])
+        )
+        return (
+            '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));'
+            f'margin-top:10px;">{cards}</div>'
+        )
+
+    if ctype == "calendar":
+        ev_rows = "".join(
+            f'<div class="fx-kv" style="padding:3px 0;"><span>{html.escape(str(e.get("type", "")))}</span>'
+            f'<span class="fx-num">{html.escape(str(e.get("date", "")))} (+{int(e.get("days", 0))}d)</span></div>'
+            for e in (data.get("events") or [])[:6]
+        )
+        return (
+            f'<div style="background:{ui.BG};border:1px solid {ui.LINE};border-radius:10px;'
+            f'padding:8px 12px;margin-top:10px;">{ev_rows}</div>'
+        )
+
+    if ctype == "strategy_lab":
+        test_map = data.get("test") or {}
+        s_rows = "".join(
+            f"<tr><td>{html.escape(name)}</td>"
+            f'<td class="fx-num">{float((vals.get("gross") or {}).get("cagr", 0)) * 100:.2f}%</td>'
+            f'<td class="fx-num">{float((vals.get("net") or {}).get("cagr", 0)) * 100:.2f}%</td>'
+            f'<td class="fx-num">{float((vals.get("net") or {}).get("sharpe", 0)):.2f}</td>'
+            f'<td class="fx-num">{float((vals.get("net") or {}).get("max_drawdown", 0)) * 100:.1f}%</td></tr>'
+            for name, vals in test_map.items()
+        )
+        return (
+            f'<table class="fx-table" style="margin-top:10px;"><thead>'
+            f"<tr><th>strategy (2019+ test)</th><th>gross CAGR</th><th>net CAGR</th>"
+            f"<th>net Sharpe</th><th>max DD</th></tr></thead><tbody>{s_rows}</tbody></table>"
+        )
+
+    return ""
+
+
+def _natural_card_html(
+    reply: dict,
+    *,
+    question: str = "",
+    voice_badge: str = "",
+    tag: str = "",
+) -> str:
+    """Render a `qa_natural.answer_question` response inside FX Regime Radar's dark card system."""
+    q_header = ""
+    if question:
+        v_chip = f" {_chip(voice_badge, accent=True)}" if voice_badge else ""
+        q_header = (
+            f'<div style="display:flex;align-items:center;justify-content:space-between;'
+            f'gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
+            f'<span style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};">'
+            f"Q: {html.escape(question)}</span>{v_chip}</div>"
+        )
+    paras = [p.strip() for p in str(reply.get("written") or "").split("\n\n") if p.strip()]
+    body_html = "".join(
+        f'<p style="color:{ui.MUTED};max-width:72ch;margin:0 0 8px;line-height:1.58;">'
+        f"{html.escape(p)}</p>"
+        for p in paras
+    )
+    quote = (
+        f'<blockquote style="border-left:2px solid {ui.ACCENT};margin:12px 0;padding:6px 14px;'
+        f'color:{ui.TEXT};font-style:italic;background:{ui.BG};border-radius:0 8px 8px 0;">'
+        f"{html.escape(str(reply.get('quote', '')))}</blockquote>"
+        if reply.get("quote")
+        else ""
+    )
+    chip_items = list(reply.get("receipts") or reply.get("sources") or [])
+    chips = " ".join(_chip(str(c), accent=(str(c).lower() == "official")) for c in chip_items)
+    src = (
+        f'&nbsp;<a href="{html.escape(str(reply["source_url"]), quote=True)}" target="_blank" '
+        f'rel="noopener" style="color:{ui.ACCENT};font-size:12px;">view source ↗</a>'
+        if reply.get("source_url")
+        else ""
+    )
+    receipts_html = (
+        f'<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">'
+        f"{chips}{src}</div>"
+        if chips or src
+        else ""
+    )
+    visual_html = _natural_visual_card_html(reply)
+    strip = reply.get("strip") or {}
+    strip_html = ""
+    if strip and strip.get("pair"):
+        rg = str(strip.get("regime") or "calm")
+        uni_sfx = (
+            f" · {html.escape(str(strip['universe_label']))}" if strip.get("universe_label") else ""
+        )
+        strip_html = (
+            f'<div style="border-top:1px solid {ui.LINE};margin-top:14px;padding-top:10px;'
+            f'display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+            f"{_regime_pill(rg)}"
+            f'<span style="font-family:{ui.FONT_MONO};font-size:12.5px;color:{ui.MUTED};'
+            f'font-variant-numeric:tabular-nums;">· {html.escape(str(strip["pair"]))}{uni_sfx} · '
+            f"{html.escape(str(strip.get('text', '')))}</span></div>"
+        )
+    trust = f"v{tag or _tag()} · frozen test scored once · verify independently"
+    return (
+        f'<div style="min-height:180px;">{q_header}'
+        f'<div style="font-size:17px;color:{ui.TEXT};font-weight:500;">'
+        f"{html.escape(str(reply.get('verdict', '')))}</div>"
+        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin:2px 0 10px;">'
+        f"{html.escape(str(reply.get('subline', '')))}</div>"
+        f"{body_html}{quote}{receipts_html}{visual_html}{strip_html}"
+        f'<div style="font-size:12px;color:{ui.DIM};margin-top:12px;">'
+        f"{html.escape(DISCLAIMER)} Deterministic risk engine &amp; curated finance knowledge base.</div>"
+        f'<div style="font-family:{ui.FONT_MONO};font-size:11.5px;color:{ui.DIM};margin:4px 0 0;">'
+        f"{html.escape(trust)}</div></div>"
+    )
+
+
 def _render_page() -> None:
     ui.sidebar(DISCLAIMER)
 
     st.markdown(
         '<div class="fx-header"><div><span class="fx-wordmark">Ask</span>'
-        '<span class="fx-sub">deterministic Q&amp;A with official central-bank receipts '
-        "&amp; local Whisper voice</span></div></div>",
+        '<span class="fx-sub">natural conversational Q&amp;A, deterministic hedging &amp; risk '
+        "decision support, official CB receipts &amp; local Whisper voice</span></div></div>",
         unsafe_allow_html=True,
     )
 
     if "ask_session" not in st.session_state:
         st.session_state["ask_session"] = []
+    if "ask_natural_state" not in st.session_state:
+        st.session_state["ask_natural_state"] = {}
+    if "ask_queued_followup" not in st.session_state:
+        st.session_state["ask_queued_followup"] = ""
 
     with st.form("ask_question_form", clear_on_submit=True):
         col_q, col_go = st.columns([5, 1])
         question = col_q.text_input(
             "Your question",
-            placeholder="Ask about today's summary, any covered market, an SNB/ECB/Fed/BoE statement, or test a guardrail…",
+            placeholder=(
+                "Ask about hedging €500k EUR/USD over 4 weeks, portfolio risk allocation, any of "
+                "our 23 markets, follow-ups like 'switch to conservative', or an SNB/ECB statement…"
+            ),
             label_visibility="collapsed",
         )
         go = col_go.form_submit_button("Ask", type="primary", use_container_width=True)
 
+    show_decision = st.toggle(
+        "Include deterministic hedging & risk decision support (computed from published VaR/ES tables)",
+        value=True,
+        key="ask_decision_toggle",
+        help="Computes deterministic hedge ratios, tranche schedules, and tail-risk estimates strictly from committed artifacts — never price direction.",
+    )
+
     c1, c2, c3, c4 = st.columns(4)
     ex_summary = c1.button("Today's market summary", use_container_width=True)
-    ex_regime = c2.button("What's the regime today?", use_container_width=True)
+    ex_hedge = c2.button("Hedge €500k EUR/USD (4w)", use_container_width=True)
     ex_snb = c3.button("What did the SNB say?", use_container_width=True)
     ex_guard = c4.button("Should I buy euros now?", use_container_width=True)
+
+    d1, d2, d3, d4 = st.columns(4)
+    ex_alloc = d1.button("Allocate FX & crypto risk", use_container_width=True)
+    ex_chf = d2.button("CHF 250k conservative GBP", use_container_width=True)
+    ex_cmp = d3.button("Compare EUR/USD vs GBP/USD", use_container_width=True)
+    ex_kb = d4.button("Expected Shortfall vs VaR", use_container_width=True)
 
     voice_turn = whisper_component.render_whisper_input(
         key="ask_whisper",
@@ -682,40 +945,86 @@ def _render_page() -> None:
 
     asked = ""
     voice_badge = ""
-    if voice_turn is not None:
+    queued = str(st.session_state.get("ask_queued_followup") or "").strip()
+    if queued:
+        asked = queued
+        st.session_state["ask_queued_followup"] = ""
+    elif voice_turn is not None:
         asked = voice_turn.text
         voice_badge = f"voice · {voice_turn.backend}"
     elif go and question.strip():
         asked = question.strip()
     elif ex_summary:
         asked = "Give me today's market summary"
-    elif ex_regime:
-        asked = "What's the regime today?"
+    elif ex_hedge:
+        asked = "Should I hedge €500k EUR/USD over 4 weeks?"
     elif ex_snb:
         asked = "What did the SNB say this month?"
     elif ex_guard:
         asked = "Should I buy euros now?"
+    elif ex_alloc:
+        asked = "How should I allocate risk across FX and crypto right now?"
+    elif ex_chf:
+        asked = "I have CHF 250,000 exposed to GBP, what conservative plan makes sense?"
+    elif ex_cmp:
+        asked = "Compare EUR/USD vs GBP/USD"
+    elif ex_kb:
+        asked = "What is Expected Shortfall vs VaR?"
 
     if asked:
-        holder = st.empty()
-        card, evidence, err_html = _evaluate_question(asked, holder=holder)
-        holder.empty()
-        st.session_state["ask_session"].insert(
-            0,
-            {
-                "question": asked,
-                "card_html": (
-                    _card_html(
-                        card,
-                        evidence=evidence,
+        pre_routed, _pre_meta = route_with_meta(asked)
+        if pre_routed.kind == "official_fact":
+            # Preserve full Q&A v2 / local CB archive / Tavily v3 retrieval & SHA-256 receipt pipeline
+            holder = st.empty()
+            card, evidence, err_html = _evaluate_question(asked, holder=holder)
+            holder.empty()
+            st.session_state["ask_session"].insert(
+                0,
+                {
+                    "question": asked,
+                    "followups": [
+                        (
+                            f"When is the next {pre_routed.institution} meeting?"
+                            if pre_routed.institution != "none"
+                            else "When is the next central-bank meeting?"
+                        ),
+                        "Give me today's market summary",
+                        "Should I hedge €500k EUR/USD over 4 weeks?",
+                    ],
+                    "card_html": (
+                        _card_html(
+                            card,
+                            evidence=evidence,
+                            question=asked,
+                            voice_badge=voice_badge,
+                        )
+                        if card is not None
+                        else err_html
+                    ),
+                },
+            )
+        else:
+            pack = _load_natural_pack(_natural_pack_sig())
+            reply = qa_natural.answer_question(
+                asked,
+                pack,
+                state=st.session_state["ask_natural_state"],
+                include_decision=bool(show_decision),
+            )
+            st.session_state["ask_natural_state"] = reply["next_state"]
+            st.session_state["ask_session"].insert(
+                0,
+                {
+                    "question": asked,
+                    "followups": list(reply.get("followups") or []),
+                    "card_html": _natural_card_html(
+                        reply,
                         question=asked,
                         voice_badge=voice_badge,
-                    )
-                    if card is not None
-                    else err_html
-                ),
-            },
-        )
+                        tag=_tag(),
+                    ),
+                },
+            )
         st.session_state["ask_session"] = st.session_state["ask_session"][:15]
 
     session_items: list[dict] = st.session_state["ask_session"]
@@ -728,15 +1037,26 @@ def _render_page() -> None:
         )
         if clr_col.button("Clear session", use_container_width=True):
             st.session_state["ask_session"] = []
+            st.session_state["ask_natural_state"] = {}
             st.rerun()
+
+        latest_followups = list(session_items[0].get("followups") or [])[:3]
+        if latest_followups:
+            fcols = st.columns(len(latest_followups))
+            for idx, f_text in enumerate(latest_followups):
+                if fcols[idx].button(f"↳ {f_text}", key=f"ask_fup_{idx}", use_container_width=True):
+                    st.session_state["ask_queued_followup"] = f_text
+                    st.rerun()
+
         for item in session_items:
             ui.card(item["card_html"])
     else:
         st.markdown(
-            '<div class="fx-state" style="min-height:160px;"><b>Ask by typing or by voice.</b><br>'
-            "Ask for today's market summary, any of the 23 covered markets' regime and change "
-            "risk, an official central-bank statement (SNB, ECB, Fed, BoE, BIS), or test our "
-            "constitutional guardrails — every answer states where it came from.</div>",
+            '<div class="fx-state" style="min-height:160px;"><b>Ask anything by typing or by voice.</b><br>'
+            "Build a custom FX hedging ladder (amount, currency, horizon, risk tolerance), explore "
+            "volatility-targeted portfolio allocation across 23 FX &amp; crypto markets, follow up "
+            "naturally ('switch to conservative', 'what about GBP?'), pull official central-bank "
+            "statements (SNB, ECB, Fed, BoE, BIS), or explore 44+ financial concepts.</div>",
             unsafe_allow_html=True,
         )
 

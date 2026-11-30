@@ -574,96 +574,15 @@ def export_proof() -> dict:
 
 
 def export_ask_and_briefing() -> dict:
-    """Official cached receipts, CB statements, FAQ, refusals, and decision rows for Ask + Briefing."""
-    pack = _rjson(config.DATA_DIR / "avatar_context.json") or {}
-    dec = _rjson(config.DATA_DIR / "decision_table.json") or {}
-    lex_path = ROOT / "ask" / "lexicon_assets.txt"
-    lexicon = (
-        [w.strip() for w in lex_path.read_text(encoding="utf-8").splitlines() if w.strip()]
-        if lex_path.exists()
-        else []
-    )
+    """Export enriched Ask + Briefing bundle (receipts, 5-bank CB statements, full decision_table,
+    treasury VaR/ES, 4-universe advisor, storms, strategy OOS highlights, weekly, and 44-topic KB).
 
-    # Cached Tavily receipts (sanitized public fields only)
-    receipts: dict[str, dict] = {}
-    ac_dir = config.DATA_DIR / "ask_cache"
-    if ac_dir.exists():
-        for p in sorted(ac_dir.glob("*.json"), reverse=True):
-            d = _rjson(p)
-            if not isinstance(d, dict) or not d.get("passage"):
-                continue
-            parts = p.stem.split("_")
-            inst = parts[1] if len(parts) >= 2 else ""
-            if inst and inst not in receipts:
-                receipts[inst] = {
-                    "institution": inst,
-                    "url": d.get("url", ""),
-                    "domain": d.get("domain", ""),
-                    "title": d.get("title", ""),
-                    "seen_date": d.get("seen_date", ""),
-                    "passage": d.get("passage", ""),
-                    "content_sha256": str(d.get("content_sha256", ""))[:16],
-                    "receipt_id": str(d.get("receipt_id", ""))[:12],
-                }
+    Delegates directly to `fxradar.qa_natural.build_ask_payload` so Streamlit and GitHub Pages
+    share one single source of truth with strict RFC 8259 JSON serialization (`allow_nan=False`).
+    """
+    from fxradar.qa_natural import build_ask_payload
 
-    # Latest official CB statements from data/cb/ (guaranteeing SNB, ECB, Fed, BoE always have a receipt)
-    cb_latest: dict[str, dict] = {}
-    cb_map = {"FOMC": "Fed", "ECB": "ECB", "SNB": "SNB", "BOE": "BoE"}
-    cb_dir = config.DATA_DIR / "cb"
-    if cb_dir.exists():
-        for bank, inst in cb_map.items():
-            files = sorted(cb_dir.glob(f"{bank}_????-??-??.json"), reverse=True)
-            if not files:
-                continue
-            d = _rjson(files[0])
-            if not isinstance(d, dict) or not d.get("text"):
-                continue
-            text = str(d["text"])
-            cut = text[:560]
-            end = max(cut.rfind("."), cut.rfind("!"), cut.rfind("?"))
-            passage = cut[: end + 1] if len(text) > 560 and end > 120 else cut
-            url = str(d.get("url", ""))
-            domain = url.split("/")[2].removeprefix("www.") if "://" in url else ""
-            cb_latest[inst] = {
-                "institution": inst,
-                "url": url,
-                "domain": domain,
-                "title": f"{bank} {d.get('type', 'statement').replace('_', ' ')}",
-                "seen_date": str(d.get("published_at", ""))[:10],
-                "passage": passage,
-                "content_sha256": str(d.get("sha256", ""))[:16],
-                "receipt_id": f"cb-{bank.lower()}-{str(d.get('published_at', ''))[:10]}",
-            }
-            receipts.setdefault(inst, cb_latest[inst])
-
-    return {
-        "data_through": pack.get("data_through", ""),
-        "pairs": pack.get("pairs") or {},
-        "markets": pack.get("markets") or {},
-        "events": pack.get("events") or [],
-        "ledger": pack.get("ledger") or {},
-        "greeting": pack.get("greeting", ""),
-        "disclosure": pack.get("disclosure", ""),
-        "refusals": pack.get("refusals") or {},
-        "faq": pack.get("faq") or [],
-        "lexicon": lexicon,
-        "receipts": receipts,
-        "cb_statements": cb_latest,
-        "decision_pairs": {
-            p: {
-                "light": row["balanced"]["light"],
-                "regime": row["balanced"]["regime"],
-                "hedge_ratio": row["balanced"]["hedge_ratio"],
-                "var_99_1w": row["balanced"]["var_99_1w"],
-                "es_99_1w": row["balanced"]["es_99_1w"],
-                "review_trigger": row["balanced"]["review_trigger"],
-            }
-            for p, row in (dec.get("pairs") or {}).items()
-            if isinstance(row, dict) and "balanced" in row
-        },
-        "decision_disclosure": dec.get("disclosure", ""),
-        "presenter_url": "https://fx-regime-radar-presenter.fly.dev/avatar",
-    }
+    return build_ask_payload(root=ROOT, data_dir=config.DATA_DIR)
 
 
 def export_advisor() -> dict:

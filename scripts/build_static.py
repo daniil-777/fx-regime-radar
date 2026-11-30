@@ -305,6 +305,25 @@ canvas{{display:block;width:100%;max-width:100%}}
 
 /* Ask Q&A, Local Whisper voice bar & Avatar Chat -------------------------------------------- */
 .qa-card{{margin-bottom:14px;border-radius:18px}}
+.qa-body{{max-width:72ch}}
+.qa-p{{margin:0 0 8px;line-height:1.58}}
+.qa-p:last-child{{margin-bottom:0}}
+.qa-panel{{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}}
+.qa-tranche{{margin-bottom:8px}}
+.qa-tranche:last-child{{margin-bottom:0}}
+.qa-ctx{{font:400 11.5px/1.35 var(--mono);color:var(--beacon);
+background:color-mix(in srgb,var(--beacon) 10%,var(--front));
+border:1px solid color-mix(in srgb,var(--beacon) 28%,transparent);
+border-radius:var(--r-pill);padding:5px 12px;margin:0 0 12px;display:inline-flex;
+align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}}
+.followup-row{{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;
+padding-top:10px;border-top:1px solid var(--line)}}
+.fchip{{background:var(--field);border:1px solid color-mix(in srgb,var(--beacon) 28%,var(--line));
+color:var(--tx1);border-radius:var(--r-pill);padding:6px 12px;min-height:34px;cursor:pointer;
+font-size:12px;font-weight:500;text-align:left;touch-action:manipulation;
+transition:border-color .2s var(--ease),background-color .2s var(--ease),transform .15s var(--ease)}}
+.fchip:hover,.fchip:focus-visible{{border-color:var(--beacon);background:var(--field-hover)}}
+.fchip:active{{transform:scale(.97)}}
 .quote-box{{border-left:2px solid var(--beacon);margin:10px 0;padding:9px 14px;
 color:var(--tx1);font-style:italic;background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
 border-radius:0 10px 10px 0}}
@@ -415,6 +434,7 @@ footer p{{margin:0 0 6px}}
   .qchip,.seg{{min-height:44px;flex:0 0 auto;white-space:nowrap}}
   .qchip{{padding:8px 14px}}
   .btn,.btn-sec,.mbtn{{min-height:44px}}
+  .fchip{{min-height:44px}}
   .scroll table th,.scroll table td{{padding:8px 9px}}
   .scroll table th:first-child,.scroll table td:first-child{{
     position:sticky;left:0;z-index:1;
@@ -752,11 +772,13 @@ def shell(
     subtitle: str = "",
     page_id: str = "",
     use_ui_js: bool = True,
+    use_qa_js: bool = False,
 ) -> str:
     stale = state.get("drift", {}).get("model_stale")
     through = esc(state.get("data_through", ""))
     nav_label = NAV_LABELS.get(page, title)
     badge = '<span class="badge">stale — the last build did not complete</span>' if stale else ""
+    qa_js = '<script src="qa-engine.js" defer></script>\n' if use_qa_js else ""
     extra_js = '<script src="radar-ui.js" defer></script>' if use_ui_js else ""
     h1_html = f'<h1 class="page-h1">{esc(heading)}</h1>' if heading else ""
     sub_html = f'<p class="sub">{esc(subtitle)}</p>' if subtitle else ""
@@ -804,7 +826,7 @@ def shell(
 </div>
 {_tab_bar_html(page)}
 <script src="app.js" defer></script>
-{extra_js}
+{qa_js}{extra_js}
 </body>
 </html>
 """
@@ -932,11 +954,16 @@ def page_ask(state: dict) -> str:
         )
     examples = [
         ("Summary of today", "Give me today's market summary"),
-        ("EUR/USD regime", "What's the regime for EUR/USD today?"),
+        ("Hedge €500k EUR/USD", "Should I hedge €500k EUR/USD over 4 weeks?"),
+        (
+            "CHF 250k GBP plan",
+            "I have CHF 250,000 exposed to GBP, what conservative plan makes sense?",
+        ),
+        ("FX & crypto allocation", "How should I allocate risk across FX and crypto right now?"),
+        ("VaR vs Expected Shortfall", "What is Expected Shortfall vs VaR?"),
         ("SNB statement", "What did the SNB say this month?"),
         ("ECB decision", "What did the ECB announce?"),
-        ("Guardrail · hedging", "Should I hedge euros now?"),
-        ("Guardrail · out of scope", "Should I buy bitcoin?"),
+        ("Stocks or Bitcoin?", "Is it a good time to invest in stocks or bitcoin?"),
     ]
     ex_btns = "".join(
         f'<button type="button" class="btn-sec" data-ask-example="{esc(q)}">{esc(lbl)}</button>'
@@ -945,9 +972,9 @@ def page_ask(state: dict) -> str:
     body = f"""<div id="ask-app">
 <div class="card" style="margin-bottom:16px">
 <h3>Question &amp; answer session</h3>
-<p class="tx2" style="margin:0 0 12px;font-size:14px">Every question is routed deterministically in English, German, or French. Market readings come straight from today's published snapshot; central-bank questions quote official documents from SNB, ECB, Fed, BoE, and BIS with SHA-256 receipts; direction and personal-advice questions are refused by rule.</p>
+<p class="tx2" style="margin:0 0 12px;font-size:14px">Ask naturally about any of the 23 tracked FX and crypto markets, structured hedging plans with your own exposure amount and horizon, portfolio risk budgets, official central-bank statements (SNB, ECB, Fed, BoE, BIS) with SHA-256 receipts, or investment risk concepts. Follow-up questions remember your active market, amount, horizon, and risk tolerance.</p>
 <form id="ask-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-<input id="ask-input" type="text" placeholder="Ask about today's summary, EUR/USD regime, an SNB/ECB/Fed/BoE statement, or test a guardrail…" aria-label="Ask a question" style="flex:1;min-width:min(220px,100%)">
+<input id="ask-input" type="text" placeholder="Ask about hedging €500k EUR/USD, FX &amp; crypto risk allocation, SNB/ECB statements, or any risk concept…" aria-label="Ask a question" style="flex:1;min-width:min(220px,100%)">
 <button type="button" id="ask-mic" class="btn-sec" aria-pressed="false">Mic</button>
 <button type="submit" class="btn">Ask</button>
 </form>
@@ -955,8 +982,8 @@ def page_ask(state: dict) -> str:
 <div class="chip-row" style="margin:0 0 12px">{ex_btns}</div>
 <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px">
 <label style="flex-direction:row;align-items:center;gap:8px;cursor:pointer">
-<input id="ask-decision-toggle" type="checkbox" style="width:auto;min-height:auto">
-<span>Include deterministic treasury decision support on hedging questions</span>
+<input id="ask-decision-toggle" type="checkbox" checked style="width:auto;min-height:auto">
+<span>Include deterministic hedging &amp; risk-sizing decision support</span>
 </label>
 <div style="margin-left:auto;display:flex;gap:8px">
 <button type="button" id="ask-copy" class="btn-sec">Copy questions</button>
@@ -964,8 +991,9 @@ def page_ask(state: dict) -> str:
 </div>
 </div>
 </div>
+<div id="ask-ctx" class="qa-ctx" hidden></div>
 <div id="ask-log">
-<div class="state"><strong>Start a Q&amp;A session.</strong>Click any example above or type your own question. Every answer stays in your session log with verifiable timestamps, regime strips, and SHA-256 source receipts.</div>
+<div class="state"><strong>Start a Q&amp;A session.</strong>Click any example above or type your own question. Every answer stays in your session log with deterministic hedging ladders, risk budgets, timestamps, and SHA-256 source receipts.</div>
 </div>
 <h2>Latest official central-bank statements on file</h2>
 <div id="ask-cb-archive"><div class="grid">{"".join(receipt_cards)}</div></div>
@@ -976,8 +1004,9 @@ def page_ask(state: dict) -> str:
         state,
         body,
         heading="Ask — question & answer session",
-        subtitle="Deterministic routing, daily market summaries, official central-bank receipts, and constitutional guardrails.",
+        subtitle="Conversational market Q&A, deterministic hedging & risk-sizing decision support, official central-bank receipts, and constitutional guardrails.",
         page_id="ask",
+        use_qa_js=True,
     )
 
 
@@ -992,12 +1021,13 @@ def page_briefing(state: dict) -> str:
     )
     prompts = [
         ("Daily summary", "Give me today's market summary"),
+        ("Hedge €500k EUR/USD", "Should I hedge €500k EUR/USD over 4 weeks?"),
+        ("Risk allocation", "How should I allocate risk across FX and crypto right now?"),
         ("Compare EUR/USD vs GBP/USD", "Compare EUR/USD vs GBP/USD"),
-        ("Which markets are calm?", "Which markets are calm today?"),
         ("Next scheduled event", "When is the next ECB or FOMC meeting?"),
         ("Latest SNB statement", "What did the SNB say?"),
         ("Live ledger proof", "How is the live ledger doing?"),
-        ("Treasury light", "What is the treasury light for EUR/USD?"),
+        ("VaR vs Shortfall", "What is Expected Shortfall vs VaR?"),
         ("Test refusal", "Will the euro rise next week?"),
     ]
     prompt_btns = "".join(
@@ -1096,6 +1126,7 @@ def page_briefing(state: dict) -> str:
         heading="Briefing — live AI presenter",
         subtitle="Speak or type with a live photorealistic video presenter strictly grounded in today's published artifacts, or switch to instant on-device studio chat.",
         page_id="briefing",
+        use_qa_js=True,
     )
 
 
@@ -1638,6 +1669,7 @@ def service_worker(context_version: str) -> str:
         + [f"./{h}" for h, _ in NAV]
         + [
             "./app.js",
+            "./qa-engine.js",
             "./radar-ui.js",
             "./presenter.webp",
             "./state.json",
@@ -1797,6 +1829,7 @@ APP_JS = """// Progressive shell controller: mobile drawer + swipe-close, bottom
         page: document.body.getAttribute("data-page") || "",
         mainHtml: mainEl.innerHTML,
         needsUiJs: !!document.querySelector('script[src*="radar-ui.js"]'),
+        needsQaJs: !!document.querySelector('script[src*="qa-engine.js"]'),
       })
     );
   }
@@ -1817,6 +1850,7 @@ APP_JS = """// Progressive shell controller: mobile drawer + swipe-close, bottom
           page: (doc.body && doc.body.getAttribute("data-page")) || "",
           mainHtml: nextMain.innerHTML,
           needsUiJs: !!doc.querySelector('script[src*="radar-ui.js"]'),
+          needsQaJs: !!doc.querySelector('script[src*="qa-engine.js"]'),
         };
       })
       .catch(function (err) {
@@ -1849,20 +1883,38 @@ APP_JS = """// Progressive shell controller: mobile drawer + swipe-close, bottom
   }
 
   function finishMount(entry, file, href) {
-    if (
-      entry.needsUiJs &&
-      !window.__fxRadarUiReady &&
-      !document.querySelector('script[src*="radar-ui.js"]')
-    ) {
-      var s = document.createElement("script");
-      s.src = BASE_DIR + "radar-ui.js";
-      s.defer = true;
-      document.body.appendChild(s);
+    function afterQa() {
+      if (
+        entry.needsUiJs &&
+        !window.__fxRadarUiReady &&
+        !document.querySelector('script[src*="radar-ui.js"]')
+      ) {
+        var s = document.createElement("script");
+        s.src = BASE_DIR + "radar-ui.js";
+        s.defer = true;
+        document.body.appendChild(s);
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("fx:navigate", { detail: { page: entry.page, file: file, url: href } })
+      );
+    }
+    if (entry.needsQaJs && !window.FXRadarQA) {
+      var existingQa = document.querySelector('script[src*="qa-engine.js"]');
+      if (existingQa) {
+        existingQa.addEventListener("load", afterQa, { once: true });
+        existingQa.addEventListener("error", afterQa, { once: true });
+        return;
+      }
+      var qs = document.createElement("script");
+      qs.src = BASE_DIR + "qa-engine.js";
+      qs.defer = true;
+      qs.addEventListener("load", afterQa, { once: true });
+      qs.addEventListener("error", afterQa, { once: true });
+      document.body.appendChild(qs);
       return;
     }
-    window.dispatchEvent(
-      new CustomEvent("fx:navigate", { detail: { page: entry.page, file: file, url: href } })
-    );
+    afterQa();
   }
 
   var navSeq = 0;
@@ -2038,7 +2090,12 @@ def build(state: dict | None = None, *, export_data: bool = True) -> dict[str, i
         path.write_text(content, encoding="utf-8")
         written[name] = len(content.encode("utf-8"))
 
-    # Copy client enhancement script, RSS feed, explainer page, and presenter widget.
+    # Copy client Q&A engine, UI enhancement script, RSS feed, explainer page, and presenter widget.
+    qa_js_src = ROOT / "scripts" / "qa_engine.js"
+    if qa_js_src.exists():
+        shutil.copyfile(qa_js_src, PUBLIC / "qa-engine.js")
+        written["qa-engine.js"] = (PUBLIC / "qa-engine.js").stat().st_size
+
     ui_js_src = ROOT / "scripts" / "radar_ui.js"
     if ui_js_src.exists():
         shutil.copyfile(ui_js_src, PUBLIC / "radar-ui.js")

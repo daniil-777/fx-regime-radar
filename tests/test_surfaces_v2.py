@@ -101,7 +101,7 @@ def test_advisor_view_reads_bundle_json_and_empirical_fallback_without_hmmlearn(
 
 
 def test_version_alignment_and_pyproject_metadata() -> None:
-    expected = "2.47.0"
+    expected = "2.48.0"
     assert fxradar.__version__ == expected
 
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))

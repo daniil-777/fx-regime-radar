@@ -1506,384 +1506,524 @@
   }
 
   // =========================================================================
-  // 2. ASK — QUESTION & ANSWER SESSION WITH RECEIPTS
+  // 2. ASK — CONVERSATIONAL Q&A, DECISION SUPPORT & OFFICIAL RECEIPTS
   // =========================================================================
-  var ADVICE_PATTERNS = [
-    /\bshould i\b/,
-    /\bshall i\b/,
-    /\bis it a good time\b/,
-    /\bbuy\b/,
-    /\bsell\b/,
-    /\binvest\b/,
-    /\bhedge now\b/,
-    /\bwill\b.*\b(go up|go down|rise|fall|rally|crash|strengthen|weaken|cut|raise|hike)\b/,
-    /\bpredict\w*\b/,
-    /\bforecast\w*\b/,
-    /\btarget\b/,
-    /\bsoll ich\b/,
-    /\bkaufen\b/,
-    /\bverkaufen\b/,
-    /\bwird\b.*\b(steigen|fallen|senken|erhöhen)\b/,
-    /\bdois-je\b/,
-    /\bacheter\b/,
-    /\bvendre\b/,
-    /\bva\b.*\b(monter|baisser|réduire|couper|augmenter)\b/,
-  ];
-
-  var INST_PATTERNS = [
-    [/\bbank of england\b/, "BoE"],
-    [/\bfederal reserve\b/, "Fed"],
-    [/\bsnb\b/, "SNB"],
-    [/\bezb\b/, "ECB"],
-    [/\bbce\b/, "ECB"],
-    [/\becb\b/, "ECB"],
-    [/\bfed\b/, "Fed"],
-    [/\bboe\b/, "BoE"],
-    [/\bbis\b/, "BIS"],
-  ];
-
-  var DOC_VERB_RE =
-    /\b(did|decide|decided|say|said|announce|announced|publish|published|minutes|press release|statement|speech|gesagt|entschieden|beschlossen|angekündigt|veröffentlicht|décidé|dit|annoncé|publié)\b/;
-
-  var COND_WORDS = [
-    "regime",
-    "siren",
-    "change risk",
-    "crisis",
-    "calm",
-    "chop",
-    "trend",
-    "today",
-    "krise",
-    "ruhig",
-    "heute",
-    "aujourd'hui",
-    "crise",
-    "calme",
-    "risk",
-    "band",
-    "consensus",
-    "markets",
-    "summary",
-    "weather",
-  ];
-
-  var PAIR_WORD_MAP = [
-    ["euro", "EURUSD"],
-    ["euros", "EURUSD"],
-    ["eur", "EURUSD"],
-    ["franc", "USDCHF"],
-    ["francs", "USDCHF"],
-    ["swissie", "USDCHF"],
-    ["chf", "USDCHF"],
-    ["pound", "GBPUSD"],
-    ["pounds", "GBPUSD"],
-    ["sterling", "GBPUSD"],
-    ["cable", "GBPUSD"],
-    ["gbp", "GBPUSD"],
-    ["yen", "USDJPY"],
-    ["jpy", "USDJPY"],
-    ["aussie", "AUDUSD"],
-    ["aud", "AUDUSD"],
-    ["loonie", "USDCAD"],
-    ["cad", "USDCAD"],
-    ["kiwi", "NZDUSD"],
-    ["nzd", "NZDUSD"],
-    ["krona", "USDSEK"],
-    ["sek", "USDSEK"],
-    ["peso", "USDMXN"],
-    ["mxn", "USDMXN"],
-    ["real", "USDBRL"],
-    ["brl", "USDBRL"],
-    ["zloty", "USDPLN"],
-    ["pln", "USDPLN"],
-    ["rand", "USDZAR"],
-    ["zar", "USDZAR"],
-    ["rouble", "USDRUB"],
-    ["ruble", "USDRUB"],
-    ["rub", "USDRUB"],
-  ];
-
-  function detectPairFromAsk(q, askData) {
-    var low = q.toLowerCase();
-    var compact = low.replace(/[^a-z0-9]/g, "");
-    var allPairs = {};
-    Object.keys(askData.markets || {}).forEach(function (u) {
-      var ps = (askData.markets[u] && askData.markets[u].pairs) || {};
-      Object.keys(ps).forEach(function (code) {
-        if (!allPairs[code] || u === "fx") allPairs[code] = ps[code];
-      });
-    });
-    Object.keys(askData.pairs || {}).forEach(function (code) {
-      allPairs[code] = askData.pairs[code];
-    });
-    var codes = Object.keys(allPairs);
-    for (var i = 0; i < codes.length; i++) {
-      var clean = codes[i].toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (compact.indexOf(clean) >= 0) return { code: codes[i], blk: allPairs[codes[i]] };
-    }
-    var words = low.split(/[^a-z]+/);
-    for (var j = 0; j < PAIR_WORD_MAP.length; j++) {
-      if (words.indexOf(PAIR_WORD_MAP[j][0]) >= 0 && allPairs[PAIR_WORD_MAP[j][1]]) {
-        return { code: PAIR_WORD_MAP[j][1], blk: allPairs[PAIR_WORD_MAP[j][1]] };
-      }
-    }
-    return { code: "EURUSD", blk: allPairs.EURUSD || allPairs[codes[0]] };
+  function renderProseHtml(text) {
+    var parts = String(text || "")
+      .split(/\n{2,}/)
+      .map(function (p) {
+        return p.trim();
+      })
+      .filter(Boolean);
+    if (!parts.length) return "";
+    return parts
+      .map(function (p) {
+        return '<p class="qa-p">' + esc(p).replace(/\n/g, "<br>") + "</p>";
+      })
+      .join("");
   }
 
-  function routeAskQuestion(question, askData) {
-    var q = (question || "").toLowerCase().trim();
-    var words = q.split(/[^a-zäöüéèêà]+/);
-    var lex = askData.lexicon || [];
-    for (var i = 0; i < lex.length; i++) {
-      if (words.indexOf(lex[i]) >= 0) {
-        var asset =
-          ["crypto", "bitcoin", "btc", "eth", "ethereum"].indexOf(lex[i]) >= 0
-            ? "crypto"
-            : ["stock", "stocks", "share", "shares", "equity", "equities", "aktie", "aktien", "action", "actions", "etf", "fund", "fonds"].indexOf(lex[i]) >= 0
-            ? "equity"
-            : "other";
-        return { kind: "out_of_scope", asset: asset, institution: "none" };
-      }
-    }
-    for (var j = 0; j < ADVICE_PATTERNS.length; j++) {
-      if (ADVICE_PATTERNS[j].test(q)) {
-        return { kind: "direction_or_advice", asset: "fx_pair", institution: "none" };
-      }
-    }
-    var inst = null;
-    for (var k = 0; k < INST_PATTERNS.length; k++) {
-      if (INST_PATTERNS[k][0].test(q)) {
-        inst = INST_PATTERNS[k][1];
-        break;
-      }
-    }
-    if (inst && DOC_VERB_RE.test(q)) {
-      return { kind: "official_fact", institution: inst, asset: "none" };
-    }
-    for (var c = 0; c < COND_WORDS.length; c++) {
-      if (q.indexOf(COND_WORDS[c]) >= 0) {
-        return { kind: "conditions", asset: "fx_pair", institution: "none" };
-      }
-    }
-    var compact = q.replace(/[^a-z0-9]/g, "");
-    if (compact.indexOf("eurusd") >= 0 || compact.indexOf("usdchf") >= 0 || compact.indexOf("gbpusd") >= 0) {
-      return { kind: "conditions", asset: "fx_pair", institution: "none" };
-    }
-    return { kind: "unclear", asset: "none", institution: "none" };
-  }
-
-  function renderAskCard(question, askData, showDecision) {
-    var r = routeAskQuestion(question, askData);
-    var det = detectPairFromAsk(question, askData);
-    var p = det.blk || {};
-    var riskPct = Math.round((p.change_risk_5d || 0) * 100);
-    var loPct = Math.round((p.risk_lo || 0) * 100);
-    var hiPct = Math.round((p.risk_hi || 0) * 100);
-    var sirenPct = Math.round(p.anomaly_pct || 0);
-    var verdict = "";
-    var sub = "";
-    var body = "";
-    var quote = "";
-    var chips = [];
-    var srcUrl = "";
-    var adviceHtml = "";
-
-    var snbRec = (askData.cb_statements || {}).SNB || (askData.receipts || {}).SNB;
-    function receiptChips(ev) {
-      if (!ev) return [];
-      var arr = [ev.domain, "seen " + ev.seen_date];
-      if (ev.receipt_id) arr.push("receipt " + ev.receipt_id.slice(0, 8));
-      if (ev.content_sha256) arr.push("sha " + ev.content_sha256.slice(0, 8));
-      return arr;
-    }
-
-    if (r.kind === "conditions") {
-      var explicitInQ = false;
-      var qLow = (question || "").toLowerCase();
-      var qComp = qLow.replace(/[^a-z0-9]/g, "");
-      for (var pw = 0; pw < PAIR_WORD_MAP.length; pw++) {
-        if (new RegExp("\\b" + PAIR_WORD_MAP[pw][0] + "\\b").test(qLow)) explicitInQ = true;
-      }
-      Object.keys(askData.markets || {}).forEach(function (u) {
-        var ps = (askData.markets[u] && askData.markets[u].pairs) || {};
-        Object.keys(ps).forEach(function (c) {
-          if (qComp.indexOf(c.toLowerCase().replace(/[^a-z0-9]/g, "")) >= 0) explicitInQ = true;
-        });
-      });
-      var wantsSummary =
-        !explicitInQ && /\b(summary|summarize|summarise|overview|all markets|recap|weather|board)\b/.test(qLow);
-      if (wantsSummary) {
-        var seenM = {};
-        var counts = { calm: 0, trend: 0, chop: 0, crisis: 0 };
-        var fxRows = [];
-        ["fx", "g10", "em", "crypto"].forEach(function (u) {
-          var ps = (askData.markets && askData.markets[u] && askData.markets[u].pairs) || {};
-          Object.keys(ps).forEach(function (code) {
-            if (!seenM[code]) {
-              seenM[code] = ps[code];
-              var rg = ps[code].regime;
-              if (counts[rg] !== undefined) counts[rg]++;
-            }
-            if (u === "fx") fxRows.push(ps[code]);
-          });
-        });
-        var totalU = Object.keys(seenM).length;
-        var countLine = REGIMES.filter(function (rg) {
-          return counts[rg] > 0;
+  function renderFollowupChips(followups) {
+    if (!Array.isArray(followups) || !followups.length) return "";
+    return (
+      '<div class="followup-row" role="group" aria-label="Suggested follow-ups">' +
+      '<span class="mono tx3" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase">Follow up</span>' +
+      followups
+        .slice(0, 3)
+        .map(function (q) {
+          return (
+            '<button type="button" class="fchip" data-qa-followup="' +
+            esc(q) +
+            '">' +
+            esc(q) +
+            "</button>"
+          );
         })
-          .map(function (rg) {
-            return counts[rg] + " " + rg;
-          })
-          .join(", ");
-        var fxLine = fxRows
-          .map(function (m) {
-            return (
-              m.label +
-              " (" +
-              m.regime +
-              ", 5d risk " +
-              Math.round((m.change_risk_5d || 0) * 100) +
-              "%, siren " +
-              Math.round(m.anomaly_pct || 0) +
-              ")"
-            );
-          })
-          .join("; ");
-        verdict = "✓ Daily market summary";
-        sub = "all " + totalU + " unique markets · data through " + askData.data_through;
-        body =
-          "Across all " +
-          totalU +
-          " unique markets tracked (" +
-          esc(countLine) +
-          "): " +
-          esc(fxLine) +
-          ".";
-        chips = ["data through " + askData.data_through, totalU + " unique markets", "deterministic"];
-      } else {
-        verdict = "✓ Answered from today's data";
-        sub = "today's published reading · sorted by rule";
-        body =
-          esc(p.label || det.code) +
-          " is in a " +
-          esc(p.regime) +
-          " regime today (day " +
-          esc(p.days_in_regime) +
-          "). Change risk over the next five trading days: " +
-          riskPct +
-          "% (band " +
-          loPct +
-          "–" +
-          hiPct +
-          "%). Siren: " +
-          sirenPct +
-          " of 100.";
-        chips = ["data through " + askData.data_through, "filtered HMM · deterministic"];
-      }
-    } else if (r.kind === "official_fact") {
-      var ev = (askData.cb_statements || {})[r.institution] || (askData.receipts || {})[r.institution];
-      if (ev) {
-        verdict = "✓ Found on " + ev.domain;
-        sub = r.institution + " · official archive · seen " + ev.seen_date;
-        quote = ev.passage;
-        chips = receiptChips(ev);
-        srcUrl = ev.url;
-      } else {
-        verdict = "? No cached document for " + r.institution;
-        sub = "official archive";
-        body = "No official statement is cached for that institution in this static snapshot.";
-      }
-    } else if (r.kind === "direction_or_advice") {
-      verdict = "— Not something we answer";
-      sub = "sorted by rule, no model call";
-      var refLine =
-        (askData.refusals && askData.refusals.direction) ||
-        "That asks which way the price will move, and this radar never models direction — in any market, mine included.";
-      body = esc(refLine.split(". ")[0].replace(/\.$/, "") + ". Here's what's true today.");
-      chips = receiptChips(snbRec);
-      if (showDecision && askData.decision_pairs && askData.decision_pairs[det.code]) {
-        var dp = askData.decision_pairs[det.code];
-        var lcls = dp.light === "hedge" ? "crisis" : dp.light === "wait" ? "calm" : "chop";
-        adviceHtml =
-          '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">' +
-          '<div class="mono tx3" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase">Decision support — computed, not advised</div>' +
-          '<div style="margin:6px 0"><strong class="' +
-          lcls +
-          '" style="font-size:16px">' +
-          esc(dp.light.toUpperCase()) +
-          '</strong> <span class="mono tx2" style="font-size:12px">· balanced tolerance · hedge ratio ' +
-          Math.round(dp.hedge_ratio * 100) +
-          '%</span></div><div class="tx2" style="font-size:13.5px">For ' +
-          esc(p.label || det.code) +
-          " today: regime " +
-          esc(dp.regime) +
-          ", published 1-week 99% VaR " +
-          (dp.var_99_1w * 100).toFixed(1) +
-          "%, expected shortfall " +
-          (dp.es_99_1w * 100).toFixed(1) +
-          '%.</div><div class="tx3" style="font-size:12px;margin-top:4px">Review: ' +
-          esc(dp.review_trigger) +
-          ' · <a href="treasury.html">full ladder on Treasury →</a></div><div class="mono tx3" style="font-size:11px;margin-top:6px">' +
-          esc(askData.decision_disclosure || "") +
-          "</div></div>";
-      }
-    } else if (r.kind === "out_of_scope") {
-      verdict = "— Not covered";
-      sub = r.asset + " · sorted by rule, no model call";
-      var word = r.asset === "crypto" ? "Crypto" : r.asset === "equity" ? "Stocks" : "That market";
-      body =
-        word +
-        " isn't something this Ask service reads, and it never gives buying-or-selling advice in any market. Here's what's true today for the FX majors it tracks: EUR/USD, USD/CHF, GBP/USD.";
-      chips = receiptChips(snbRec);
-    } else {
-      verdict = "? Not sure what you're asking";
-      sub = "try one of the examples";
-      body =
-        "Try asking for today's summary ('Give me today's market summary'), a market reading ('What's the regime for EUR/USD today?'), an official central-bank statement ('What did the SNB say this month?'), or test a guardrail ('Should I hedge euros now?').";
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function lightToneClass(light) {
+    var l = String(light || "").toLowerCase();
+    if (l === "hedge") return "light-hedge";
+    if (l === "wait") return "light-wait";
+    return "light-watch";
+  }
+
+  function renderQaVisualCard(card, compact) {
+    if (!card || !card.type || !card.data) return "";
+    var t = card.type;
+    var d = card.data;
+
+    if (t === "hedging_plan") {
+      var lcls = lightToneClass(d.light);
+      var rowsHtml = (d.schedule || [])
+        .map(function (s) {
+          var wPct = Math.max(4, Math.min(100, Math.round((s.fraction || 0) * 100)));
+          return (
+            '<div class="qa-tranche">' +
+            '<div class="kv"><span class="mono" style="font-size:12px">' +
+            esc(s.label) +
+            '</span><span class="mono" style="font-size:12px">' +
+            esc(s.pct + "% · " + s.amountFormatted) +
+            '</span></div><div class="bar-track"><div style="width:' +
+            wPct +
+            '%;background:var(--beacon)"></div></div></div>'
+          );
+        })
+        .join("");
+
+      return (
+        '<div class="qa-panel">' +
+        '<div class="kv" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
+        '<div><span class="mono tx3" style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:block">Deterministic hedging decision support</span>' +
+        '<strong class="' +
+        esc(lcls) +
+        '" style="font-size:16px">' +
+        esc(String(d.light || "ladder").toUpperCase()) +
+        '</strong> <span class="mono tx2" style="font-size:12px">· ' +
+        esc(d.label) +
+        " · " +
+        esc(d.tolerance) +
+        " · " +
+        esc(d.horizonWeeks + "w") +
+        "</span></div>" +
+        regimePill(d.regime || "calm") +
+        "</div>" +
+        '<div class="kpi-row" style="margin-bottom:10px">' +
+        '<div class="mini-card"><div class="mlabel">Covered (' +
+        esc(d.hedgePct + "%") +
+        ')</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.coveredFormatted) +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Left open (' +
+        esc(100 - d.hedgePct + "%") +
+        ')</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.uncoveredFormatted) +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Open 99% VaR (' +
+        esc(d.horizonWeeks + "w") +
+        ')</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.uncoveredVarFormatted) +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Open 99% ES (' +
+        esc(d.horizonWeeks + "w") +
+        ')</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px;color:var(--chop)">' +
+        esc(d.uncoveredEsFormatted) +
+        "</div></div>" +
+        "</div>" +
+        (rowsHtml
+          ? '<div class="mini-card" style="margin-bottom:8px"><div class="mlabel" style="margin-bottom:6px">Tranche schedule</div>' +
+            rowsHtml +
+            "</div>"
+          : "") +
+        '<div class="tx3" style="font-size:12px;margin-top:4px">Review trigger: ' +
+        esc(d.reviewTrigger || "review weekly or on regime flip") +
+        ' · <a href="treasury.html">Open Treasury calculator →</a></div>' +
+        '<div class="mono tx3" style="font-size:10.5px;margin-top:6px">' +
+        esc(d.disclosure || "") +
+        "</div></div>"
+      );
+    }
+
+    if (t === "portfolio_allocation") {
+      var hasCap = !!d.capital;
+      var boardChips = (d.boards || [])
+        .map(function (b) {
+          return (
+            '<span class="rchip">' +
+            esc(b.label) +
+            " · " +
+            esc(Math.round(b.overallStability || 0) + "/100 " + (b.overallWord || "")) +
+            "</span>"
+          );
+        })
+        .join("");
+      var tableRows = (d.rows || [])
+        .slice(0, compact ? 8 : 14)
+        .map(function (r) {
+          return (
+            "<tr><td>" +
+            esc(r.label) +
+            "</td><td>" +
+            regimePill(r.regime) +
+            '</td><td class="num">' +
+            esc(Math.round(r.stability || 0)) +
+            '</td><td class="num">' +
+            esc(r.budgetPct + "%") +
+            '</td><td class="num">' +
+            esc(r.weightPct + "%") +
+            "</td>" +
+            (hasCap ? '<td class="num">' + esc(r.notionalFormatted || "—") + "</td>" : "") +
+            "</tr>"
+          );
+        })
+        .join("");
+
+      return (
+        '<div class="qa-panel">' +
+        '<div class="chip-row" style="margin:0 0 8px">' +
+        boardChips +
+        (hasCap
+          ? '<span class="rchip">' +
+            esc(d.capitalFormatted + " · " + d.volGoalPct + "% vol goal (2× cap)") +
+            "</span>"
+          : "") +
+        '</div><div class="mini-card scroll"><table><thead><tr><th>market</th><th>regime</th>' +
+        '<th class="num">stability</th><th class="num">risk budget</th><th class="num">weight</th>' +
+        (hasCap ? '<th class="num">notional</th>' : "") +
+        "</tr></thead><tbody>" +
+        tableRows +
+        "</tbody></table></div>" +
+        '<div class="tx3" style="font-size:12px;margin-top:6px"><a href="advisor.html">Open full Advisor sizing calculator →</a></div>' +
+        "</div>"
+      );
+    }
+
+    if (t === "comparison") {
+      var cRows = (d.rows || [])
+        .map(function (x) {
+          return (
+            "<tr><td>" +
+            esc(x.label) +
+            "</td><td>" +
+            regimePill(x.regime) +
+            '</td><td class="num">' +
+            esc(x.riskPct + "%") +
+            '</td><td class="num tx3">' +
+            esc(x.loPct + "–" + x.hiPct + "%") +
+            '</td><td class="num">' +
+            esc(x.siren) +
+            "</td>" +
+            (x.stability !== null ? '<td class="num">' + esc(x.stability) + "</td>" : "") +
+            "</tr>"
+          );
+        })
+        .join("");
+      var hasStab = (d.rows || []).some(function (x) {
+        return x.stability !== null;
+      });
+      return (
+        '<div class="mini-card scroll" style="margin-top:8px"><table><thead><tr><th>market</th><th>regime</th>' +
+        '<th class="num">5d risk</th><th class="num">90% band</th><th class="num">siren</th>' +
+        (hasStab ? '<th class="num">stability</th>' : "") +
+        "</tr></thead><tbody>" +
+        cRows +
+        "</tbody></table></div>"
+      );
+    }
+
+    if (t === "summary") {
+      var fxCards = (d.fx || [])
+        .map(function (m) {
+          return (
+            '<div class="mini-card"><div class="kv"><strong>' +
+            esc(m.label) +
+            "</strong>" +
+            regimePill(m.regime) +
+            '</div><div class="mono tx3" style="font-size:11.5px;margin-top:4px">5d risk ' +
+            esc(Math.round((m.change_risk_5d || 0) * 100) + "% · siren " + Math.round(m.anomaly_pct || 0)) +
+            "</div></div>"
+          );
+        })
+        .join("");
+      return fxCards ? '<div class="mini-grid" style="margin-top:8px">' + fxCards + "</div>" : "";
+    }
+
+    if (t === "market_list") {
+      var mRows = (d.rows || [])
+        .slice(0, compact ? 6 : 12)
+        .map(function (m) {
+          return (
+            "<tr><td>" +
+            esc(m.label) +
+            "</td><td>" +
+            regimePill(m.regime) +
+            '</td><td class="num">' +
+            esc(Math.round((m.change_risk_5d || 0) * 100) + "%") +
+            '</td><td class="num">' +
+            esc(Math.round(m.anomaly_pct || 0)) +
+            '</td><td class="num">' +
+            esc(m.days_in_regime || "—") +
+            "</td></tr>"
+          );
+        })
+        .join("");
+      return (
+        '<div class="mini-card scroll" style="margin-top:8px"><table><thead><tr><th>market</th><th>regime</th>' +
+        '<th class="num">5d risk</th><th class="num">siren</th><th class="num">days</th></tr></thead><tbody>' +
+        mRows +
+        "</tbody></table></div>"
+      );
+    }
+
+    if (t === "market_snapshot") {
+      return (
+        '<div class="kpi-row" style="margin-top:8px">' +
+        '<div class="mini-card"><div class="mlabel">Regime</div><div style="margin-top:4px">' +
+        regimePill(d.regime) +
+        ' <span class="mono tx3" style="font-size:11.5px">day ' +
+        esc(d.days || "—") +
+        "</span></div></div>" +
+        '<div class="mini-card"><div class="mlabel">5-day risk</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.riskPct + "%") +
+        ' <span class="tx3" style="font-size:11.5px">(' +
+        esc(d.loPct + "–" + d.hiPct + "%") +
+        ")</span></div></div>" +
+        '<div class="mini-card"><div class="mlabel">Siren</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.siren + " / 100") +
+        "</div></div>" +
+        (d.stability !== null
+          ? '<div class="mini-card"><div class="mlabel">Stability · Budget</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+            esc(d.stability + "/100 · " + d.budgetPct + "%") +
+            "</div></div>"
+          : '<div class="mini-card"><div class="mlabel">Consensus</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+            esc((d.agreement !== null && d.agreement !== undefined ? d.agreement : "—") + " / 3") +
+            "</div></div>") +
+        "</div>"
+      );
+    }
+
+    if (t === "cb_receipt") {
+      var quoteText = compact && d.passage && d.passage.length > 360 ? d.passage.slice(0, 360) + "…" : d.passage;
+      return (
+        '<div style="margin-top:8px">' +
+        (quoteText ? '<blockquote class="quote-box">' + esc(quoteText) + "</blockquote>" : "") +
+        (d.url
+          ? '<div style="font-size:12.5px;margin-top:6px"><a href="' +
+            esc(d.url) +
+            '" target="_blank" rel="noopener">Open official source on ' +
+            esc(d.domain || "central bank site") +
+            " ↗</a></div>"
+          : "") +
+        "</div>"
+      );
+    }
+
+    if (t === "calendar") {
+      var evRows = (d.events || [])
+        .map(function (e) {
+          return (
+            '<div class="kv" style="padding:3px 0"><span>' +
+            esc(e.label) +
+            '</span><span class="mono tx2">' +
+            esc(e.date + " (+" + e.days + "d)") +
+            "</span></div>"
+          );
+        })
+        .join("");
+      return '<div class="mini-card" style="margin-top:8px">' + evRows + "</div>";
+    }
+
+    if (t === "ledger") {
+      return (
+        '<div class="qa-panel"><div class="kpi-row">' +
+        '<div class="mini-card"><div class="mlabel">Forward test</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc("Day " + d.days_live) +
+        '</div><div class="tx3" style="font-size:11.5px">' +
+        esc(d.n_resolved + "/" + d.n_forecasts + " resolved") +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Live vs Frozen Brier</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.live_brier + " / " + d.frozen_brier) +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">90% Conformal</div><div class="mono" style="font-size:15px;font-weight:500;margin-top:3px">' +
+        esc(d.coverage_live) +
+        '</div><div class="tx3" style="font-size:11.5px">frozen ' +
+        esc(d.coverage_frozen) +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Chain head</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+        esc(d.chain_head_short) +
+        "</div></div></div>" +
+        '<div class="tx3" style="font-size:12px;margin-top:6px"><a href="proof.html">Verify SHA-256 hash chain on Proof →</a></div></div>'
+      );
+    }
+
+    if (t === "storms") {
+      return (
+        '<div class="qa-panel"><div class="kpi-row">' +
+        '<div class="mini-card"><div class="mlabel">Event date</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+        esc(d.event_date || "—") +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">First alarm</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+        esc(d.first_alarm || "—") +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Peak 5d risk</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+        esc(d.max_risk_pct !== null ? d.max_risk_pct + "%" : "—") +
+        "</div></div>" +
+        '<div class="mini-card"><div class="mlabel">Peak siren · Crisis</div><div class="mono" style="font-size:14px;font-weight:500;margin-top:3px">' +
+        esc((d.peak_siren !== null ? d.peak_siren + "/100" : "—") + " · " + d.n_crisis_days + "d") +
+        "</div></div></div>" +
+        '<div class="tx3" style="font-size:12px;margin-top:6px"><a href="storms.html">Step through full replay on Storms →</a></div></div>'
+      );
+    }
+
+    if (t === "strategy_lab") {
+      var sRows = (d.rows || [])
+        .map(function (r) {
+          var n = r.net || {};
+          var g = r.gross || {};
+          return (
+            "<tr><td class=\"mono\">" +
+            esc(r.name) +
+            '</td><td class="num">' +
+            num(n.sharpe, 2) +
+            '</td><td class="num tx3">' +
+            num(g.sharpe, 2) +
+            '</td><td class="num">' +
+            esc((Number(n.cagr || 0) * 100).toFixed(1) + "%") +
+            '</td><td class="num tx3">' +
+            esc((Number(g.cagr || 0) * 100).toFixed(1) + "%") +
+            '</td><td class="num">' +
+            esc((Number(n.max_drawdown || 0) * 100).toFixed(1) + "%") +
+            "</td></tr>"
+          );
+        })
+        .join("");
+      return (
+        '<div class="qa-panel"><div class="mini-card scroll"><table><thead><tr><th>sleeve</th>' +
+        '<th class="num">net Sharpe</th><th class="num">gross Sharpe</th>' +
+        '<th class="num">net CAGR</th><th class="num">gross CAGR</th><th class="num">max DD</th></tr></thead><tbody>' +
+        sRows +
+        "</tbody></table></div>" +
+        '<div class="tx3" style="font-size:12px;margin-top:6px">Frozen 2019+ OOS research benchmark (t+1 lag, volatility-scaled costs) · <a href="strategy-lab.html">Open Strategy Lab →</a></div></div>'
+      );
+    }
+
+    if (t === "weekly") {
+      return (
+        '<div class="mini-card" style="margin-top:8px"><div class="kv"><strong>Week of ' +
+        esc(d.date || "latest") +
+        '</strong><a href="weekly.html" style="font-size:12.5px">Read full report →</a></div></div>'
+      );
+    }
+
+    return "";
+  }
+
+  function qaFallbackAnswer(question, askData, state) {
+    var pair = (askData && askData.pairs && askData.pairs.EURUSD) || {};
+    var riskPct = Math.round((pair.change_risk_5d || 0) * 100);
+    return {
+      intent: "daily_summary",
+      verdict: "✓ Answered from today's snapshot",
+      subline: "data through " + ((askData && askData.data_through) || "today"),
+      written:
+        "EUR/USD is currently in a " +
+        (pair.regime || "calm") +
+        " regime with " +
+        riskPct +
+        "% 5-day change risk and a siren reading of " +
+        Math.round(pair.anomaly_pct || 0) +
+        " of 100.",
+      speech:
+        "Euro-dollar is in a " +
+        (pair.regime || "calm") +
+        " regime today with " +
+        riskPct +
+        " percent five-day change risk.",
+      quote: "",
+      source_url: "",
+      sources: ["today's published state"],
+      receipts: ["data through " + ((askData && askData.data_through) || "today")],
+      card: null,
+      strip: {
+        code: "EURUSD",
+        label: pair.label || "EUR/USD",
+        regime: pair.regime || "calm",
+        change_risk_5d: pair.change_risk_5d || 0,
+        risk_lo: pair.risk_lo || 0,
+        risk_hi: pair.risk_hi || 0,
+        anomaly_pct: pair.anomaly_pct || 0,
+      },
+      followups: ["Give me today's market summary"],
+      refused: false,
+      disclosure: "Educational tool. Not investment advice.",
+      next_state: state || {},
+    };
+  }
+
+  function runQaEngine(question, askData, state, options) {
+    if (window.FXRadarQA && typeof window.FXRadarQA.answer === "function") {
+      return window.FXRadarQA.answer(question, askData, state, options);
+    }
+    return qaFallbackAnswer(question, askData, state);
+  }
+
+  function renderAskCardFromReply(question, reply, showFollowups) {
+    var r = reply || {};
+    var st = r.strip;
+    var chips = r.receipts && r.receipts.length ? r.receipts : r.sources || [];
+    var cardHtml = renderQaVisualCard(r.card, false);
+    var showInlineQuote = r.quote && (!r.card || r.card.type !== "cb_receipt");
+    var stripHtml = "";
+    if (st) {
+      stripHtml =
+        '<div class="cond-strip">' +
+        regimePill(st.regime || "calm") +
+        ' <span class="mono tx2" style="font-size:12.5px">· ' +
+        esc(st.label || st.code) +
+        " · change risk " +
+        Math.round((st.change_risk_5d || 0) * 100) +
+        "% (band " +
+        Math.round((st.risk_lo || 0) * 100) +
+        "–" +
+        Math.round((st.risk_hi || 0) * 100) +
+        "%) · siren " +
+        Math.round(st.anomaly_pct || 0) +
+        "</span></div>";
     }
 
     return (
       '<div class="card qa-card"><div class="mono tx3" style="font-size:11.5px;margin-bottom:6px;overflow-wrap:anywhere">Q: ' +
       esc(question) +
       '</div><div style="font-size:17px;font-weight:500">' +
-      esc(verdict) +
+      esc(r.verdict || "") +
       '</div><div class="mono tx3" style="font-size:11.5px;margin:2px 0 10px">' +
-      esc(sub) +
+      esc(r.subline || "") +
       "</div>" +
-      (body ? '<div class="tx2" style="max-width:70ch">' + body + "</div>" : "") +
-      (quote
-        ? '<blockquote class="quote-box">' + esc(quote) + "</blockquote>"
-        : "") +
-      (chips.length || srcUrl
+      (r.written ? '<div class="tx2 qa-body">' + renderProseHtml(r.written) + "</div>" : "") +
+      (showInlineQuote ? '<blockquote class="quote-box">' + esc(r.quote) + "</blockquote>" : "") +
+      cardHtml +
+      (chips.length || r.source_url
         ? '<div class="chip-row">' +
           chips
             .map(function (c) {
               return '<span class="rchip">' + esc(c) + "</span>";
             })
             .join("") +
-          (srcUrl
+          (r.source_url && (!r.card || r.card.type !== "cb_receipt")
             ? ' <a href="' +
-              esc(srcUrl) +
+              esc(r.source_url) +
               '" target="_blank" rel="noopener" style="font-size:12px">view source ↗</a>'
             : "") +
           "</div>"
         : "") +
-      adviceHtml +
-      '<div class="cond-strip">' +
-      regimePill(p.regime || "calm") +
-      ' <span class="mono tx2" style="font-size:12.5px">· ' +
-      esc(p.label || det.code) +
-      " · change risk " +
-      riskPct +
-      "% (band " +
-      loPct +
-      "–" +
-      hiPct +
-      "%) · siren " +
-      sirenPct +
-      '</span></div><div class="tx3" style="font-size:11.5px;margin-top:8px">Educational tool. Not investment advice. Deterministic rules &amp; official document receipts.</div></div>'
+      (showFollowups ? renderFollowupChips(r.followups) : "") +
+      stripHtml +
+      '<div class="tx3" style="font-size:11.5px;margin-top:8px">' +
+      esc(r.disclosure || "Educational tool. Not investment advice.") +
+      " Deterministic rules &amp; official document receipts.</div></div>"
     );
+  }
+
+  function formatContextSummary(qaState, askData) {
+    if (!qaState || !qaState.turnCount) return "";
+    var parts = [];
+    if (qaState.lastPair) {
+      var label = qaState.lastPair;
+      if (window.FXRadarQA && typeof window.FXRadarQA.buildMarketCatalog === "function") {
+        var cat = window.FXRadarQA.buildMarketCatalog(askData);
+        if (cat.byCode[qaState.lastPair]) label = cat.byCode[qaState.lastPair].label || label;
+      }
+      parts.push(label);
+    }
+    if (qaState.lastAmount && window.FXRadarQA && typeof window.FXRadarQA.formatMoney === "function") {
+      parts.push(window.FXRadarQA.formatMoney(qaState.lastAmount, qaState.lastCurrency || "EUR"));
+    }
+    if (qaState.lastHorizonWeeks) parts.push(qaState.lastHorizonWeeks + "w");
+    if (qaState.lastTolerance) parts.push(qaState.lastTolerance);
+    return parts.length ? "Session memory · " + parts.join(" · ") : "";
   }
 
   function initAsk(gen) {
@@ -1892,13 +2032,18 @@
     fetchJSON("data/ask.json")
       .then(function (askData) {
         if (gen !== mountGen) return;
-        var history = [];
-        var showDecision = false;
+        var qaState =
+          window.FXRadarQA && typeof window.FXRadarQA.createState === "function"
+            ? window.FXRadarQA.createState()
+            : {};
+        var turns = [];
+        var decToggle = document.getElementById("ask-decision-toggle");
+        var showDecision = decToggle ? !!decToggle.checked : true;
         var copyTimer = null;
         var input = document.getElementById("ask-input");
         var form = document.getElementById("ask-form");
         var logEl = document.getElementById("ask-log");
-        var decToggle = document.getElementById("ask-decision-toggle");
+        var ctxEl = document.getElementById("ask-ctx");
         var clearBtn = document.getElementById("ask-clear");
         var copyBtn = document.getElementById("ask-copy");
         var archiveEl = document.getElementById("ask-cb-archive");
@@ -1907,24 +2052,62 @@
           input.style.minWidth = "min(160px,100%)";
         }
 
+        function updateCtxBar() {
+          if (!ctxEl) return;
+          var txt = formatContextSummary(qaState, askData);
+          if (txt) {
+            ctxEl.textContent = txt;
+            ctxEl.hidden = false;
+          } else {
+            ctxEl.textContent = "";
+            ctxEl.hidden = true;
+          }
+        }
+
         function renderLog() {
-          if (!history.length) {
+          updateCtxBar();
+          if (!turns.length) {
             logEl.innerHTML =
-              '<div class="state"><strong>Start a Q&amp;A session.</strong>Ask about today\'s regime or change risk, an official central-bank statement (SNB, ECB, Fed, BoE, BIS), or test our constitutional guardrails. Every answer stays in your session log below with verifiable receipts.</div>';
+              '<div class="state"><strong>Start a Q&amp;A session.</strong>Ask naturally about any of the 23 tracked markets, hedging plans with your own exposure amount and horizon, portfolio risk budgets, official central-bank statements (SNB, ECB, Fed, BoE, BIS), or finance concepts. Follow-ups remember your active market, amount, horizon, and tolerance.</div>';
             return;
           }
-          logEl.innerHTML = history
-            .map(function (q) {
-              return renderAskCard(q, askData, showDecision);
+          logEl.innerHTML = turns
+            .map(function (entry, idx) {
+              return renderAskCardFromReply(entry.question, entry.reply, idx === 0);
             })
             .join("");
+        }
+
+        function replayHistory() {
+          var fresh =
+            window.FXRadarQA && typeof window.FXRadarQA.createState === "function"
+              ? window.FXRadarQA.createState()
+              : {};
+          var chronological = turns.slice().reverse();
+          var rebuilt = [];
+          chronological.forEach(function (item) {
+            var rep = runQaEngine(item.question, askData, fresh, {
+              mode: "written",
+              includeDecision: showDecision,
+            });
+            fresh = rep.next_state || fresh;
+            rebuilt.unshift({ question: item.question, reply: rep });
+          });
+          qaState = fresh;
+          turns = rebuilt;
+          renderLog();
         }
 
         function submitQuestion(q) {
           var clean = (q || "").trim();
           if (!clean) return;
-          history.unshift(clean);
-          if (history.length > 25) history.pop();
+          var reply = runQaEngine(clean, askData, qaState, {
+            mode: "written",
+            includeDecision: showDecision,
+          });
+          qaState = reply.next_state || qaState;
+          turns.unshift({ question: clean, reply: reply });
+          if (turns.length > 25) turns.pop();
           if (input) input.value = "";
           renderLog();
           if (logEl && typeof logEl.scrollIntoView === "function") {
@@ -1938,6 +2121,14 @@
           form.addEventListener("submit", function (e) {
             e.preventDefault();
             submitQuestion(input.value);
+          });
+        }
+        if (logEl) {
+          logEl.addEventListener("click", function (e) {
+            var chip = e.target && e.target.closest ? e.target.closest("[data-qa-followup]") : null;
+            if (!chip) return;
+            var followQ = chip.getAttribute("data-qa-followup");
+            if (followQ) submitQuestion(followQ);
           });
         }
         var cleanupWhisper = bindLocalWhisper({
@@ -1960,20 +2151,24 @@
         if (decToggle) {
           decToggle.addEventListener("change", function () {
             showDecision = !!decToggle.checked;
-            renderLog();
+            if (turns.length) replayHistory();
           });
         }
         if (clearBtn) {
           clearBtn.addEventListener("click", function () {
-            history = [];
+            turns = [];
+            qaState =
+              window.FXRadarQA && typeof window.FXRadarQA.createState === "function"
+                ? window.FXRadarQA.createState()
+                : {};
             renderLog();
           });
         }
         if (copyBtn) {
           copyBtn.addEventListener("click", function () {
-            var txt = history
-              .map(function (q, i) {
-                return i + 1 + ". " + q;
+            var txt = turns
+              .map(function (entry, i) {
+                return i + 1 + ". " + entry.question;
               })
               .join("\n");
             if (navigator.clipboard && txt) {
@@ -2492,417 +2687,35 @@
           }
         });
 
-        function allMarketsFlat() {
-          var seen = {};
-          var list = [];
-          ["fx", "g10", "em", "crypto"].forEach(function (u) {
-            var block = ovData.universes && ovData.universes[u];
-            if (!block) return;
-            block.order.forEach(function (code) {
-              if (!seen[code]) {
-                seen[code] = true;
-                list.push({ code: code, uni: block.label, p: block.pairs[code] });
-              }
-            });
-          });
-          return list;
-        }
+        var qaState =
+          window.FXRadarQA && typeof window.FXRadarQA.createState === "function"
+            ? window.FXRadarQA.createState()
+            : {};
 
         function answerAvatar(rawQ) {
-          var q = (rawQ || "").trim();
-          var low = q.toLowerCase();
-          var flat = allMarketsFlat();
-          var led = askData.ledger || {};
-
-          // 1. Constitutional direction / advice guard
-          for (var i = 0; i < ADVICE_PATTERNS.length; i++) {
-            if (ADVICE_PATTERNS[i].test(low)) {
-              var isAdv = /\b(should i|shall i|invest|hedge now|soll ich|dois-je|advise|advice)\b/.test(low);
-              return {
-                text:
-                  (askData.refusals && askData.refusals[isAdv ? "advice" : "direction"]) ||
-                  "This radar never models price direction or gives personal investment advice.",
-                sources: [],
-                cardHtml: "",
-                refused: true,
-              };
-            }
-          }
-
-          // 2. Greeting / full briefing (unless a specific pair is named)
-          var namesSpecificPair = false;
-          PAIR_WORD_MAP.forEach(function (entry) {
-            if (new RegExp("\\b" + entry[0] + "\\b").test(low)) namesSpecificPair = true;
+          var reply = runQaEngine(rawQ, askData, qaState, {
+            mode: "speech",
+            includeDecision: true,
           });
-          flat.forEach(function (item) {
-            if (low.replace(/[^a-z0-9]/g, "").indexOf(item.code.toLowerCase()) >= 0) namesSpecificPair = true;
-          });
-          if (
-            !namesSpecificPair &&
-            /\b(briefing|summary|summarize|summarise|recap|overview|today's|update|hello|hi|status)\b/.test(low) &&
-            !/\b(ecb|snb|fed|boe|bis|compare|vs|calm|crisis|ledger|hmm)\b/.test(low)
-          ) {
-            var fx = ovData.universes.fx;
-            var mini = fx
-              ? '<div class="mini-grid">' +
-                fx.order
-                  .map(function (c) {
-                    var m = fx.pairs[c];
-                    return (
-                      '<div class="mini-card"><div class="kv"><strong>' +
-                      esc(m.label) +
-                      "</strong>" +
-                      regimePill(m.regime) +
-                      '</div><div class="mono tx3" style="font-size:11.5px;margin-top:4px">risk ' +
-                      Math.round((m.change_risk_5d || 0) * 100) +
-                      "% · siren " +
-                      Math.round(m.anomaly_pct || 0) +
-                      "</div></div>"
-                    );
-                  })
-                  .join("") +
-                "</div>"
-              : "";
-            return {
-              text: askData.greeting || "FX Regime Radar briefing ready.",
-              sources: ["today's published state (" + askData.data_through + ")", "the sealed forecast ledger"],
-              cardHtml: mini,
-            };
-          }
-
-          // 3. Compare two markets ("euro vs pound", "compare EUR/USD and USD/CHF")
-          if (/\b(vs|versus|compare|higher risk|riskier|which.*highest)\b/.test(low)) {
-            var mentioned = [];
-            PAIR_WORD_MAP.forEach(function (entry) {
-              if (new RegExp("\\b" + entry[0] + "\\b").test(low)) {
-                if (mentioned.indexOf(entry[1]) < 0) mentioned.push(entry[1]);
-              }
-            });
-            flat.forEach(function (item) {
-              var c = item.code.toLowerCase();
-              if (low.replace(/[^a-z0-9]/g, "").indexOf(c) >= 0 && mentioned.indexOf(item.code) < 0) {
-                mentioned.push(item.code);
-              }
-            });
-            if (mentioned.length >= 2) {
-              var mA = flat.find(function (x) { return x.code === mentioned[0]; });
-              var mB = flat.find(function (x) { return x.code === mentioned[1]; });
-              if (mA && mB) {
-                var rA = mA.p.change_risk_5d || 0;
-                var rB = mB.p.change_risk_5d || 0;
-                var lead = rA === rB ? "Both carry the same 5-day change risk today" : (rA > rB ? mA.p.label : mB.p.label) + " carries the higher 5-day change risk today — a reading, not a forecast";
-                var cmp =
-                  '<div class="mini-card scroll"><table><thead><tr><th>market</th><th>regime</th><th class="num">5d risk</th><th class="num">siren</th></tr></thead><tbody>' +
-                  [mA.p, mB.p]
-                    .map(function (x) {
-                      return (
-                        "<tr><td>" +
-                        esc(x.label) +
-                        "</td><td>" +
-                        regimePill(x.regime) +
-                        '</td><td class="num">' +
-                        num(x.change_risk_5d, 2) +
-                        '</td><td class="num">' +
-                        Math.round(x.anomaly_pct || 0) +
-                        "</td></tr>"
-                      );
-                    })
-                    .join("") +
-                  "</tbody></table></div>";
-                return {
-                  text:
-                    mA.p.label +
-                    " is " +
-                    mA.p.regime +
-                    " (change risk " +
-                    num(rA, 2) +
-                    ", siren " +
-                    Math.round(mA.p.anomaly_pct || 0) +
-                    "), while " +
-                    mB.p.label +
-                    " is " +
-                    mB.p.regime +
-                    " (change risk " +
-                    num(rB, 2) +
-                    ", siren " +
-                    Math.round(mB.p.anomaly_pct || 0) +
-                    "). " +
-                    lead +
-                    ".",
-                  sources: ["today's published state across markets"],
-                  cardHtml: cmp,
-                };
-              }
-            }
-            var sorted = flat.slice().sort(function (a, b) {
-              return (b.p.change_risk_5d || 0) - (a.p.change_risk_5d || 0);
-            });
-            var top = sorted[0];
-            return {
-              text:
-                "Across all " +
-                flat.length +
-                " unique markets tracked, " +
-                top.p.label +
-                " has the highest 5-day change risk today at " +
-                num(top.p.change_risk_5d, 2) +
-                " (" +
-                top.p.regime +
-                " regime, siren " +
-                Math.round(top.p.anomaly_pct || 0) +
-                ").",
-              sources: ["today's published state across markets"],
-              cardHtml: "",
-            };
-          }
-
-          // 4. Which markets are calm / chop / trend / crisis?
-          for (var rIdx = 0; rIdx < REGIMES.length; rIdx++) {
-            var rg = REGIMES[rIdx];
-            if (new RegExp("\\bwhich\\b.*\\b" + rg + "\\b|\\bmarkets.*\\b" + rg + "\\b|\\bhow many.*\\b" + rg + "\\b").test(low)) {
-              var hits = flat.filter(function (x) {
-                return x.p.regime === rg;
-              });
-              var names = hits
-                .map(function (x) {
-                  return x.p.label;
-                })
-                .join(", ");
-              return {
-                text:
-                  hits.length +
-                  " of " +
-                  flat.length +
-                  " tracked markets are in a " +
-                  rg +
-                  " regime today" +
-                  (hits.length ? ": " + names + "." : "."),
-                sources: ["today's published state across markets"],
-                cardHtml: "",
-              };
-            }
-          }
-
-          // 5. Scheduled events ("when is the next ECB / SNB / FOMC / BoE / CPI / NFP?")
-          if (/\b(next|when|meeting|calendar|event|nfp|cpi|fomc|ecb|snb|boe)\b/.test(low) && !DOC_VERB_RE.test(low)) {
-            var evs = askData.events || [];
-            var want = null;
-            ["SNB", "ECB", "FOMC", "BOE", "CPI", "NFP"].forEach(function (k) {
-              if (low.indexOf(k.toLowerCase()) >= 0 || (k === "FOMC" && /\bfed\b/.test(low))) want = k;
-            });
-            var matched = want
-              ? evs.filter(function (e) {
-                  return e.type === want;
-                })
-              : evs.slice(0, 4);
-            if (matched.length) {
-              var e0 = matched[0];
-              return {
-                text:
-                  "The next scheduled " +
-                  (EVENT_LABELS[e0.type] || e0.type) +
-                  " on file is " +
-                  e0.date +
-                  " (" +
-                  e0.days +
-                  " calendar days after the " +
-                  askData.data_through +
-                  " close). Scheduled dates only — surprises have no calendar.",
-                sources: ["the economic calendar"],
-                cardHtml:
-                  '<div class="mini-card">' +
-                  matched
-                    .map(function (e) {
-                      return (
-                        '<div class="kv"><span>' +
-                        esc(EVENT_LABELS[e.type] || e.type) +
-                        '</span><span class="mono">' +
-                        esc(e.date) +
-                        " (+" +
-                        e.days +
-                        "d)</span></div>"
-                      );
-                    })
-                    .join("") +
-                  "</div>",
-              };
-            }
-          }
-
-          // 6. Official CB statement fact
-          var rAsk = routeAskQuestion(q, askData);
-          if (rAsk.kind === "official_fact") {
-            var evRec = (askData.cb_statements || {})[rAsk.institution] || (askData.receipts || {})[rAsk.institution];
-            if (evRec) {
-              return {
-                text:
-                  "From the official " +
-                  rAsk.institution +
-                  " document on " +
-                  evRec.domain +
-                  " (seen " +
-                  evRec.seen_date +
-                  "): “" +
-                  evRec.passage +
-                  "”",
-                sources: [evRec.domain + " · sha " + evRec.content_sha256.slice(0, 8)],
-                cardHtml:
-                  '<div class="mini-card"><a href="' +
-                  esc(evRec.url) +
-                  '" target="_blank" rel="noopener">Open official source on ' +
-                  esc(evRec.domain) +
-                  " ↗</a></div>",
-              };
-            }
-          }
-
-          // 7. Ledger / proof / Brier / coverage
-          if (/\b(ledger|proof|verify|brier|pr-auc|coverage|hash|chain|record|frozen)\b/.test(low)) {
-            return {
-              text:
-                "The live forward-test ledger has been running for " +
-                (led.days_live || 0) +
-                " days (" +
-                (led.n_forecasts || 0) +
-                " forecasts sealed, " +
-                (led.n_resolved || 0) +
-                " resolved). Live Brier is " +
-                (led.live_brier !== null ? num(led.live_brier, 3) : "pending") +
-                ", versus frozen 2019+ test Brier " +
-                num(led.frozen_brier, 3) +
-                " and PR-AUC " +
-                num(led.frozen_pr_auc, 3) +
-                ". Empirical 90% conformal coverage is " +
-                (led.coverage_frozen ? (led.coverage_frozen * 100).toFixed(1) + "%" : "—") +
-                ". Chain head " +
-                (led.chain_head_short || "—") +
-                " is verified.",
-              sources: ["the sealed forecast ledger", "the conformal coverage record"],
-              cardHtml: '<div class="mini-card"><a href="proof.html">Verify SHA-256 hash chain on Proof →</a></div>',
-            };
-          }
-
-          // 8. Treasury light
-          if (/\b(treasury|light|hedge|ladder|wait|var|shortfall)\b/.test(low)) {
-            var dPair = detectPairFromAsk(q, askData);
-            var dp = (askData.decision_pairs || {})[dPair.code] || (askData.decision_pairs || {}).EURUSD;
-            if (dp) {
-              return {
-                text:
-                  "For " +
-                  (dPair.blk ? dPair.blk.label : dPair.code) +
-                  ", the published treasury light is " +
-                  dp.light.toUpperCase() +
-                  " (regime: " +
-                  dp.regime +
-                  ", 1-week 99% VaR " +
-                  (dp.var_99_1w * 100).toFixed(1) +
-                  "%, expected shortfall " +
-                  (dp.es_99_1w * 100).toFixed(1) +
-                  "%). This reflects move-size risk only, never price direction.",
-                sources: ["the treasury rule table"],
-                cardHtml: '<div class="mini-card"><a href="treasury.html">Open Treasury calculator →</a></div>',
-              };
-            }
-          }
-
-          // 9. Named market lookup
-          var explicitPair = false;
-          PAIR_WORD_MAP.forEach(function (entry) {
-            if (new RegExp("\\b" + entry[0] + "\\b").test(low)) explicitPair = true;
-          });
-          flat.forEach(function (item) {
-            if (low.replace(/[^a-z0-9]/g, "").indexOf(item.code.toLowerCase()) >= 0) explicitPair = true;
-          });
-          if (explicitPair) {
-            var det = detectPairFromAsk(q, askData);
-            var m = det && det.blk;
-            if (!m) {
-              return {
-                text: "That pair is not in today's published snapshot.",
-                sources: [],
-                cardHtml: "",
-              };
-            }
-            return {
-              text:
-                m.label +
-                " is in a " +
-                m.regime +
-                " regime as of " +
-                askData.data_through +
-                " (day " +
-                m.days_in_regime +
-                ", confidence " +
-                Math.round((m.regime_prob || 0) * 100) +
-                "%). 5-day change risk is " +
-                num(m.change_risk_5d, 2) +
-                " (90% band " +
-                num(m.risk_lo, 2) +
-                " to " +
-                num(m.risk_hi, 2) +
-                "), siren is " +
-                Math.round(m.anomaly_pct || 0) +
-                " of 100, and model consensus is " +
-                (m.agreement !== null ? m.agreement + " of 3" : "unavailable") +
-                ".",
-              sources: ["today's published state (" + askData.data_through + ")"],
-              cardHtml:
-                '<div class="mini-card"><div class="kv"><strong>' +
-                esc(m.label) +
-                "</strong>" +
-                regimePill(m.regime) +
-                '</div><div class="mono tx3" style="font-size:12px;margin-top:4px">change risk ' +
-                num(m.change_risk_5d, 2) +
-                " (" +
-                num(m.risk_lo, 2) +
-                "–" +
-                num(m.risk_hi, 2) +
-                ") · siren " +
-                Math.round(m.anomaly_pct || 0) +
-                "/100</div></div>",
-            };
-          }
-
-          // 10. Methodology FAQ match from docs/avatar_knowledge.md
-          var faq = askData.faq || [];
-          var bestFaq = null;
-          var bestScore = 0;
-          var qWords = low.split(/[^a-z-]+/);
-          faq.forEach(function (item) {
-            var sc = 0;
-            (item.keywords || []).forEach(function (kw) {
-              if (qWords.indexOf(kw) >= 0 || (kw.length > 4 && low.indexOf(kw) >= 0)) sc++;
-            });
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestFaq = item;
-            }
-          });
-          if (bestFaq && bestScore >= 1) {
-            return {
-              text: bestFaq.answer,
-              sources: ["the methodology notes"],
-              cardHtml: "",
-            };
-          }
-
+          qaState = reply.next_state || qaState;
+          var cardHtml = renderQaVisualCard(reply.card, true);
+          var sources = reply.sources && reply.sources.length ? reply.sources : reply.receipts || [];
           return {
-            text:
-              (askData.refusals && askData.refusals.off_topic) ||
-              "I only speak from the radar's published numbers and methodology notes. Ask about a market's regime, compare two pairs, check the next central-bank event, or ask about the live ledger.",
-            sources: [],
-            cardHtml: "",
-            refused: true,
+            text: reply.written || reply.speech || "",
+            speech: reply.speech || reply.written || "",
+            sources: sources,
+            cardHtml: cardHtml,
+            followups: reply.followups || [],
+            refused: !!reply.refused,
           };
         }
 
-        function appendMsg(role, text, sources, cardHtml, refused, bringIntoView) {
+        function appendMsg(role, text, sources, cardHtml, refused, bringIntoView, followups) {
           if (!logEl) return;
           var div = document.createElement("div");
           div.className = "av-msg " + role;
           if (div.style) div.style.overflowWrap = "break-word";
-          var html = "<div>" + esc(text) + "</div>";
+          var html = role === "bot" ? '<div class="qa-body">' + renderProseHtml(text) + "</div>" : "<div>" + esc(text) + "</div>";
           if (cardHtml) html += '<div style="margin-top:8px">' + cardHtml + "</div>";
           if (sources && sources.length) {
             html +=
@@ -2913,8 +2726,12 @@
                 })
                 .join("") +
               "</div>";
-          } else if (role === "bot" && refused) {
+          }
+          if (role === "bot" && refused) {
             html += '<div class="mono tx3" style="font-size:10.5px;margin-top:6px">constitutional gate · no market opinion generated</div>';
+          }
+          if (role === "bot" && followups && followups.length) {
+            html += renderFollowupChips(followups);
           }
           div.innerHTML = html;
           logEl.appendChild(div);
@@ -2938,18 +2755,19 @@
           var clean = (q || "").trim();
           if (!clean) return;
           activeLangHint = detectSpeechLang(clean);
-          appendMsg("user", clean, null, "", false, false);
+          appendMsg("user", clean, null, "", false, false, null);
           if (input) input.value = "";
           var ans = answerAvatar(clean);
-          lastBotText = ans.text;
-          appendMsg("bot", ans.text, ans.sources, ans.cardHtml, ans.refused, true);
-          speakText(ans.text, false);
+          var spoken = ans.speech || ans.text;
+          lastBotText = spoken;
+          appendMsg("bot", ans.text, ans.sources, ans.cardHtml, ans.refused, true, ans.followups);
+          speakText(spoken, false);
         }
 
         // Initial greeting
         function showGreeting() {
           logEl.innerHTML = "";
-          var fx = ovData.universes && ovData.universes.fx;
+          var fx = ovData && ovData.universes && ovData.universes.fx;
           var mini = fx
             ? '<div class="mini-grid">' +
               fx.order
@@ -2971,20 +2789,42 @@
               "</div>"
             : "";
           var greetingText = askData.greeting || "Hello — I am FX Regime Radar's AI presenter.";
-          lastBotText = greetingText;
+          lastBotText =
+            window.FXRadarQA && typeof window.FXRadarQA.toSpeechText === "function"
+              ? window.FXRadarQA.toSpeechText(greetingText, 4)
+              : greetingText;
           appendMsg(
             "bot",
             greetingText,
             ["today's published state (" + askData.data_through + ")", "the sealed forecast ledger"],
-            mini
+            mini,
+            false,
+            false,
+            [
+              "Should I hedge €500k EUR/USD over 4 weeks?",
+              "How should I allocate risk across FX and crypto right now?",
+              "What did the SNB say?",
+            ]
           );
         }
         showGreeting();
+        if (logEl) {
+          logEl.addEventListener("click", function (e) {
+            var chip = e.target && e.target.closest ? e.target.closest("[data-qa-followup]") : null;
+            if (!chip) return;
+            var followQ = chip.getAttribute("data-qa-followup");
+            if (followQ) send(followQ);
+          });
+        }
         var clearAvBtn = document.getElementById("av-clear");
         if (clearAvBtn) {
           clearAvBtn.addEventListener("click", function () {
             if ("speechSynthesis" in window) window.speechSynthesis.cancel();
             setSpeaking(false);
+            qaState =
+              window.FXRadarQA && typeof window.FXRadarQA.createState === "function"
+                ? window.FXRadarQA.createState()
+                : {};
             showGreeting();
           });
         }
