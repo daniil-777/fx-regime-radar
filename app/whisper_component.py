@@ -617,6 +617,85 @@ export default function (component) {
     updateModelBadge();
   });
 
+  const FEMALE_VOICES = {
+    en: [
+      /\bava\b.*(premium|enhanced|natural|neural)/i,
+      /\bzoe\b.*(premium|enhanced|natural|neural)/i,
+      /\bserena\b.*(premium|enhanced|natural|neural)/i,
+      /\bsamantha\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(aria|jenny|sonia|libby|emma|ava|natasha|clara)\b/i,
+      /google\s+uk\s+english\s+female/i,
+      /google\s+us\s+english/i,
+      /\b(ava|zoe|serena|samantha|karen|allison|moira|tessa|fiona|martha|victoria|catherine|stephanie|aria|jenny|sonia|libby|joanna|amy|emma|salli|susan|zira|hazel)\b/i,
+      /\bfemale\b/i,
+    ],
+    de: [
+      /\banna\b.*(premium|enhanced|natural|neural)/i,
+      /\bpetra\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(katja|amala|tanja|elke|hedda)\b/i,
+      /google\s+deutsch/i,
+      /\b(anna|petra|helena|vicki|katja|amala|tanja|ingrid|marlene|hedda)\b/i,
+      /\bfemale\b/i,
+    ],
+    fr: [
+      /\bam[eé]lie\b.*(premium|enhanced|natural|neural)/i,
+      /\baudrey\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(denise|eloise|brigitte|celeste|julie|hortense)\b/i,
+      /google\s+fran[cç]ais/i,
+      /\b(am[eé]lie|audrey|aur[eé]lie|marie|denise|brigitte|c[eé]leste|celeste|julie|hortense|virginie)\b/i,
+      /\bfemale\b/i,
+    ],
+  };
+  const MALE_VOICE_RE =
+    /\b(daniel|alex|fred|aaron|albert|arthur|gordon|oliver|ralph|rishi|guy|christopher|eric|roger|steffan|ryan|thomas|george|mark|david|james|richard|markus|martin|yannick|conrad|killian|nicolas|henri|r[eé]my|alain|paul|male)\b/i;
+
+  function detectTtsLang(text) {
+    const sel = (langSel && langSel.value) || savedPrefs.lang || "auto";
+    if (sel === "german") return "de";
+    if (sel === "french") return "fr";
+    if (sel === "english") return "en";
+    const low = String(text || "").toLowerCase();
+    if (/[äöüß]|\b(und|nicht|heute|zusammenfassung|schweizer|markt)\b/.test(low)) return "de";
+    if (/[éèêçàù]|\b(aujourd|march[eé]|r[eé]gime|banque|taux|résumé)\b/.test(low)) return "fr";
+    return "en";
+  }
+
+  function pickFemaleVoice(langCode) {
+    if (!("speechSynthesis" in window) || typeof window.speechSynthesis.getVoices !== "function") {
+      return null;
+    }
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    const code = langCode === "de" || langCode === "fr" ? langCode : "en";
+    const langRx = new RegExp(`^${code}(?:[-_]|$)`, "i");
+    let pool = voices.filter((v) => langRx.test(String(v.lang || "")));
+    if (!pool.length) pool = voices;
+    const prefs = FEMALE_VOICES[code] || FEMALE_VOICES.en;
+    let best = null;
+    let bestScore = -999;
+    for (const v of pool) {
+      const name = String(v.name || "");
+      let score = 0;
+      if (MALE_VOICE_RE.test(name)) score -= 80;
+      for (let i = 0; i < prefs.length; i++) {
+        if (prefs[i].test(name)) {
+          score += 120 - i * 8;
+          break;
+        }
+      }
+      if (/premium|enhanced|natural|neural|online/i.test(name) && !MALE_VOICE_RE.test(name)) {
+        score += 18;
+      }
+      if (v.localService) score += 4;
+      if (code === "en" && /^en[-_](US|GB)$/i.test(String(v.lang || ""))) score += 6;
+      if (score > bestScore) {
+        bestScore = score;
+        best = v;
+      }
+    }
+    return best;
+  }
+
   // Optional browser speech synthesis (for Briefing grounded avatar replies)
   if (data && data.speak_enabled && data.speak_text && data.speak_nonce) {
     const nKey = `${instanceKey}:${data.speak_nonce}`;
@@ -624,8 +703,18 @@ export default function (component) {
       store.spokenNonces[nKey] = true;
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(String(data.speak_text));
-        utter.rate = 1.02;
+        const text = String(data.speak_text).replace(/[—·]/g, ", ");
+        const langCode = detectTtsLang(text);
+        const utter = new SpeechSynthesisUtterance(text);
+        const chosen = pickFemaleVoice(langCode);
+        if (chosen) {
+          utter.voice = chosen;
+          if (chosen.lang) utter.lang = chosen.lang;
+        } else {
+          utter.lang = langCode === "de" ? "de-DE" : langCode === "fr" ? "fr-FR" : "en-US";
+        }
+        utter.rate = 1.01;
+        utter.pitch = 1.02;
         utter.onstart = () => {
           if (!disposed && stopTtsBtn) stopTtsBtn.hidden = false;
         };

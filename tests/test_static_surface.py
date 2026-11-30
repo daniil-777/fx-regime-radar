@@ -134,12 +134,19 @@ def test_overview_ask_and_briefing_expose_summary_qa_and_avatar_chat(state: dict
     assert "Give me today&#x27;s market summary" in ask_html
 
     br_html = bs.page_briefing(state)
-    assert 'id="av-face"' in br_html
-    assert 'id="av-mouth"' in br_html
+    assert 'id="av-portrait"' in br_html
+    assert 'src="presenter.webp"' in br_html
+    assert 'width="220" height="220"' in br_html
+    assert 'id="av-wave"' in br_html
+    assert 'id="av-speak-btn"' in br_html
     assert 'id="av-form"' in br_html
     assert 'id="av-voice"' in br_html
     assert 'id="av-mic"' in br_html
     assert 'id="av-mode-live"' in br_html
+    assert (
+        "You are interacting with an AI presenter. Educational tool. Not investment advice."
+        in br_html
+    )
 
 
 def test_all_pairs_preserves_fx_majors_over_g10_overlap(state: dict) -> None:

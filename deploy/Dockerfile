@@ -49,6 +49,7 @@ COPY --chown=radar:radar prompts ./prompts
 COPY --chown=radar:radar ask ./ask
 COPY --chown=radar:radar data ./data
 COPY --chown=radar:radar public ./public
+COPY --chown=radar:radar assets/presenter.webp ./assets/presenter.webp
 COPY --chown=radar:radar .streamlit ./.streamlit
 COPY --chown=radar:radar app ./app
 

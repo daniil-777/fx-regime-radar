@@ -31,10 +31,15 @@ body{background:var(--nimbus);color:var(--tx1);font-family:var(--sans);font-size
 .stage{position:relative;aspect-ratio:4/3;max-height:56vh;background:var(--nimbus);
   display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;display:none}
-.disc{display:flex;align-items:center;justify-content:center}
-#eye-l,#eye-r{transform-box:fill-box;transform-origin:center}
-.blink #eye-l,.blink #eye-r{transform:scaleY(0.12)}
-@media (prefers-reduced-motion:reduce){#mouth{height:4px !important}.blink #eye-l,.blink #eye-r{transform:none}}
+.disc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.portrait-frame{position:relative;width:236px;height:236px;display:grid;place-items:center}
+.portrait-clip{width:220px;height:220px;border-radius:50%;overflow:hidden;background:var(--front);
+  border:1px solid var(--line)}
+.portrait-img{display:block;width:220px;height:220px;object-fit:cover;object-position:center 20%;
+  will-change:transform;transform-origin:center 38%}
+.ring-svg{position:absolute;inset:0;width:236px;height:236px;pointer-events:none}
+.voice-wave{display:block;width:168px;height:26px}
+@media (prefers-reduced-motion:reduce){.portrait-img{transform:none !important}}
 .pulse{animation:lp 2.4s ease-in-out infinite}
 @keyframes lp{0%,100%{opacity:0.9}50%{opacity:0.35}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
@@ -187,48 +192,20 @@ button.voice[aria-pressed="true"] svg{animation:lp 2.4s ease-in-out infinite}
     <div class="stage">
       <video id="video" autoplay playsinline></video>
       <div class="disc" id="disc">
-        <!-- the keyless face: a drawn presenter in the token palette. The vendor's photoreal
-             video replaces this whole element when a face vendor is configured. -->
-        <svg id="face" viewBox="0 0 240 240" width="230" height="230" role="img" aria-label="AI presenter">
-          <defs>
-            <clipPath id="portrait"><circle cx="120" cy="120" r="112"/></clipPath>
-          </defs>
-          <circle cx="120" cy="120" r="112" fill="var(--front)"/>
-          <circle cx="120" cy="120" r="112" fill="none" stroke="var(--line)" stroke-width="1.5"/>
-          <g clip-path="url(#portrait)">
-            <!-- shoulders -->
-            <path d="M 40 240 Q 46 168 120 168 Q 194 168 200 240 Z" fill="var(--nimbus)"/>
-            <path d="M 40 240 Q 46 168 120 168 Q 194 168 200 240" fill="none" stroke="var(--line)" stroke-width="1.5"/>
-            <!-- collar accent -->
-            <path d="M 96 176 L 120 196 L 144 176" fill="none" stroke="var(--tx3)" stroke-width="2"/>
-            <!-- head -->
-            <circle id="head" cx="120" cy="104" r="52" fill="var(--nimbus)" stroke="var(--line)" stroke-width="1.5"/>
-            <!-- hair cap -->
-            <path d="M 68 104 A 52 52 0 0 1 172 104 L 172 96 Q 168 56 120 54 Q 72 56 68 96 Z" fill="var(--front)"/>
-            <!-- eyes (blink by squashing ry) -->
-            <ellipse id="eye-l" cx="100" cy="102" rx="6.5" ry="7" fill="var(--tx1)"/>
-            <ellipse id="eye-r" cx="140" cy="102" rx="6.5" ry="7" fill="var(--tx1)"/>
-            <circle cx="102.5" cy="99.5" r="1.8" fill="var(--front)"/>
-            <circle cx="142.5" cy="99.5" r="1.8" fill="var(--front)"/>
-            <!-- brows -->
-            <path d="M 92 88 Q 100 84 108 88" fill="none" stroke="var(--tx2)" stroke-width="2.5" stroke-linecap="round"/>
-            <path d="M 132 88 Q 140 84 148 88" fill="none" stroke="var(--tx2)" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- nose hint -->
-            <path d="M 120 104 L 118 116" stroke="var(--tx3)" stroke-width="2" stroke-linecap="round" fill="none"/>
-            <!-- mouth: height animates while speaking -->
-            <path id="smile" d="M 106 128 Q 120 136 134 128" fill="none" stroke="var(--tx1)" stroke-width="3.5" stroke-linecap="round" opacity="0.92"/>
-            <rect id="mouth" x="104" y="128" width="32" height="4" rx="2" fill="var(--tx1)" opacity="0.92" style="display:none"/>
-            <!-- headset: the presenter's tell -->
-            <path d="M 66 96 A 56 56 0 0 1 174 96" fill="none" stroke="var(--beacon)" stroke-width="3" stroke-linecap="round"/>
-            <rect x="61" y="94" width="9" height="20" rx="4.5" fill="var(--beacon)"/>
-            <rect x="170" y="94" width="9" height="20" rx="4.5" fill="var(--beacon)"/>
-            <path d="M 170 112 Q 164 132 146 136" fill="none" stroke="var(--beacon)" stroke-width="2.5" stroke-linecap="round"/>
-            <circle id="mic" cx="143" cy="137" r="3.5" fill="var(--beacon)"/>
-          </g>
-          <!-- regime ring: wears today's lead regime colour -->
-          <circle id="ring" cx="120" cy="120" r="112" fill="none" stroke="var(--calm)" stroke-width="2.5"
-                  stroke-dasharray="52 651" stroke-linecap="round" transform="rotate(-64 120 120)" opacity="0.9"/>
-        </svg>
+        <!-- the free studio presenter: photorealistic studio portrait framed by today's regime ring.
+             The vendor's live WebRTC <video> replaces this element whenever video streaming is active. -->
+        <div class="portrait-frame">
+          <svg id="face" class="ring-svg" viewBox="0 0 240 240" width="236" height="236" aria-hidden="true">
+            <circle cx="120" cy="120" r="114" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+            <circle id="ring" cx="120" cy="120" r="114" fill="none" stroke="var(--calm)" stroke-width="2.5"
+                    stroke-dasharray="140 576" stroke-linecap="round" transform="rotate(-90 120 120)" opacity="0.85"/>
+          </svg>
+          <div class="portrait-clip">
+            <img id="face-portrait" class="portrait-img" src="/presenter.webp" width="220" height="220"
+                 alt="FX Regime Radar AI studio presenter" decoding="async">
+          </div>
+        </div>
+        <canvas id="voice-wave" class="voice-wave" width="168" height="26" aria-hidden="true"></canvas>
       </div>
       <div class="status"><span class="dot pulse" id="live"></span><span id="status">ready</span></div>
     </div>
@@ -446,13 +423,52 @@ function addMsg(role,text,meta){
   $("log").appendChild(d);$("log").scrollTop=$("log").scrollHeight;
   return d;
 }
+const FEMALE_VOICES={
+  en:[/\bava\b.*(premium|enhanced|natural|neural)/i,/\bzoe\b.*(premium|enhanced|natural|neural)/i,
+      /\bserena\b.*(premium|enhanced|natural|neural)/i,/\bsamantha\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(aria|jenny|sonia|libby|emma|ava|natasha|clara)\b/i,/google\s+uk\s+english\s+female/i,
+      /google\s+us\s+english/i,/\b(ava|zoe|serena|samantha|karen|allison|moira|tessa|fiona|martha|victoria|catherine|stephanie|aria|jenny|sonia|libby|joanna|amy|emma|salli|susan|zira|hazel)\b/i,/\bfemale\b/i],
+  de:[/\banna\b.*(premium|enhanced|natural|neural)/i,/\bpetra\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(katja|amala|tanja|elke|hedda)\b/i,/google\s+deutsch/i,
+      /\b(anna|petra|helena|vicki|katja|amala|tanja|ingrid|marlene|hedda)\b/i,/\bfemale\b/i],
+  fr:[/\bam[eé]lie\b.*(premium|enhanced|natural|neural)/i,/\baudrey\b.*(premium|enhanced|natural|neural)/i,
+      /microsoft\s+(denise|eloise|brigitte|celeste|julie|hortense)\b/i,/google\s+fran[cç]ais/i,
+      /\b(am[eé]lie|audrey|aur[eé]lie|marie|denise|brigitte|c[eé]leste|celeste|julie|hortense|virginie)\b/i,/\bfemale\b/i],
+};
+const MALE_VOICE_RE=/\b(daniel|alex|fred|aaron|albert|arthur|gordon|oliver|ralph|rishi|guy|christopher|eric|roger|steffan|ryan|thomas|george|mark|david|james|richard|markus|martin|yannick|conrad|killian|nicolas|henri|r[eé]my|alain|paul|male)\b/i;
+function pickFemaleVoice(langCode){
+  if(!("speechSynthesis" in window)||typeof speechSynthesis.getVoices!=="function")return null;
+  const voices=speechSynthesis.getVoices()||[];
+  if(!voices.length)return null;
+  const code=langCode==="de"||langCode==="fr"?langCode:"en";
+  const langRx=new RegExp("^"+code+"(?:[-_]|$)","i");
+  let pool=voices.filter(v=>langRx.test(String(v.lang||"")));
+  if(!pool.length)pool=voices;
+  const prefs=FEMALE_VOICES[code]||FEMALE_VOICES.en;
+  let best=null,bestScore=-999;
+  for(const v of pool){
+    const name=String(v.name||"");
+    let sc=0;
+    if(MALE_VOICE_RE.test(name))sc-=80;
+    for(let i=0;i<prefs.length;i++){if(prefs[i].test(name)){sc+=120-i*8;break;}}
+    if(/premium|enhanced|natural|neural|online/i.test(name)&&!MALE_VOICE_RE.test(name))sc+=18;
+    if(v.localService)sc+=4;
+    if(code==="en"&&/^en[-_](US|GB)$/i.test(String(v.lang||"")))sc+=6;
+    if(sc>bestScore){bestScore=sc;best=v;}
+  }
+  return best;
+}
 function browserSpeak(text){
   return new Promise(res=>{
     if(!("speechSynthesis" in window)){setStatus("listening");res();return;}
-    const u=new SpeechSynthesisUtterance(text.replace(/[—·]/g,","));
-    u.rate=1.02;
+    const u=new SpeechSynthesisUtterance(text.replace(/[—·]/g,", "));
+    const lc=(state.locale||voiceLang()||"en").slice(0,2).toLowerCase();
+    const v=pickFemaleVoice(lc);
+    if(v){u.voice=v;if(v.lang)u.lang=v.lang;}
+    u.rate=1.01;u.pitch=1.02;
     let settled=false;
     const done=()=>{if(settled)return;settled=true;state.speaking=false;setStatus("listening");res();};
+    u.onboundary=()=>{state.speechPulse=1;};
     u.onend=done;u.onerror=done;
     state.speaking=true;setStatus("speaking");speechSynthesis.speak(u);
     setTimeout(done,1500+65*text.length);  // belt and braces: never let a TTS stall lock the input
@@ -555,13 +571,15 @@ async function startSession(){
         })();
         v.style.display="block";$("disc").style.display="none";
         const pl=v.play();if(pl&&pl.catch)pl.catch(()=>soundUnlock());
-      }catch(e){console.warn("anam attach failed, using the drawn face:",e);
-        // Anam reports a taken slot as "concurrency limit" and sometimes only as "unknown error";
-        // both mean the same thing on a single-session plan, so give the same recovery steps.
-        const busy=/concurrency|unknown error/i.test(String(e&&e.message||e));
-        addMsg("avatar",busy
-          ?"The photoreal studio allows one live session at a time and another is still active \u2014 close any other radar tab (or wait about a minute for the old session to expire), then reload this page and press Start again. Until then you have the drawn presenter and the browser voice."
-          :"The photoreal face could not start ("+(e&&e.message||e)+") \u2014 continuing with the drawn presenter; voice and answers still work.");
+      }catch(e){console.warn("anam attach failed, using the studio presenter:",e);
+        const errStr=String(e&&e.message||e);
+        const billing=/billing|overdue|payment|sign up for a plan|402|subscription|quota|credit/i.test(errStr);
+        const busy=/concurrency|unknown error/i.test(errStr);
+        addMsg("avatar",billing
+          ?"Live video streaming is paused right now \u2014 continuing with the studio presenter and browser voice. All grounded answers and voice features work normally."
+          :busy
+          ?"The live video studio allows one active stream at a time and another is still running \u2014 close any other radar tab (or wait about a minute), then reload and press Start again. Until then you have the studio presenter and browser voice."
+          :"The live video stream could not start right now \u2014 continuing with the studio presenter and browser voice.");
       }
     }else if(tok.vendor&&tok.vendor!=="local"&&window.FXAvatarVendor){
       await window.FXAvatarVendor.attach(tok,$("video"));$("video").style.display="block";$("disc").style.display="none";
@@ -852,34 +870,74 @@ $("btn-voice").onclick=()=>toggleConversation(!state.conversation);
 $("status").onclick=()=>{if(state.speaking)interruptSpeech();};
 /* one-session vendor plans: free the slot the moment this page goes away */
 addEventListener("pagehide",()=>{try{state.vendorClient&&state.vendorClient.stopStreaming();}catch(_){}});
-/* ---- the drawn face: blink when idle, mouth moves while speaking. This animation occupies the
-   spec's "avatar video" slot (the one moving element of the stage); prefers-reduced-motion is
-   honoured via CSS, and the whole group is replaced by the vendor's video when one is attached. */
-const face=$("face"), mouth=$("mouth"), smile=$("smile");
+/* ---- studio portrait animation: live waveform + subtle speaking motion when using the free
+   studio presenter. Prefers-reduced-motion is honoured, and the whole group is replaced by the
+   vendor's video stream whenever one is attached. */
+const portraitEl=$("face-portrait"), ringEl=$("ring"), waveCanvas=$("voice-wave");
 const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function scheduleBlink(){
-  if(reduced||!face)return;
-  setTimeout(()=>{face.classList.add("blink");
-    setTimeout(()=>{face.classList.remove("blink");scheduleBlink();},130);},2600+Math.random()*3200);
+const waveW=168, waveH=26;
+let waveCtx=null, studioEnergy=0, ringAngle=-90, studioRaf=0;
+if(waveCanvas&&waveCanvas.getContext){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  waveCanvas.width=Math.round(waveW*dpr);waveCanvas.height=Math.round(waveH*dpr);
+  waveCtx=waveCanvas.getContext("2d");
+  if(waveCtx)waveCtx.setTransform(dpr,0,0,dpr,0,0);
 }
-scheduleBlink();
-let mouthTimer=null;
-function mouthLoop(){
-  if(reduced||!mouth)return;
-  if(mouthTimer)return;
-  if(smile)smile.style.display="none";
-  mouth.style.display="";
-  mouthTimer=setInterval(()=>{
-    if(!state.speaking){clearInterval(mouthTimer);mouthTimer=null;
-      mouth.style.display="none";if(smile)smile.style.display="";return;}
-    const h=4+Math.random()*11;
-    mouth.setAttribute("height",h.toFixed(1));
-    mouth.setAttribute("y",(130-h/2).toFixed(1));
-  },75);
+function cssCol(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function drawStudio(ts,energy){
+  const t=(ts||0)*0.001, e=Math.max(0,Math.min(1,energy||0));
+  if(ringEl){
+    const arc=Math.round(136+e*210);
+    ringEl.setAttribute("stroke-dasharray",arc+" "+(716-arc));
+    ringEl.setAttribute("transform","rotate("+ringAngle.toFixed(1)+" 120 120)");
+    ringEl.setAttribute("opacity",(0.62+e*0.38).toFixed(2));
+  }
+  if(portraitEl&&!reduced){
+    if(e>0.005){
+      const sc=1+e*0.016, tx=Math.sin(t*1.35)*1.2*e, ty=-Math.sin(t*2.4)*1.4*e;
+      portraitEl.style.transform="translate3d("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px,0) scale("+sc.toFixed(4)+")";
+    }else{portraitEl.style.transform="";}
+  }
+  if(!waveCtx)return;
+  waveCtx.clearRect(0,0,waveW,waveH);
+  const bars=19, gap=4, bw=4, startX=(waveW-(bars*bw+(bars-1)*gap))/2, midY=waveH/2, mid=(bars-1)/2;
+  const cCalm=cssCol("--calm"), cBeacon=cssCol("--beacon"), cLine=cssCol("--line");
+  for(let i=0;i<bars;i++){
+    const dist=Math.abs(i-mid)/mid, bell=Math.cos(dist*Math.PI*0.5);
+    let h=2.5+bell*1.5;
+    if(e>0.01){
+      if(reduced){h=4+bell*10*e;}
+      else{const hm=0.52+0.28*Math.sin(t*7.8+i*0.72)+0.2*Math.cos(t*13.4-i*1.15);
+        h=3+bell*(4+16*e*Math.max(0.15,hm));}
+    }
+    waveCtx.fillStyle=e>0.05?(dist<0.45?cCalm:cBeacon):cLine;
+    waveCtx.globalAlpha=e>0.05?(0.5+0.5*bell):0.65;
+    waveCtx.fillRect(startX+i*(bw+gap),midY-h/2,bw,h);
+  }
+  waveCtx.globalAlpha=1;
+}
+drawStudio(0,0);
+function studioLoop(ts){
+  const t=(ts||0)*0.001;
+  let target=0;
+  if(state.speaking){
+    const cad=0.54+0.24*Math.sin(t*6.2)+0.14*Math.sin(t*11.7);
+    target=Math.min(1,Math.max(0.28,cad+(state.speechPulse||0)*0.35));
+    state.speechPulse=(state.speechPulse||0)*0.86;
+    ringAngle=(ringAngle+1.3+target)%360;
+  }else{state.speechPulse=(state.speechPulse||0)*0.8;}
+  studioEnergy+=(target-studioEnergy)*(state.speaking?0.24:0.14);
+  drawStudio(ts,studioEnergy);
+  if(state.speaking||studioEnergy>0.005){studioRaf=requestAnimationFrame(studioLoop);}
+  else{studioEnergy=0;ringAngle=-90;drawStudio(ts,0);studioRaf=0;}
+}
+function startStudioAnim(){
+  if(reduced){drawStudio(0,0.72);return;}
+  if(!studioRaf&&typeof requestAnimationFrame==="function"){studioRaf=requestAnimationFrame(studioLoop);}
 }
 const _speak=speak;
-speak=async function(text){mouthLoop();try{return await _speak(text);}finally{
-  if(mouth){mouth.style.display="none";}if(smile){smile.style.display="";}}};
+speak=async function(text){startStudioAnim();try{return await _speak(text);}finally{
+  if(reduced)drawStudio(0,0);}};
 /* the ring + mic wear today's lead regime colour once the greeting arrives */
 fetch("/avatar/greeting").then(r=>r.ok?r.json():null).then(g=>{
   if(!g)return;

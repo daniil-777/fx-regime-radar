@@ -4,7 +4,7 @@
 Every page bakes today's artifact state directly into HTML at build time (zero CLS, readable with
 scripts disabled, one-fetch `state.json` under 50 KB), while `radar-ui.js` progressively enhances
 each view with the complete interactive experience: Overview switcher & 90-day trace, Ask Q&A
-session with verifiable CB receipts, Avatar Chat briefing (drawn SVG presenter + browser voice +
+session with verifiable CB receipts, Avatar Chat briefing (photorealistic studio presenter + browser voice +
 grounded Q&A + live presenter stream), Pairs orb/charts/replay, Treasury exposure calculator &
 tranche ladder, Storm replays, Proof in-browser SHA-256 chain verifier, Advisor sizing & Q&A, 3D
 Regime & Probability spaces, Model lab, Strategy lab, Arcade calibration game, Methodology,
@@ -321,12 +321,19 @@ border:1px solid var(--line);border-radius:var(--r-pill);overflow:hidden}}
 transition:width .12s linear}}
 .whisper-meter-fill{{height:100%;width:0;background:var(--calm);border-radius:var(--r-pill);
 transition:width .06s linear}}
-.av-shell{{display:grid;gap:18px;grid-template-columns:256px minmax(0,1fr);align-items:start}}
+.av-shell{{display:grid;gap:20px;grid-template-columns:284px minmax(0,1fr);align-items:start}}
 .av-stage{{background:color-mix(in srgb,var(--front) 88%,var(--nimbus));box-shadow:var(--shadow-soft);
-border-radius:18px;padding:20px;text-align:center}}
-.av-face{{display:block;margin:0 auto 10px}}
-.av-face .eye{{transform-box:fill-box;transform-origin:center;transition:transform .08s}}
-.av-face.blink .eye{{transform:scaleY(.12)}}
+border-radius:20px;padding:22px 20px 20px;text-align:center}}
+.av-frame{{position:relative;width:236px;height:236px;margin:0 auto 10px;display:grid;place-items:center}}
+.av-portrait-clip{{width:220px;height:220px;border-radius:50%;overflow:hidden;position:relative;
+background:var(--nimbus);box-shadow:0 0 0 1px var(--line),0 14px 34px rgba(0,0,0,.42),var(--rim)}}
+.av-portrait{{display:block;width:220px;height:220px;object-fit:cover;object-position:center 20%;
+will-change:transform;transform-origin:center 38%}}
+.av-ring{{position:absolute;inset:0;width:236px;height:236px;pointer-events:none}}
+.av-live-dot{{position:absolute;right:20px;bottom:20px;width:13px;height:13px;border-radius:50%;
+background:var(--calm);box-shadow:0 0 0 3px var(--front),0 0 10px color-mix(in srgb,var(--calm) 55%,transparent)}}
+.av-wave{{display:block;width:184px;height:30px;margin:2px auto 8px}}
+.av-voice-meta{{font:400 11px/1.35 var(--mono);color:var(--tx3);margin:0 0 10px;min-height:15px}}
 .av-log{{max-height:470px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;
 padding:16px;background:color-mix(in srgb,var(--front) 88%,var(--nimbus));
 box-shadow:var(--shadow-soft);border-radius:18px}}
@@ -339,8 +346,15 @@ border-bottom-right-radius:5px;align-self:flex-end}}
 .av-disclose{{display:flex;align-items:center;gap:8px;padding:10px 15px;
 background:color-mix(in srgb,var(--front) 86%,var(--nimbus));box-shadow:var(--shadow-soft);
 border-radius:12px;font-size:12.5px;color:var(--tx2);margin-bottom:16px}}
-.live-frame{{width:100%;height:560px;border:0;border-radius:18px;
-background:var(--front);box-shadow:var(--shadow-soft)}}
+.live-frame-wrap{{position:relative;border-radius:18px;overflow:hidden;background:var(--nimbus);
+box-shadow:var(--shadow-soft);min-height:560px}}
+.live-frame{{display:block;width:100%;height:560px;border:0;background:transparent}}
+.live-overlay{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:12px;padding:24px;text-align:center;
+background:color-mix(in srgb,var(--front) 94%,var(--nimbus));transition:opacity .22s var(--ease)}}
+.live-overlay.is-hidden{{opacity:0;pointer-events:none}}
+.live-overlay img{{border-radius:50%;object-fit:cover;object-position:center 20%;
+box-shadow:0 0 0 1px var(--line),0 10px 26px rgba(0,0,0,.38)}}
 
 /* status & footer --------------------------------------------------------------------------- */
 .badge{{display:inline-block;border:1px solid var(--chop);color:var(--chop);
@@ -852,9 +866,8 @@ def page_briefing(state: dict) -> str:
         pack.get("greeting")
         or f"Hello — I am FX Regime Radar's AI presenter. Data through {state.get('data_through', '')}."
     )
-    disclosure = str(
-        pack.get("disclosure")
-        or "You are interacting with an AI presenter. Educational tool. Not investment advice."
+    disclosure = (
+        "You are interacting with an AI presenter. Educational tool. Not investment advice."
     )
     prompts = [
         ("Daily summary", "Give me today's market summary"),
@@ -870,17 +883,22 @@ def page_briefing(state: dict) -> str:
         f'<button type="button" class="btn-sec" data-av-prompt="{esc(q)}">{esc(lbl)}</button>'
         for lbl, q in prompts
     )
-    # Drawn SVG presenter face built strictly from CSS custom properties (zero hex literals).
-    face_svg = (
-        '<svg id="av-face" class="av-face" width="150" height="150" viewBox="0 0 150 150" '
-        'role="img" aria-label="AI presenter avatar">'
-        '<circle cx="75" cy="75" r="70" fill="var(--nimbus)" stroke="var(--beacon)" stroke-width="2"/>'
-        '<circle cx="75" cy="72" r="46" fill="var(--front)" stroke="var(--line-hex)" stroke-width="1.5"/>'
-        '<ellipse class="eye" cx="58" cy="64" rx="5.5" ry="6" fill="var(--tx1)"/>'
-        '<ellipse class="eye" cx="92" cy="64" rx="5.5" ry="6" fill="var(--tx1)"/>'
-        '<rect id="av-mouth" x="62" y="82" width="26" height="4" rx="2" fill="var(--beacon)"/>'
-        '<circle cx="118" cy="118" r="7" fill="var(--calm)"/>'
+    # Photorealistic studio presenter frame built strictly from CSS custom properties (zero hex literals).
+    presenter_stage = (
+        '<div id="av-face" class="av-frame">'
+        '<svg id="av-ring" class="av-ring" width="236" height="236" viewBox="0 0 236 236" aria-hidden="true">'
+        '<circle cx="118" cy="118" r="114" fill="none" stroke="var(--line-hex)" stroke-width="1.5"/>'
+        '<circle id="av-ring-arc" cx="118" cy="118" r="114" fill="none" stroke="var(--beacon)" '
+        'stroke-width="2.5" stroke-linecap="round" stroke-dasharray="140 576" '
+        'transform="rotate(-90 118 118)" opacity="0.65"/>'
         "</svg>"
+        '<div class="av-portrait-clip">'
+        '<img id="av-portrait" class="av-portrait" src="presenter.webp" width="220" height="220" '
+        'alt="FX Regime Radar AI studio presenter" decoding="async" fetchpriority="high">'
+        "</div>"
+        '<span id="av-live-dot" class="av-live-dot" aria-hidden="true"></span>'
+        "</div>"
+        '<canvas id="av-wave" class="av-wave" width="184" height="30" aria-hidden="true"></canvas>'
     )
     body = f"""<div id="briefing-app">
 <div class="av-disclose"><span class="dot"></span><span>{esc(disclosure)}</span></div>
@@ -895,18 +913,20 @@ def page_briefing(state: dict) -> str:
 <div id="av-pane-grounded">
 <div class="av-shell">
 <div class="av-stage">
-{face_svg}
-<div style="font-family:var(--disp);font-weight:500;font-size:16px">FX Radar Presenter</div>
-<div id="av-status" class="mono tx3" style="font-size:11.5px;margin:4px 0 12px">ready · grounded in today's pack</div>
+{presenter_stage}
+<div style="font-family:var(--disp);font-weight:500;font-size:17px;letter-spacing:-.015em">FX Radar Presenter</div>
+<div id="av-status" class="mono tx3" style="font-size:11.5px;margin:4px 0 6px">ready · grounded in today's pack</div>
+<div id="av-voice-meta" class="av-voice-meta">studio presenter · browser voice</div>
 <label style="flex-direction:row;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;cursor:pointer">
-<input id="av-voice" type="checkbox" style="width:auto;min-height:auto">
+<input id="av-voice" type="checkbox" checked style="width:auto;min-height:auto">
 <span>Read answers aloud</span>
 </label>
 <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+<button type="button" id="av-speak-btn" class="btn-sec">Speak reply</button>
 <button type="button" id="av-mic" class="btn-sec" aria-pressed="false">Mic</button>
-<button type="button" id="av-clear" class="btn-sec">Reset chat</button>
+<button type="button" id="av-clear" class="btn-sec">Reset</button>
 </div>
-<p class="tx3" style="font-size:11.5px;margin:12px 0 0">Speaks exclusively from committed daily artifacts, the sealed ledger, official CB quotes, and methodology notes.</p>
+<p class="tx3" style="font-size:11.5px;margin:12px 0 0">Free on-device studio presenter with local Whisper voice and browser speech. Speaks exclusively from committed daily artifacts, the sealed ledger, official CB quotes, and methodology notes.</p>
 </div>
 
 <div>
@@ -927,9 +947,22 @@ def page_briefing(state: dict) -> str:
 
 <div id="av-pane-live" style="display:none">
 <div class="card">
-<h3>Live Rust + WebRTC / LLM Presenter</h3>
-<p class="tx2" style="margin:0 0 12px;font-size:13.5px">Connects directly to the hosted Fly.io presenter service when online. If the hosted container is sleeping or unreachable, switch back to Grounded Avatar Chat for instant answers.</p>
+<div class="ctrl-row" style="margin-bottom:12px">
+<h3 style="margin:0">Hosted Live Presenter Stream</h3>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">
+<button type="button" id="av-back-grounded" class="btn-sec">Back to Free Studio Presenter</button>
+<button type="button" id="av-live-reload" class="btn-sec">Reload stream</button>
+</div>
+</div>
+<p class="tx2" style="margin:0 0 12px;font-size:13.5px">Connects to the hosted Fly.io presenter service. Live WebRTC studio video streams automatically whenever external video credits are active; otherwise it uses the free photorealistic studio presenter and browser voice. Switch back to Grounded Avatar Chat anytime for instant on-device answers and local Whisper voice.</p>
+<div class="live-frame-wrap">
+<div id="av-live-overlay" class="live-overlay">
+<img src="presenter.webp" width="96" height="96" alt="FX Regime Radar studio presenter preview" decoding="async">
+<div style="font-family:var(--disp);font-weight:500;font-size:15.5px">Connecting to hosted presenter…</div>
+<p id="av-live-note" class="tx2" style="margin:0;max-width:44ch;font-size:13px">The hosted presenter wakes on demand (a few seconds on cold start). Live video streams automatically when active; otherwise the studio presenter takes over with browser speech.</p>
+</div>
 <iframe id="av-live-frame" class="live-frame" title="FX Regime Radar Live Presenter" allow="microphone; autoplay" loading="lazy"></iframe>
+</div>
 </div>
 </div>
 </div>"""
@@ -1484,6 +1517,7 @@ def service_worker(context_version: str) -> str:
         + [
             "./app.js",
             "./radar-ui.js",
+            "./presenter.webp",
             "./state.json",
             "./manifest.webmanifest",
         ]
@@ -1850,6 +1884,11 @@ def build(state: dict | None = None, *, export_data: bool = True) -> dict[str, i
         written["docs/how-the-radar-works.html"] = (
             (PUBLIC / "docs" / "how-the-radar-works.html").stat().st_size
         )
+
+    presenter_src = ROOT / "assets" / "presenter.webp"
+    if presenter_src.exists():
+        shutil.copyfile(presenter_src, PUBLIC / "presenter.webp")
+        written["presenter.webp"] = (PUBLIC / "presenter.webp").stat().st_size
 
     widget_src = ROOT / "rust/fxradar-serve/static/avatar.html"
     if widget_src.exists():

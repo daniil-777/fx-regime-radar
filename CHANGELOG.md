@@ -2,6 +2,25 @@
 
 All notable changes to FX Regime Radar. Versions follow the phase plan in USAGE.md.
 
+## [2.45.0] - 2026-11-30
+
+Free photorealistic female studio presenter across GitHub Pages (`briefing.html`), Streamlit (`app/views/briefing.py`), and the hosted Rust presenter (`/avatar` + `/presenter.webp`), with live voice-activity ring & acoustic waveform animation, automatic natural female browser TTS selection (EN/DE/FR), transparent Live Presenter Stream fallback when external Anam video credits are paused (`HTTP 402`), and EU AI Act disclosure on every briefing surface.
+
+### Added
+- **Photorealistic Studio Presenter Asset (`assets/presenter.webp`, `public/presenter.webp`, `rust/fxradar-serve/static/presenter.webp`)**:
+  - 512×512 visually lossless dark-studio WebP portrait (`23.7 KB`), automatically copied into `public/presenter.webp` and cached in `public/sw.js` `SHELL` on every `make static`, served at `GET /presenter.webp` (`image/webp`, `include_bytes!`) by `fxradar-serve`, and explicitly packaged into the Streamlit Docker image via `.dockerignore` + `deploy/Dockerfile`.
+- **Animated Studio Stage & Female Browser Voice (`scripts/build_static.py`, `scripts/radar_ui.js`, `app/views/briefing.py`, `app/whisper_component.py`)**:
+  - Replaced the bare SVG face on GitHub Pages `briefing.html` and Streamlit `app/views/briefing.py` with the Apple-style circular studio portrait (`width="220" height="220"` for zero CLS), concentric voice-activity halo ring (`#av-ring-arc`), HiDPI 21-bar speaking waveform canvas (`#av-wave`), and subtle `requestAnimationFrame` speaking micro-motion (zero new CSS `@keyframes`, `prefers-reduced-motion` compliant, 0% idle CPU, cleanly torn down on `fx:navigate`).
+  - Added automatic natural/neural female browser voice ranking (`pickFemaleVoice`, handling async `voiceschanged` across EN/DE/FR) in `radar_ui.js`, `whisper_component.py`, and `avatar.html`, plus one-click `"Speak reply"` / `"Stop audio"` alongside Local Whisper voice recognition.
+
+### Changed
+- **Transparent Live Presenter Stream & Anam `402` Fallback (`scripts/build_static.py`, `scripts/radar_ui.js`, `rust/fxradar-serve/static/avatar.html`, `rust/fxradar-serve/src/app.rs`, `app/views/briefing.py`)**:
+  - Upgraded the GitHub Pages Live Presenter Stream tab with a studio preview loading overlay, `"Back to Free Studio Presenter"` and `"Reload stream"` controls, and clear free-vs-live-video framing (zero dead black box, zero cross-origin Fly fetch).
+  - Replaced the cartoon SVG fallback in `rust/fxradar-serve/static/avatar.html` with `/presenter.webp` + regime-colored ring + speaking waveform, and added calm customer-facing fallback messaging for Anam billing/overdue (`402`) errors while preserving automatic WebRTC `<video>` takeover whenever Anam or HeyGen credits are active.
+  - Surfaced the exact EU AI Act disclosure (`"You are interacting with an AI presenter. Educational tool. Not investment advice."`) in the non-dismissible briefing banner across both GitHub Pages and Streamlit.
+
+Gate: `ruff`/`black`/`lint-ui`/`lint-vocabulary` (785 strings + 17 public HTML pages clean), `make static` + `make budgets` (184/184 passed, Overview cold load `55,432 B`, `briefing.html` `38,689 B`, 2 `@keyframes`), `pytest` targeted suite (56 passed, 1 skipped), `deploy/smoke_pages.py` (16/16 views render), Rust `cargo fmt`/`cargo clippy -- -D warnings`/`cargo test` (154/154 passed), and Node syntax + VM briefing/avatar runtime checks green.
+
 ## [2.44.0] - 2026-11-29
 
 Instant 16-page client-side GitHub Pages web app with full feature parity to `fx-regime-radar.fly.dev`, Apple HIG + `demtsev.com` dark-mode UI overhaul with 16 SF-Symbols-grade squircle icons across both GitHub Pages and Streamlit, 100% client-side browser Whisper voice recognition (4 multilingual ONNX models), and Docker / Fly.io performance & security hardening — built against live `2026-11-26` artifacts (`435`-row SHA-256 ledger).

@@ -231,12 +231,19 @@ border:1px solid var(--line);border-radius:var(--r-pill);overflow:hidden}
 transition:width .12s linear}
 .whisper-meter-fill{height:100%;width:0;background:var(--calm);border-radius:var(--r-pill);
 transition:width .06s linear}
-.av-shell{display:grid;gap:18px;grid-template-columns:256px minmax(0,1fr);align-items:start}
+.av-shell{display:grid;gap:20px;grid-template-columns:284px minmax(0,1fr);align-items:start}
 .av-stage{background:color-mix(in srgb,var(--front) 88%,var(--nimbus));box-shadow:var(--shadow-soft);
-border-radius:18px;padding:20px;text-align:center}
-.av-face{display:block;margin:0 auto 10px}
-.av-face .eye{transform-box:fill-box;transform-origin:center;transition:transform .08s}
-.av-face.blink .eye{transform:scaleY(.12)}
+border-radius:20px;padding:22px 20px 20px;text-align:center}
+.av-frame{position:relative;width:236px;height:236px;margin:0 auto 10px;display:grid;place-items:center}
+.av-portrait-clip{width:220px;height:220px;border-radius:50%;overflow:hidden;position:relative;
+background:var(--nimbus);box-shadow:0 0 0 1px var(--line),0 14px 34px rgba(0,0,0,.42),var(--rim)}
+.av-portrait{display:block;width:220px;height:220px;object-fit:cover;object-position:center 20%;
+will-change:transform;transform-origin:center 38%}
+.av-ring{position:absolute;inset:0;width:236px;height:236px;pointer-events:none}
+.av-live-dot{position:absolute;right:20px;bottom:20px;width:13px;height:13px;border-radius:50%;
+background:var(--calm);box-shadow:0 0 0 3px var(--front),0 0 10px color-mix(in srgb,var(--calm) 55%,transparent)}
+.av-wave{display:block;width:184px;height:30px;margin:2px auto 8px}
+.av-voice-meta{font:400 11px/1.35 var(--mono);color:var(--tx3);margin:0 0 10px;min-height:15px}
 .av-log{max-height:470px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;
 padding:16px;background:color-mix(in srgb,var(--front) 88%,var(--nimbus));
 box-shadow:var(--shadow-soft);border-radius:18px}
@@ -249,8 +256,15 @@ border-bottom-right-radius:5px;align-self:flex-end}
 .av-disclose{display:flex;align-items:center;gap:8px;padding:10px 15px;
 background:color-mix(in srgb,var(--front) 86%,var(--nimbus));box-shadow:var(--shadow-soft);
 border-radius:12px;font-size:12.5px;color:var(--tx2);margin-bottom:16px}
-.live-frame{width:100%;height:560px;border:0;border-radius:18px;
-background:var(--front);box-shadow:var(--shadow-soft)}
+.live-frame-wrap{position:relative;border-radius:18px;overflow:hidden;background:var(--nimbus);
+box-shadow:var(--shadow-soft);min-height:560px}
+.live-frame{display:block;width:100%;height:560px;border:0;background:transparent}
+.live-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:12px;padding:24px;text-align:center;
+background:color-mix(in srgb,var(--front) 94%,var(--nimbus));transition:opacity .22s var(--ease)}
+.live-overlay.is-hidden{opacity:0;pointer-events:none}
+.live-overlay img{border-radius:50%;object-fit:cover;object-position:center 20%;
+box-shadow:0 0 0 1px var(--line),0 10px 26px rgba(0,0,0,.38)}
 
 /* status & footer --------------------------------------------------------------------------- */
 .badge{display:inline-block;border:1px solid var(--chop);color:var(--chop);
@@ -327,7 +341,7 @@ footer p{margin:0 0 6px}
 <footer class="wrap" style="padding-top:0">
 <p><strong>Educational tool. Not investment advice.</strong></p>
 <p>Regimes, change risk and anomaly scores only. This system models no price direction and gives no personal recommendation.</p>
-<p class="mono tx3">data through 2026-11-26 · built 2026-11-29T21:14:56Z · <a href="state.json">state.json</a> · <a href="feed.xml">RSS</a> · <a href="docs/how-the-radar-works.html">how it works</a></p>
+<p class="mono tx3">data through 2026-11-26 · built 2026-11-30T08:27:11Z · <a href="state.json">state.json</a> · <a href="feed.xml">RSS</a> · <a href="docs/how-the-radar-works.html">how it works</a></p>
 </footer>
 </div>
 </div>

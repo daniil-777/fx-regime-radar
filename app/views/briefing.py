@@ -8,6 +8,7 @@ works immediately even when the separate presenter container is asleep).
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import json
@@ -527,24 +528,68 @@ def _gate_briefing_reply(reply: dict, ctx: dict) -> dict:
     return reply
 
 
-def _avatar_stage_html(status_text: str, data_through: str) -> str:
-    """Clean token-coloured SVG presenter avatar + calm status readout (zero hex literals)."""
+@st.cache_data(show_spinner=False)
+def _load_portrait_data_uri(path_str: str, mtime: float) -> str:
+    """Base64 data URI for the committed studio presenter WebP (zero external hosts)."""
+    p = Path(path_str)
+    if not p.exists():
+        return ""
+    try:
+        raw = p.read_bytes()
+    except OSError:
+        return ""
+    return f"data:image/webp;base64,{base64.b64encode(raw).decode('ascii')}"
+
+
+def _presenter_portrait_uri() -> str:
+    for candidate in (
+        config.ROOT / "assets" / "presenter.webp",
+        config.ROOT / "public" / "presenter.webp",
+    ):
+        if candidate.exists():
+            return _load_portrait_data_uri(str(candidate), candidate.stat().st_mtime)
+    return ""
+
+
+def _avatar_stage_html(status_text: str, data_through: str, portrait_uri: str = "") -> str:
+    """Photorealistic studio presenter portrait in a token-styled Apple dark frame (zero hex literals)."""
+    ring_svg = (
+        f'<svg width="212" height="212" viewBox="0 0 212 212" aria-hidden="true" '
+        f'style="position:absolute;inset:0;width:212px;height:212px;pointer-events:none;">'
+        f'<circle cx="106" cy="106" r="102" fill="none" stroke="{ui.BORDER}" stroke-width="1.5"/>'
+        f'<circle cx="106" cy="106" r="102" fill="none" stroke="{ui.ACCENT}" stroke-width="2.4" '
+        f'stroke-linecap="round" stroke-dasharray="132 510" transform="rotate(-90 106 106)" opacity="0.72"/>'
+        f"</svg>"
+    )
+    if portrait_uri:
+        media_html = (
+            f'<img src="{portrait_uri}" width="196" height="196" '
+            f'alt="FX Regime Radar AI studio presenter" '
+            f'style="display:block;width:196px;height:196px;object-fit:cover;object-position:center 20%;"/>'
+        )
+    else:
+        media_html = (
+            f'<div style="width:196px;height:196px;display:grid;place-items:center;'
+            f'font-family:{ui.FONT_DISPLAY};font-size:2rem;color:{ui.ACCENT};">FX</div>'
+        )
     return (
         f'<div style="text-align:center;">'
-        f'<svg width="132" height="132" viewBox="0 0 150 150" role="img" aria-label="AI presenter avatar" '
-        f'style="display:block;margin:0 auto 10px;">'
-        f'<circle cx="75" cy="75" r="70" fill="{ui.BG}" stroke="{ui.ACCENT}" stroke-width="2"/>'
-        f'<circle cx="75" cy="72" r="46" fill="{ui.SURFACE}" stroke="{ui.BORDER}" stroke-width="1.5"/>'
-        f'<ellipse cx="58" cy="64" rx="5.5" ry="6" fill="{ui.TEXT}"/>'
-        f'<ellipse cx="92" cy="64" rx="5.5" ry="6" fill="{ui.TEXT}"/>'
-        f'<rect x="62" y="82" width="26" height="4" rx="2" fill="{ui.ACCENT}"/>'
-        f'<circle cx="118" cy="118" r="7" fill="{ui.REGIME_COLORS["calm"]}"/>'
-        f"</svg>"
-        f'<div class="fx-disp" style="font-size:1rem;color:{ui.TEXT};">FX Radar Presenter</div>'
-        f'<div class="fx-num fx-dim" style="font-size:0.74rem;margin:4px 0 6px;">'
+        f'<div style="position:relative;width:212px;height:212px;margin:0 auto 12px;'
+        f'display:grid;place-items:center;">'
+        f"{ring_svg}"
+        f'<div style="width:196px;height:196px;border-radius:50%;overflow:hidden;'
+        f"background:{ui.BG};border:1px solid {ui.LINE};"
+        f'box-shadow:0 12px 30px {ui.alpha(ui.BG, 0.72)};">'
+        f"{media_html}</div>"
+        f'<span style="position:absolute;right:18px;bottom:18px;width:13px;height:13px;'
+        f"border-radius:50%;background:{ui.REGIME_COLORS['calm']};"
+        f'box-shadow:0 0 0 3px {ui.SURFACE};" aria-hidden="true"></span>'
+        f"</div>"
+        f'<div class="fx-disp" style="font-size:1.05rem;color:{ui.TEXT};">FX Radar Presenter</div>'
+        f'<div class="fx-num fx-dim" style="font-size:0.74rem;margin:4px 0 8px;">'
         f"{html.escape(status_text)}</div>"
         f'<div class="fx-dim" style="font-size:0.74rem;line-height:1.45;">'
-        f"Grounded in committed artifacts through {html.escape(data_through)}. "
+        f"Free on-device studio presenter · artifacts through {html.escape(data_through)}. "
         f"Speaks published numbers only — never price direction or personal advice.</div>"
         f"</div>"
     )
@@ -624,9 +669,8 @@ def _render_page() -> None:
         unsafe_allow_html=True,
     )
 
-    disclosure = str(
-        ctx.get("disclosure")
-        or "You are interacting with an AI presenter grounded strictly in today's published numbers."
+    disclosure = (
+        "You are interacting with an AI presenter. Educational tool. Not investment advice."
     )
     st.markdown(
         f'<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:{ui.SURFACE};'
@@ -635,14 +679,16 @@ def _render_page() -> None:
         unsafe_allow_html=True,
     )
 
+    portrait_uri = _presenter_portrait_uri()
+    default_greeting = str(
+        ctx.get("greeting")
+        or f"Hello — I am FX Regime Radar's AI presenter. Data through {data_through}."
+    )
     if "briefing_messages" not in st.session_state:
         st.session_state["briefing_messages"] = [
             {
                 "role": "bot",
-                "text": str(
-                    ctx.get("greeting")
-                    or f"Hello — I am FX Regime Radar's AI presenter. Data through {data_through}."
-                ),
+                "text": default_greeting,
                 "sources": [
                     f"today's published state ({data_through})",
                     "the sealed forecast ledger",
@@ -654,7 +700,7 @@ def _render_page() -> None:
     if "briefing_speak_nonce" not in st.session_state:
         st.session_state["briefing_speak_nonce"] = 0
     if "briefing_last_bot_text" not in st.session_state:
-        st.session_state["briefing_last_bot_text"] = ""
+        st.session_state["briefing_last_bot_text"] = default_greeting
 
     tab_grounded, tab_live = st.tabs(
         ["Grounded Avatar Chat (instant + local Whisper)", "Live Presenter Stream"]
@@ -670,13 +716,13 @@ def _render_page() -> None:
                 if msg_count <= 1
                 else f"active · {msg_count - 1} turn(s) grounded"
             )
-            ui.card(_avatar_stage_html(stage_status, data_through))
+            ui.card(_avatar_stage_html(stage_status, data_through, portrait_uri))
 
             tts_enabled = st.toggle(
                 "Read answers aloud (browser speech)",
-                value=False,
+                value=True,
                 key="briefing_tts_toggle",
-                help="Uses your browser's built-in speech synthesis — no cloud TTS key required.",
+                help="Uses your browser's best natural female speech synthesis voice — no cloud TTS key required.",
             )
 
             voice_turn = whisper_component.render_whisper_input(
@@ -688,9 +734,22 @@ def _render_page() -> None:
                 speak_nonce=int(st.session_state["briefing_speak_nonce"]),
             )
 
-            if st.button("Reset chat", key="briefing_reset", use_container_width=True):
+            c_speak, c_reset = st.columns(2)
+            if c_speak.button("Speak reply", key="briefing_speak_now", use_container_width=True):
+                last_bot = next(
+                    (
+                        str(m.get("text") or "")
+                        for m in reversed(st.session_state["briefing_messages"])
+                        if m.get("role") == "bot"
+                    ),
+                    default_greeting,
+                )
+                st.session_state["briefing_last_bot_text"] = last_bot
+                st.session_state["briefing_speak_nonce"] += 1
+                st.rerun()
+            if c_reset.button("Reset chat", key="briefing_reset", use_container_width=True):
                 st.session_state["briefing_messages"] = st.session_state["briefing_messages"][:1]
-                st.session_state["briefing_last_bot_text"] = ""
+                st.session_state["briefing_last_bot_text"] = default_greeting
                 st.rerun()
 
         with col_chat:
@@ -766,9 +825,10 @@ def _render_page() -> None:
             "direction-word lint and a numeric-grounding check (a number not in today’s pack cannot be "
             "said). It never discusses price direction, never gives advice, and introduces itself as an AI "
             "in its first sentence.</div>"
-            '<div class="fx-dim" style="font-size:0.78rem;margin-top:8px">If the hosted presenter '
-            "container is sleeping or offline, switch to the Grounded Avatar Chat tab for instant "
-            "text and local Whisper voice Q&amp;A.</div>",
+            '<div class="fx-dim" style="font-size:0.78rem;margin-top:8px">Live WebRTC studio video '
+            "streams automatically whenever external video credits are active; otherwise the hosted "
+            "presenter uses the free photorealistic studio presenter and browser voice. Switch to "
+            "Grounded Avatar Chat anytime for instant on-device answers and local Whisper voice.</div>",
             title="What this is — and what it will never say",
         )
 

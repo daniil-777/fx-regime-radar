@@ -40,6 +40,7 @@ pub const CARDS_JS: &str = include_str!("../static/cards.js");
 pub const WIDGET_TOKENS_CSS: &str = include_str!("../static/widget-tokens.css");
 pub const CARDS_DEMO_HTML: &str = include_str!("../static/cards-demo.html");
 pub const WIDGET_HTML: &str = include_str!("../static/widget.html");
+pub const PRESENTER_WEBP: &[u8] = include_bytes!("../static/presenter.webp");
 const MAX_WEBHOOKS_PER_KEY: usize = 10;
 
 // ---------------------------------------------------------------------------------------------
@@ -733,6 +734,17 @@ pub async fn avatar_page() -> Response {
         .into_response()
 }
 
+pub async fn presenter_webp() -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "image/webp"),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        PRESENTER_WEBP,
+    )
+        .into_response()
+}
+
 #[utoipa::path(get, path = "/widget", tag = "public",
     responses((status = 200, description = "Demo page embedding the widget")))]
 pub async fn widget_demo() -> Html<&'static str> {
@@ -1147,6 +1159,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/widget", get(widget_demo))
         .route("/cards.js", get(cards_js))
         .route("/widget-tokens.css", get(widget_tokens_css))
+        .route("/presenter.webp", get(presenter_webp))
         .route("/cards", get(cards_demo))
         .route("/api/stripe/webhook", post(stripe_webhook));
     let keyed = Router::new()

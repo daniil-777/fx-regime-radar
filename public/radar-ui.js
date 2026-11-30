@@ -1906,113 +1906,347 @@
         var form = document.getElementById("av-form");
         var input = document.getElementById("av-input");
         var voiceToggle = document.getElementById("av-voice");
+        var speakBtn = document.getElementById("av-speak-btn");
         var micBtn = document.getElementById("av-mic");
-        var mouthEl = document.getElementById("av-mouth");
-        var faceEl = document.getElementById("av-face");
+        var portraitEl = document.getElementById("av-portrait");
+        var ringArcEl = document.getElementById("av-ring-arc");
+        var liveDotEl = document.getElementById("av-live-dot");
+        var waveCanvas = document.getElementById("av-wave");
+        var voiceMetaEl = document.getElementById("av-voice-meta");
         var statusEl = document.getElementById("av-status");
+        var langSelectEl = document.getElementById("av-whisper-lang");
         var modeGroundedBtn = document.getElementById("av-mode-grounded");
         var modeLiveBtn = document.getElementById("av-mode-live");
+        var backGroundedBtn = document.getElementById("av-back-grounded");
+        var liveReloadBtn = document.getElementById("av-live-reload");
+        var liveOverlayEl = document.getElementById("av-live-overlay");
+        var liveNoteEl = document.getElementById("av-live-note");
         var paneGrounded = document.getElementById("av-pane-grounded");
         var paneLive = document.getElementById("av-pane-live");
         var liveFrame = document.getElementById("av-live-frame");
 
-        var speakOn = false;
-        var mouthTimer = null;
+        var speakOn = voiceToggle ? !!voiceToggle.checked : true;
+        var isSpeaking = false;
+        var speakEnergy = 0;
+        var speechPulse = 0;
+        var ringAngle = -90;
+        var animRaf = 0;
         var speakTimer = null;
-        var blinkInterval = null;
-        var blinkTimeout = null;
+        var liveOverlayTimer = null;
         var cleanupWhisper = null;
+        var lastBotText = askData.greeting || "Hello — I am FX Regime Radar's AI presenter.";
+        var activeLangHint = "en";
 
-        // Subtle periodic blink unless reduced motion
-        if (faceEl && !reducedMotion()) {
-          blinkInterval = setInterval(function () {
-            if (gen !== mountGen) return;
-            faceEl.classList.add("blink");
-            if (blinkTimeout) clearTimeout(blinkTimeout);
-            blinkTimeout = setTimeout(function () {
-              blinkTimeout = null;
-              if (gen === mountGen) faceEl.classList.remove("blink");
-            }, 130);
-          }, 4600);
+        var FEMALE_VOICE_PREFS = {
+          en: [
+            /\bava\b.*(premium|enhanced|natural|neural)/i,
+            /\bzoe\b.*(premium|enhanced|natural|neural)/i,
+            /\bserena\b.*(premium|enhanced|natural|neural)/i,
+            /\bsamantha\b.*(premium|enhanced|natural|neural)/i,
+            /microsoft\s+(aria|jenny|sonia|libby|emma|ava|natasha|clara)\b/i,
+            /google\s+uk\s+english\s+female/i,
+            /google\s+us\s+english/i,
+            /\b(ava|zoe|serena|samantha|karen|allison|moira|tessa|fiona|martha|victoria|catherine|stephanie|aria|jenny|sonia|libby|joanna|amy|emma|salli|susan|zira|hazel)\b/i,
+            /\bfemale\b/i,
+          ],
+          de: [
+            /\banna\b.*(premium|enhanced|natural|neural)/i,
+            /\bpetra\b.*(premium|enhanced|natural|neural)/i,
+            /microsoft\s+(katja|amala|tanja|elke|hedda)\b/i,
+            /google\s+deutsch/i,
+            /\b(anna|petra|helena|vicki|katja|amala|tanja|ingrid|marlene|hedda)\b/i,
+            /\bfemale\b/i,
+          ],
+          fr: [
+            /\bam[eé]lie\b.*(premium|enhanced|natural|neural)/i,
+            /\baudrey\b.*(premium|enhanced|natural|neural)/i,
+            /microsoft\s+(denise|eloise|brigitte|celeste|julie|hortense)\b/i,
+            /google\s+fran[cç]ais/i,
+            /\b(am[eé]lie|audrey|aur[eé]lie|marie|denise|brigitte|c[eé]leste|celeste|julie|hortense|virginie)\b/i,
+            /\bfemale\b/i,
+          ],
+        };
+        var MALE_VOICE_RE =
+          /\b(daniel|alex|fred|aaron|albert|arthur|gordon|oliver|ralph|rishi|guy|christopher|eric|roger|steffan|ryan|thomas|george|mark|david|james|richard|markus|martin|yannick|conrad|killian|nicolas|henri|r[eé]my|alain|paul|male)\b/i;
+
+        function detectSpeechLang(text) {
+          var sel = langSelectEl ? String(langSelectEl.value || "auto") : "auto";
+          if (sel === "german") return "de";
+          if (sel === "french") return "fr";
+          if (sel === "english") return "en";
+          var low = String(text || "").toLowerCase();
+          if (/[äöüß]|\b(und|nicht|heute|zusammenfassung|schweizer|markt)\b/.test(low)) return "de";
+          if (/[éèêçàù]|\b(aujourd|march[eé]|r[eé]gime|banque|taux|résumé)\b/.test(low)) return "fr";
+          return activeLangHint || "en";
+        }
+
+        function pickFemaleVoice(langCode) {
+          if (!("speechSynthesis" in window) || typeof window.speechSynthesis.getVoices !== "function") {
+            return null;
+          }
+          var voices = window.speechSynthesis.getVoices() || [];
+          if (!voices.length) return null;
+          var code = langCode === "de" || langCode === "fr" ? langCode : "en";
+          var langRx = new RegExp("^" + code + "(?:[-_]|$)", "i");
+          var pool = voices.filter(function (v) {
+            return langRx.test(String(v.lang || ""));
+          });
+          if (!pool.length) pool = voices;
+          var prefs = FEMALE_VOICE_PREFS[code] || FEMALE_VOICE_PREFS.en;
+          var best = null;
+          var bestScore = -999;
+          for (var i = 0; i < pool.length; i++) {
+            var v = pool[i];
+            var name = String(v.name || "");
+            var score = 0;
+            if (MALE_VOICE_RE.test(name)) score -= 80;
+            for (var p = 0; p < prefs.length; p++) {
+              if (prefs[p].test(name)) {
+                score += 120 - p * 8;
+                break;
+              }
+            }
+            if (/premium|enhanced|natural|neural|online/i.test(name) && !MALE_VOICE_RE.test(name)) {
+              score += 18;
+            }
+            if (v.localService) score += 4;
+            if (code === "en" && /^en[-_](US|GB)$/i.test(String(v.lang || ""))) score += 6;
+            if (score > bestScore) {
+              bestScore = score;
+              best = v;
+            }
+          }
+          return best;
+        }
+
+        function updateVoiceMeta(langCode) {
+          if (!voiceMetaEl) return;
+          var v = pickFemaleVoice(langCode || detectSpeechLang(lastBotText));
+          if (v && v.name) {
+            var shortName = String(v.name).replace(/^Microsoft\s+/i, "").replace(/\s+Online.*$/i, "");
+            voiceMetaEl.textContent = "voice · " + shortName + (v.lang ? " (" + v.lang + ")" : "");
+          } else {
+            voiceMetaEl.textContent = "studio presenter · browser voice";
+          }
+        }
+
+        function onVoicesChanged() {
+          if (gen !== mountGen) return;
+          updateVoiceMeta();
+        }
+        if ("speechSynthesis" in window && window.speechSynthesis.addEventListener) {
+          window.speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
+        }
+        updateVoiceMeta("en");
+
+        // Studio waveform canvas (184x30 HiDPI) + rAF portrait/ring voice-activity animation.
+        var waveCtx = null;
+        var waveW = 184;
+        var waveH = 30;
+        if (waveCanvas && typeof waveCanvas.getContext === "function") {
+          var wDpr = Math.min(window.devicePixelRatio || 1, 2);
+          waveCanvas.width = Math.round(waveW * wDpr);
+          waveCanvas.height = Math.round(waveH * wDpr);
+          waveCtx = waveCanvas.getContext("2d");
+          if (waveCtx) waveCtx.setTransform(wDpr, 0, 0, wDpr, 0, 0);
+        }
+
+        function drawStudioFrame(ts, energy) {
+          var pal = palette();
+          var t = (ts || 0) * 0.001;
+          var e = Math.max(0, Math.min(1, energy || 0));
+
+          if (ringArcEl) {
+            var arcLen = Math.round(130 + e * 220);
+            var gapLen = 716 - arcLen;
+            ringArcEl.setAttribute("stroke-dasharray", arcLen + " " + gapLen);
+            ringArcEl.setAttribute("transform", "rotate(" + ringAngle.toFixed(1) + " 118 118)");
+            ringArcEl.setAttribute("opacity", (0.52 + e * 0.48).toFixed(2));
+            ringArcEl.setAttribute("stroke", e > 0.08 ? pal.calm : pal.beacon);
+          }
+          if (portraitEl && !reducedMotion()) {
+            if (e > 0.005) {
+              var sc = 1 + e * 0.017;
+              var tx = Math.sin(t * 1.35) * 1.25 * e;
+              var ty = -Math.sin(t * 2.4) * 1.55 * e;
+              portraitEl.style.transform =
+                "translate3d(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px,0) scale(" + sc.toFixed(4) + ")";
+            } else {
+              portraitEl.style.transform = "";
+            }
+          }
+          if (liveDotEl) {
+            liveDotEl.style.opacity = e > 0.08 ? "1" : "0.86";
+          }
+          if (!waveCtx) return;
+
+          waveCtx.clearRect(0, 0, waveW, waveH);
+          var bars = 21;
+          var gap = 4;
+          var barW = 4;
+          var totalW = bars * barW + (bars - 1) * gap;
+          var startX = (waveW - totalW) / 2;
+          var midY = waveH / 2;
+          var midIdx = (bars - 1) / 2;
+
+          for (var i = 0; i < bars; i++) {
+            var dist = Math.abs(i - midIdx) / midIdx;
+            var bell = Math.cos(dist * Math.PI * 0.5);
+            var h = 3;
+            if (e > 0.01) {
+              if (reducedMotion()) {
+                h = 4 + bell * 12 * e;
+              } else {
+                var harmonic =
+                  0.52 +
+                  0.28 * Math.sin(t * 7.8 + i * 0.72) +
+                  0.2 * Math.cos(t * 13.4 - i * 1.15);
+                h = 3.2 + bell * (5 + 19 * e * Math.max(0.15, harmonic));
+              }
+            } else {
+              h = 2.6 + bell * 1.8;
+            }
+            var x = startX + i * (barW + gap);
+            var y = midY - h / 2;
+            waveCtx.fillStyle = e > 0.05 ? (dist < 0.45 ? pal.calm : pal.beacon) : pal.line;
+            waveCtx.globalAlpha = e > 0.05 ? 0.5 + 0.5 * bell : 0.65;
+            if (typeof waveCtx.roundRect === "function") {
+              waveCtx.beginPath();
+              waveCtx.roundRect(x, y, barW, h, 2);
+              waveCtx.fill();
+            } else {
+              waveCtx.fillRect(x, y, barW, h);
+            }
+          }
+          waveCtx.globalAlpha = 1;
+        }
+        drawStudioFrame(0, 0);
+
+        function stepStudioAnim(ts) {
+          if (gen !== mountGen) {
+            animRaf = 0;
+            return;
+          }
+          var t = (ts || 0) * 0.001;
+          var target = 0;
+          if (isSpeaking) {
+            var cadence = 0.54 + 0.24 * Math.sin(t * 6.2) + 0.14 * Math.sin(t * 11.7);
+            target = Math.min(1, Math.max(0.28, cadence + speechPulse * 0.35));
+            speechPulse *= 0.86;
+            ringAngle = (ringAngle + 1.35 + target * 1.1) % 360;
+          } else {
+            speechPulse *= 0.8;
+          }
+          speakEnergy += (target - speakEnergy) * (isSpeaking ? 0.24 : 0.14);
+          drawStudioFrame(ts, speakEnergy);
+
+          if (isSpeaking || speakEnergy > 0.005) {
+            animRaf = window.requestAnimationFrame(stepStudioAnim);
+          } else {
+            speakEnergy = 0;
+            ringAngle = -90;
+            drawStudioFrame(ts, 0);
+            animRaf = 0;
+          }
         }
 
         function setSpeaking(on) {
           if (gen !== mountGen && on) return;
-          if (statusEl) statusEl.textContent = on ? "speaking" : "ready · grounded in today's pack";
-          if (mouthTimer) {
-            clearInterval(mouthTimer);
-            mouthTimer = null;
-          }
-          if (!mouthEl) return;
-          if (!on || reducedMotion()) {
-            mouthEl.setAttribute("height", "4");
-            mouthEl.setAttribute("y", "82");
+          isSpeaking = !!on;
+          if (statusEl) statusEl.textContent = on ? "speaking · studio voice" : "ready · grounded in today's pack";
+          if (speakBtn) speakBtn.textContent = on ? "Stop audio" : "Speak reply";
+          if (reducedMotion()) {
+            if (animRaf) {
+              window.cancelAnimationFrame(animRaf);
+              animRaf = 0;
+            }
+            if (portraitEl) portraitEl.style.transform = "";
+            drawStudioFrame(0, on ? 0.72 : 0);
             return;
           }
-          var step = 0;
-          mouthTimer = setInterval(function () {
-            if (gen !== mountGen) {
-              clearInterval(mouthTimer);
-              mouthTimer = null;
-              return;
-            }
-            step++;
-            var h = 4 + ((step * 7) % 10);
-            mouthEl.setAttribute("height", String(h));
-            mouthEl.setAttribute("y", String(84 - h / 2));
-          }, 110);
+          if (on && !animRaf && typeof window.requestAnimationFrame === "function") {
+            animRaf = window.requestAnimationFrame(stepStudioAnim);
+          }
         }
 
-        function speakText(text) {
+        function speakText(text, forceAudio) {
+          var clean = String(text || "").trim();
+          if (!clean) return;
+          lastBotText = clean;
           if (speakTimer) {
             clearTimeout(speakTimer);
             speakTimer = null;
           }
-          if (!speakOn || !("speechSynthesis" in window)) {
+          var shouldSpeak = (forceAudio || speakOn) && "speechSynthesis" in window;
+          if (!shouldSpeak) {
             setSpeaking(true);
             speakTimer = setTimeout(function () {
               speakTimer = null;
               if (gen === mountGen) setSpeaking(false);
-            }, Math.min(2600, Math.max(700, text.length * 16)));
+            }, Math.min(2600, Math.max(700, clean.length * 16)));
             return;
           }
           try {
             window.speechSynthesis.cancel();
-            var u = new SpeechSynthesisUtterance(text);
-            u.rate = 1.02;
+            var langCode = detectSpeechLang(clean);
+            var u = new SpeechSynthesisUtterance(clean.replace(/[—·]/g, ", "));
+            var voice = pickFemaleVoice(langCode);
+            if (voice) {
+              u.voice = voice;
+              if (voice.lang) u.lang = voice.lang;
+            } else {
+              u.lang = langCode === "de" ? "de-DE" : langCode === "fr" ? "fr-FR" : "en-US";
+            }
+            u.rate = 1.01;
+            u.pitch = 1.02;
+            updateVoiceMeta(langCode);
+            var settled = false;
+            var finish = function () {
+              if (settled) return;
+              settled = true;
+              if (speakTimer) {
+                clearTimeout(speakTimer);
+                speakTimer = null;
+              }
+              if (gen === mountGen) setSpeaking(false);
+            };
             u.onstart = function () {
               if (gen === mountGen) setSpeaking(true);
             };
-            u.onend = function () {
-              if (gen === mountGen) setSpeaking(false);
+            u.onboundary = function () {
+              speechPulse = 1;
             };
-            u.onerror = function () {
-              if (gen === mountGen) setSpeaking(false);
-            };
+            u.onend = finish;
+            u.onerror = finish;
+            setSpeaking(true);
             window.speechSynthesis.speak(u);
+            speakTimer = setTimeout(finish, Math.min(45000, 2200 + clean.length * 75));
           } catch (e) {
             setSpeaking(false);
           }
         }
 
         registerCleanup(gen, function () {
-          if (blinkInterval) {
-            clearInterval(blinkInterval);
-            blinkInterval = null;
-          }
-          if (blinkTimeout) {
-            clearTimeout(blinkTimeout);
-            blinkTimeout = null;
-          }
-          if (mouthTimer) {
-            clearInterval(mouthTimer);
-            mouthTimer = null;
+          isSpeaking = false;
+          if (animRaf) {
+            window.cancelAnimationFrame(animRaf);
+            animRaf = 0;
           }
           if (speakTimer) {
             clearTimeout(speakTimer);
             speakTimer = null;
           }
+          if (liveOverlayTimer) {
+            clearTimeout(liveOverlayTimer);
+            liveOverlayTimer = null;
+          }
+          if (portraitEl) portraitEl.style.transform = "";
           if ("speechSynthesis" in window) {
+            if (window.speechSynthesis.removeEventListener) {
+              try {
+                window.speechSynthesis.removeEventListener("voiceschanged", onVoicesChanged);
+              } catch (_vErr) {}
+            }
             try {
               window.speechSynthesis.cancel();
             } catch (_e) {}
@@ -2453,11 +2687,13 @@
         function send(q) {
           var clean = (q || "").trim();
           if (!clean) return;
+          activeLangHint = detectSpeechLang(clean);
           appendMsg("user", clean);
           if (input) input.value = "";
           var ans = answerAvatar(clean);
+          lastBotText = ans.text;
           appendMsg("bot", ans.text, ans.sources, ans.cardHtml, ans.refused);
-          speakText(ans.text);
+          speakText(ans.text, false);
         }
 
         // Initial greeting
@@ -2484,9 +2720,11 @@
                 .join("") +
               "</div>"
             : "";
+          var greetingText = askData.greeting || "Hello — I am FX Regime Radar's AI presenter.";
+          lastBotText = greetingText;
           appendMsg(
             "bot",
-            askData.greeting || "Hello — I am FX Regime Radar's AI presenter.",
+            greetingText,
             ["today's published state (" + askData.data_through + ")", "the sealed forecast ledger"],
             mini
           );
@@ -2498,6 +2736,25 @@
             if ("speechSynthesis" in window) window.speechSynthesis.cancel();
             setSpeaking(false);
             showGreeting();
+          });
+        }
+        if (speakBtn) {
+          speakBtn.addEventListener("click", function () {
+            if (isSpeaking) {
+              if ("speechSynthesis" in window) {
+                try {
+                  window.speechSynthesis.cancel();
+                } catch (_e) {}
+              }
+              setSpeaking(false);
+            } else {
+              speakText(lastBotText, true);
+            }
+          });
+        }
+        if (langSelectEl) {
+          langSelectEl.addEventListener("change", function () {
+            updateVoiceMeta(detectSpeechLang(lastBotText));
           });
         }
 
@@ -2515,7 +2772,12 @@
         if (voiceToggle) {
           voiceToggle.addEventListener("change", function () {
             speakOn = !!voiceToggle.checked;
-            if (!speakOn && "speechSynthesis" in window) window.speechSynthesis.cancel();
+            if (!speakOn && "speechSynthesis" in window) {
+              try {
+                window.speechSynthesis.cancel();
+              } catch (_e) {}
+              setSpeaking(false);
+            }
           });
         }
         if (micBtn) {
@@ -2523,6 +2785,35 @@
             prefix: "av",
             inputEl: input,
             onSubmit: send,
+          });
+        }
+        function loadLiveStream(forceReload) {
+          if (!liveFrame) return;
+          var targetUrl = askData.presenter_url || "https://fx-regime-radar-presenter.fly.dev/avatar";
+          if (liveFrame.getAttribute("src") && !forceReload) return;
+          if (liveOverlayEl) liveOverlayEl.classList.remove("is-hidden");
+          if (liveNoteEl) {
+            liveNoteEl.textContent =
+              "The hosted presenter wakes on demand (a few seconds on cold start). Live video streams automatically when active; otherwise the studio presenter takes over with browser speech.";
+          }
+          if (liveOverlayTimer) clearTimeout(liveOverlayTimer);
+          liveOverlayTimer = setTimeout(function () {
+            liveOverlayTimer = null;
+            if (gen === mountGen && liveNoteEl && liveOverlayEl && !liveOverlayEl.classList.contains("is-hidden")) {
+              liveNoteEl.textContent =
+                "The hosted presenter container is still waking up — switch back to the Free Studio Presenter tab for instant answers, or wait a few seconds.";
+            }
+          }, 6500);
+          liveFrame.setAttribute("src", forceReload ? targetUrl + "?t=" + Date.now() : targetUrl);
+        }
+        if (liveFrame) {
+          liveFrame.addEventListener("load", function () {
+            if (gen !== mountGen) return;
+            if (liveOverlayTimer) {
+              clearTimeout(liveOverlayTimer);
+              liveOverlayTimer = null;
+            }
+            if (liveOverlayEl) liveOverlayEl.classList.add("is-hidden");
           });
         }
         if (modeGroundedBtn && modeLiveBtn && paneGrounded && paneLive) {
@@ -2537,9 +2828,17 @@
             modeGroundedBtn.classList.remove("active");
             paneGrounded.style.display = "none";
             paneLive.style.display = "block";
-            if (liveFrame && !liveFrame.getAttribute("src")) {
-              liveFrame.setAttribute("src", askData.presenter_url || "https://fx-regime-radar-presenter.fly.dev/avatar");
-            }
+            loadLiveStream(false);
+          });
+        }
+        if (backGroundedBtn && modeGroundedBtn) {
+          backGroundedBtn.addEventListener("click", function () {
+            modeGroundedBtn.click();
+          });
+        }
+        if (liveReloadBtn) {
+          liveReloadBtn.addEventListener("click", function () {
+            loadLiveStream(true);
           });
         }
       })
