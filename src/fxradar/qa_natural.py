@@ -1694,8 +1694,7 @@ def to_speech(text: str) -> str:
     # Replace em-dashes and slashes cleanly
     out = out.replace("—", ", ").replace("–", " to ").replace("/", " ")
     out = re.sub(r"\s+", " ", out).strip()
-    out = re.sub(r"\s+([,.;!?])", r"\1", out)
-    return out
+    return re.sub(r"\s+([,.;!?])", r"\1", out)
 
 
 # --------------------------------------------------------------------------------------
@@ -2056,9 +2055,11 @@ def _detect_all_covered_pairs(question: str, amount_span: tuple[int, int] | None
             hits_with_pos.append((s, in_amt, code))
 
     # Also honor bare "real" via `askrules.detect_pair_word` idiom guard
-    if not any(code == "USDBRL" for _, _, code in hits_with_pos):
-        if askrules.detect_pair_word(question, ("USDBRL",)) == "USDBRL":
-            hits_with_pos.append((len(question), False, "USDBRL"))
+    if (
+        not any(code == "USDBRL" for _, _, code in hits_with_pos)
+        and askrules.detect_pair_word(question, ("USDBRL",)) == "USDBRL"
+    ):
+        hits_with_pos.append((len(question), False, "USDBRL"))
 
     hits_with_pos.sort(key=lambda item: item[0])
     non_amt = [code for _, in_amt, code in hits_with_pos if not in_amt]
