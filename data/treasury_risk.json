@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-11-27T16:18:40Z",
- "as_of": "2026-11-26",
+ "generated_at_utc": "2026-11-30T18:33:41Z",
+ "as_of": "2026-11-27",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9968077323055008,
-   "days_in_regime": 152,
+   "regime_prob": 0.9977115589448532,
+   "days_in_regime": 153,
    "table": {
     "calm": {
      "n": 766,
@@ -67,22 +67,22 @@
     "es_99": 0.055494997897725204,
     "fallback": false
    },
-   "light": "wait",
-   "light_reason": "Calm regime, change risk 6% is below the train-era 40th percentile (9%), the interval on it is narrow (0.55), next scheduled event (NFP) is 6 trading days away; holding and re-checking daily is defensible. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light": "ladder",
+   "light_reason": "Neither clear-cut: NFP is 5 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.06143378827005656,
+    "change_risk_5d": 0.05635147620416421,
     "risk_lo": 0.0,
-    "risk_hi": 0.5542815203069339,
+    "risk_hi": 0.5491992082410416,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 6,
+    "days_to_next_event": 5,
     "next_event": "NFP"
    }
   },
   "GBPUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9973795004521149,
-   "days_in_regime": 3,
+   "regime_prob": 0.9972753782274263,
+   "days_in_regime": 4,
    "table": {
     "calm": {
      "n": 486,
@@ -128,19 +128,19 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.03417104956841259,
+    "change_risk_5d": 0.037693793034792415,
     "risk_lo": 0.0,
-    "risk_hi": 0.8164622667962688,
+    "risk_hi": 0.8199850102626486,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 6,
+    "days_to_next_event": 5,
     "next_event": "NFP"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.9999075581368797,
-   "days_in_regime": 197,
+   "regime_prob": 0.9999630039817536,
+   "days_in_regime": 198,
    "table": {
     "calm": {
      "n": 1613,
@@ -183,26 +183,26 @@
     "es_99": 0.08255056042201357,
     "fallback": false
    },
-   "light": "wait",
-   "light_reason": "Calm regime, change risk 2% is below the train-era 40th percentile (9%), the interval on it is narrow (0.52), next scheduled event (NFP) is 6 trading days away; holding and re-checking daily is defensible. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light": "ladder",
+   "light_reason": "Neither clear-cut: NFP is 5 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.0232555461048564,
+    "change_risk_5d": 0.020364001829747118,
     "risk_lo": 0.0,
-    "risk_hi": 0.5161032781417337,
+    "risk_hi": 0.5132117338666244,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 6,
+    "days_to_next_event": 5,
     "next_event": "NFP"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.097008466720581,
-  "USDCHF": 0.8312100172042847,
-  "GBPUSD": 1.3113033771514893,
-  "EURCHF": 0.9118444264960601,
-  "GBPCHF": 1.089968502682126,
-  "EURGBP": 0.836578694019369
+  "EURUSD": 1.0972130298614502,
+  "USDCHF": 0.8345000147819519,
+  "GBPUSD": 1.3107362985610962,
+  "EURCHF": 0.9156242896383304,
+  "GBPCHF": 1.0938094605244757,
+  "EURGBP": 0.8370966998212774
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

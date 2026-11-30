@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-11-27T16:20:05Z",
+ "generated_at_utc": "2026-11-30T18:34:43Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-18",
- "through": "2026-11-26",
- "days_recorded": 72,
- "n_forecasts": 360,
- "n_resolved": 335,
+ "through": "2026-11-27",
+ "days_recorded": 73,
+ "n_forecasts": 365,
+ "n_resolved": 340,
  "n_pending": 25,
- "n_all_segments": 360,
+ "n_all_segments": 365,
  "threshold": 0.27,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.577127339644212,
+  "pr_auc": 0.5719687807306151,
   "precision": 0.6666666666666666,
   "recall": 0.40816326530612246,
-  "brier": 0.0922438698323929,
-  "n": 335,
-  "pos_rate": 0.14626865671641792,
-  "base_rate_brier": 0.1253177568267621
+  "brier": 0.09138467476403808,
+  "n": 340,
+  "pos_rate": 0.14411764705882352,
+  "base_rate_brier": 0.12388660813273743
  },
  "status": "live",
  "frozen_test": {
@@ -40,15 +40,15 @@
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-18",
-   "through": "2026-11-26",
-   "n_forecasts": 360,
-   "n_resolved": 335,
-   "brier": 0.0922438698323929,
-   "pr_auc": 0.577127339644212,
+   "through": "2026-11-27",
+   "n_forecasts": 365,
+   "n_resolved": 340,
+   "brier": 0.09138467476403808,
+   "pr_auc": 0.5719687807306151,
    "precision": 0.6666666666666666,
    "recall": 0.40816326530612246,
-   "base_rate_brier": 0.1253177568267621
+   "base_rate_brier": 0.12388660813273743
   }
  ],
- "head_hash": "2d5ad3823689a85b1d2b2cf51d4a9e8ca58abec69797156b378d2de2831b2f42"
+ "head_hash": "39cd0538e42d3c4377250efacfcf215d42d50203d162a6317b14334ca5e4cffb"
 }

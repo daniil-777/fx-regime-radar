@@ -2,147 +2,2819 @@
  "today": {
   "EURUSD": {
    "regime": "calm",
-   "risk": 0.0614,
-   "siren": 69.8
+   "risk": 0.0564,
+   "siren": 66.5
   },
   "GBPUSD": {
    "regime": "chop",
-   "risk": 0.0342,
-   "siren": 52.8
+   "risk": 0.0377,
+   "siren": 50.4
   },
   "USDCHF": {
    "regime": "calm",
-   "risk": 0.0233,
-   "siren": 51.6
+   "risk": 0.0204,
+   "siren": 3.9
   },
   "USDCAD": {
    "regime": "calm",
-   "risk": 0.05,
-   "siren": 74.0
+   "risk": 0.06,
+   "siren": 61.0
   },
   "AUDUSD": {
    "regime": "chop",
    "risk": 0.04,
-   "siren": 94.0
+   "siren": 91.0
   },
   "NZDUSD": {
    "regime": "calm",
-   "risk": 0.23,
-   "siren": 90.0
+   "risk": 0.11,
+   "siren": 81.0
   },
   "EURJPY": {
    "regime": "calm",
-   "risk": 0.17,
-   "siren": 58.0
+   "risk": 0.12,
+   "siren": 23.0
   },
   "EURGBP": {
    "regime": "calm",
    "risk": 0.2,
-   "siren": 13.0
+   "siren": 18.0
   },
   "USDJPY": {
    "regime": "calm",
    "risk": 0.04,
-   "siren": 16.0
+   "siren": 18.0
   },
   "USDSEK": {
    "regime": "calm",
-   "risk": 0.08,
-   "siren": 70.0
+   "risk": 0.06,
+   "siren": 63.0
   },
   "USDPLN": {
    "regime": "calm",
-   "risk": 0.15,
-   "siren": 72.0
+   "risk": 0.13,
+   "siren": 59.0
   },
   "USDMXN": {
    "regime": "trend",
-   "risk": 0.08,
-   "siren": 100.0
+   "risk": 0.09,
+   "siren": 99.0
   },
   "USDRUB": {
    "regime": "chop",
-   "risk": 0.07,
+   "risk": 0.08,
    "siren": 98.0
   },
   "USDBRL": {
    "regime": "crisis",
-   "risk": 0.08,
+   "risk": 0.1,
    "siren": 100.0
   },
   "USDZAR": {
    "regime": "chop",
-   "risk": 0.12,
-   "siren": 100.0
+   "risk": 0.11,
+   "siren": 90.0
   },
   "ETH-USD": {
    "regime": "chop",
-   "risk": 0.59,
-   "siren": 84.0
+   "risk": 0.61,
+   "siren": 95.0
   },
   "BNB-USD": {
    "regime": "calm",
-   "risk": 0.18,
+   "risk": 0.17,
    "siren": 73.0
   },
   "BTC-USD": {
    "regime": "chop",
-   "risk": 0.18,
+   "risk": 0.17,
    "siren": 82.0
   },
   "ADA-USD": {
    "regime": "calm",
-   "risk": 0.21,
-   "siren": 75.0
+   "risk": 0.2,
+   "siren": 78.0
   },
   "XRP-USD": {
    "regime": "chop",
-   "risk": 0.36,
-   "siren": 84.0
+   "risk": 0.56,
+   "siren": 85.0
   }
  },
  "next_events": [
   {
    "name": "NFP",
    "date": "2026-12-04",
-   "days": 6
+   "days": 5
   },
   {
    "name": "FOMC",
    "date": "2026-12-09",
-   "days": 9
+   "days": 8
   },
   {
    "name": "CPI",
    "date": "2026-12-10",
-   "days": 10
+   "days": 9
   },
   {
    "name": "SNB",
    "date": "2026-12-10",
-   "days": 10
+   "days": 9
   },
   {
    "name": "BOE",
    "date": "2026-12-17",
-   "days": 15
+   "days": 14
   },
   {
    "name": "ECB",
    "date": "2026-12-17",
-   "days": 15
+   "days": 14
   }
  ],
  "ledger": {
-  "days_live": 73,
-  "n_forecasts": 219,
-  "n_resolved": 204,
-  "chain_head_short": "8127526e",
+  "days_live": 74,
+  "n_forecasts": 222,
+  "n_resolved": 207,
+  "chain_head_short": "3192e4c6",
   "live_brier": 0.018,
   "frozen_brier": 0.102
  },
- "generated_at_utc": "2026-11-27T16:18:52Z",
- "data_through": "2026-11-26",
+ "sealed_ledger": {
+  "EURUSD": {
+   "2026-08-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0112,
+    "risk_lo": null,
+    "risk_hi": null,
+    "agreement": null,
+    "anomaly_pct": 75.6,
+    "row_hash": "d654c1311d84bef2ca15e0b44ce4878afa7c6859ce05e96b398aeabd2d57067f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-18T12:11:19Z",
+    "outcome": 0.0
+   },
+   "2026-08-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0148,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5076,
+    "agreement": 0,
+    "anomaly_pct": 73.1,
+    "row_hash": "1b03fc786fdcb8f8254aea5c9f4cec8edbbba396b85dd0a30955ca5445302642",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-19T13:56:56Z",
+    "outcome": 0.0
+   },
+   "2026-08-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.015,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5079,
+    "agreement": 0,
+    "anomaly_pct": 71.5,
+    "row_hash": "187d52f4e512e1cd0941b3505b2b35828ba96826d9becad59a5502f9fe9d6c9b",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-20T06:47:47Z",
+    "outcome": 0.0
+   },
+   "2026-08-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0251,
+    "risk_lo": 0.0,
+    "risk_hi": 0.518,
+    "agreement": 1,
+    "anomaly_pct": 79.2,
+    "row_hash": "26b4b54ad449418ddd10133e3ba4e0e00e16aee6829269d7e714317cd6bb5135",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-21T06:49:12Z",
+    "outcome": 0.0
+   },
+   "2026-08-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0099,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5027,
+    "agreement": 1,
+    "anomaly_pct": 86.4,
+    "row_hash": "561650ce91f306f84a19c9f615d5f0fc4bf200b171bbc1755531596e8fb9a9d9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-24T07:00:58Z",
+    "outcome": 0.0
+   },
+   "2026-08-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.0097,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5026,
+    "agreement": 0,
+    "anomaly_pct": 83.6,
+    "row_hash": "325a6388803a25fb2aaa39e4ff13747cbfbdfa4b3abb6fdcef9fb0d031848ad0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-25T06:49:57Z",
+    "outcome": 0.0
+   },
+   "2026-08-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0094,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5023,
+    "agreement": 0,
+    "anomaly_pct": 85.6,
+    "row_hash": "ec40d87d669f6a35acd64ef9a839d26cccc7a32fb185e63473fe2e2f25bd01aa",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-26T06:52:15Z",
+    "outcome": 0.0
+   },
+   "2026-08-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0088,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5016,
+    "agreement": 0,
+    "anomaly_pct": 82.1,
+    "row_hash": "4a9aaa318a3bee136a9de191b0f77e46e52613758bc5d80131785a6429b72188",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-27T17:25:53Z",
+    "outcome": 0.0
+   },
+   "2026-08-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0103,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5031,
+    "agreement": 0,
+    "anomaly_pct": 69.4,
+    "row_hash": "ace4ff2a21f935fabb0e54637d6c3fe82dfdd25355cbcdf517db69b368b27f5c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-28T18:18:46Z",
+    "outcome": 0.0
+   },
+   "2026-08-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0095,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5023,
+    "agreement": 0,
+    "anomaly_pct": 59.5,
+    "row_hash": "731ddb7d78cb03a1054e822ed91a26957811037fb5caeecf3fc5bf6d542728bb",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-31T12:55:24Z",
+    "outcome": 0.0
+   },
+   "2026-08-31": {
+    "regime": "calm",
+    "change_risk_5d": 0.0209,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5137,
+    "agreement": 0,
+    "anomaly_pct": 78.6,
+    "row_hash": "efbda007ca2e4df865b5dd2648d0d895cb592236104cc582d5dfdfcfb0da6c1c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-01T11:15:08Z",
+    "outcome": 0.0
+   },
+   "2026-09-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.0099,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5028,
+    "agreement": 0,
+    "anomaly_pct": 68.8,
+    "row_hash": "e8b48602858a1b291e17240b4915db855766598fbd2861bf1a4e56a65fec7f40",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-02T10:48:23Z",
+    "outcome": 0.0
+   },
+   "2026-09-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0215,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5144,
+    "agreement": 0,
+    "anomaly_pct": 76.0,
+    "row_hash": "ef919e06f97efa2d86ba52fce262acec16e2d3118720a76c94d23193c5d3caba",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-03T10:48:58Z",
+    "outcome": 0.0
+   },
+   "2026-09-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.0197,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5125,
+    "agreement": 0,
+    "anomaly_pct": 72.8,
+    "row_hash": "44cd2f765ab81d82af8dd7d8693672ccebe4b239bfe98545944e9f701b40052e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-04T10:46:51Z",
+    "outcome": 0.0
+   },
+   "2026-09-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.0067,
+    "risk_lo": 0.0,
+    "risk_hi": 0.4996,
+    "agreement": 0,
+    "anomaly_pct": 77.9,
+    "row_hash": "6af6f7ed69169ea7bf409108c52a61336e29910775794fd2b96850e580a977a4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-07T11:46:36Z",
+    "outcome": 0.0
+   },
+   "2026-09-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0185,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5114,
+    "agreement": 0,
+    "anomaly_pct": 72.8,
+    "row_hash": "122d108174db1807e83fb9011c68c4dd27374c4f1f54a9cb995453f92b725d1d",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-08T10:45:07Z",
+    "outcome": 0.0
+   },
+   "2026-09-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0083,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5012,
+    "agreement": 0,
+    "anomaly_pct": 74.2,
+    "row_hash": "95c2784b0eec081a5813cfafd77785d33da5612c4200e9e5d370ae3660446c33",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-09T10:53:48Z",
+    "outcome": 0.0
+   },
+   "2026-09-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0096,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5025,
+    "agreement": 0,
+    "anomaly_pct": 70.1,
+    "row_hash": "12884952fa76cbaf7372a8482bcca84d64dd8d8cf6d84cd3de8f16d8130bc379",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-10T10:48:00Z",
+    "outcome": 0.0
+   },
+   "2026-09-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.0104,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5032,
+    "agreement": 0,
+    "anomaly_pct": 69.3,
+    "row_hash": "8697f26a45a3af45db81bd87071225972689c54a12a0eb6d6b927d706909bc71",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-11T10:46:03Z",
+    "outcome": 0.0
+   },
+   "2026-09-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.0214,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5143,
+    "agreement": 0,
+    "anomaly_pct": 72.3,
+    "row_hash": "1b123afdd32f6b8b20edc57314d257620e5e8de1e688e57ad8e6c25f01f9d518",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-14T12:00:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.0192,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5121,
+    "agreement": 0,
+    "anomaly_pct": 67.3,
+    "row_hash": "8376edd7aa0e6f20115d4c797f88e7a296b155cc8a2b8a3720970239954b0e61",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-15T11:16:24Z",
+    "outcome": 0.0
+   },
+   "2026-09-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.0177,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5105,
+    "agreement": 0,
+    "anomaly_pct": 65.7,
+    "row_hash": "0feec86f93df7f544d4cb398c7a00663efaa20f978e19aad5a5d96bde429a215",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-16T10:59:29Z",
+    "outcome": 0.0
+   },
+   "2026-09-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0181,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5109,
+    "agreement": 0,
+    "anomaly_pct": 67.4,
+    "row_hash": "275b13ecb2ab7e35cab03d911404b0ade25f7b1bef2cc97f8706f6d12808b3f1",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-17T11:08:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0153,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5081,
+    "agreement": 0,
+    "anomaly_pct": 87.8,
+    "row_hash": "1dc1789ac5659fbb6c406b365dac1e36fa15ab9ad5e891680b98c59e1db04099",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-18T10:43:32Z",
+    "outcome": 0.0
+   },
+   "2026-09-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0151,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5079,
+    "agreement": 0,
+    "anomaly_pct": 85.1,
+    "row_hash": "495d48e63d8a406b552a0b9b63f8473cc36f6f78a4e02a20834781e3b062f76a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-21T12:11:37Z",
+    "outcome": 0.0
+   },
+   "2026-09-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0137,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5066,
+    "agreement": 0,
+    "anomaly_pct": 80.2,
+    "row_hash": "8703385cefb57aa59b1140308a2be17a8d7f9b7363879f1c94696bbba5f2c67f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-22T11:06:54Z",
+    "outcome": 0.0
+   },
+   "2026-09-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.0151,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5079,
+    "agreement": 0,
+    "anomaly_pct": 69.4,
+    "row_hash": "96659243401e5d56bc4383cd426d9d94405b765eaf10a6870d50f68ba992ddcd",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-23T10:56:19Z",
+    "outcome": 0.0
+   },
+   "2026-09-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0138,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5067,
+    "agreement": 0,
+    "anomaly_pct": 69.3,
+    "row_hash": "1a35f62e07011fa13fcbe8f752a78a8473ed8c6bc930a14144e947326ee89af3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-24T11:15:34Z",
+    "outcome": 0.0
+   },
+   "2026-09-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.0125,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5054,
+    "agreement": 0,
+    "anomaly_pct": 75.7,
+    "row_hash": "19a7a18416c4298665cf17a7645b6a9fb2aa74024325d683a969cf5620dab4bc",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-25T11:20:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.012,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5048,
+    "agreement": 0,
+    "anomaly_pct": 75.1,
+    "row_hash": "f392610037f1bc6effae5e6d8b7d31f282c7462c7d5f8200427ea428a63a2ef4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-28T13:07:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0139,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5067,
+    "agreement": 0,
+    "anomaly_pct": 74.0,
+    "row_hash": "4e9c62ab3c727646441c0296e2232e0a8a1567abbfed98138b79c448585cea8c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-29T12:17:41Z",
+    "outcome": 0.0
+   },
+   "2026-09-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0065,
+    "risk_lo": 0.0,
+    "risk_hi": 0.4993,
+    "agreement": 0,
+    "anomaly_pct": 73.0,
+    "row_hash": "8ff86edd1104004c293cb7c386e6e721d43f7ad72a4cdcb971e0b41343836a2f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-30T12:03:26Z",
+    "outcome": 0.0
+   },
+   "2026-09-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.0053,
+    "risk_lo": 0.0,
+    "risk_hi": 0.4981,
+    "agreement": 0,
+    "anomaly_pct": 73.1,
+    "row_hash": "aad3052341312338db894bb39dff144a336f3b519f7c4a8130cf0e339fbf2510",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-01T12:36:23Z",
+    "outcome": 0.0
+   },
+   "2026-10-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.0064,
+    "risk_lo": 0.0,
+    "risk_hi": 0.4992,
+    "agreement": 0,
+    "anomaly_pct": 64.7,
+    "row_hash": "0ab59656b66b7633f880dac5cbe540fb6d4717896c2b29a959f863304751d09e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-02T07:22:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0147,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5075,
+    "agreement": 0,
+    "anomaly_pct": 74.7,
+    "row_hash": "70402cdab18dfd14442be9c181301bc1064af611677618759e3ee7fe5fcb57a9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-05T13:49:55Z",
+    "outcome": 0.0
+   },
+   "2026-10-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0195,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5124,
+    "agreement": 0,
+    "anomaly_pct": 71.3,
+    "row_hash": "41597ec2d9a7be33c3fe1c4b84af991deba21f5c8f1966f320e6da2eacb58900",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-06T12:55:04Z",
+    "outcome": 0.0
+   },
+   "2026-10-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.023,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5159,
+    "agreement": 0,
+    "anomaly_pct": 82.8,
+    "row_hash": "6c09863a3162de592141450943bb0e59a375ca471d8e1065749d8fc8d7501c6c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-07T12:48:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0327,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5255,
+    "agreement": 0,
+    "anomaly_pct": 67.6,
+    "row_hash": "f4a16633a6cbf2838c339dc3084cb4548118a0212d3a1dec5c800dbf092bcb0d",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-08T12:57:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0364,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5292,
+    "agreement": 0,
+    "anomaly_pct": 71.9,
+    "row_hash": "c275919c0a4abafe9c63aac18fbfda9c028028558f65122e97c327ee843c49ea",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-09T12:43:40Z",
+    "outcome": 0.0
+   },
+   "2026-10-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.043,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5358,
+    "agreement": 0,
+    "anomaly_pct": 60.8,
+    "row_hash": "989e200db9fa7aa9a4e3670b16e45c8643559c8ba363b69fee9503ca7a115032",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-12T14:37:48Z",
+    "outcome": 0.0
+   },
+   "2026-10-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.0348,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5276,
+    "agreement": 0,
+    "anomaly_pct": 57.8,
+    "row_hash": "590d0152d6b338ad43e57eebec1db8a378766fb3f2e8716c52652fc0c24c11f5",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-14T11:22:32Z",
+    "outcome": 0.0
+   },
+   "2026-10-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.0463,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5391,
+    "agreement": 0,
+    "anomaly_pct": 73.3,
+    "row_hash": "a81ce397ca3d6a24dbf1bb239cd1cd9f962f2e6411df70635f3ee1147033faa2",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-15T10:59:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.0366,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5294,
+    "agreement": 0,
+    "anomaly_pct": 47.3,
+    "row_hash": "94ab01fc7ed777ebaa19981b729a44efa70b9ef420038b0ed194142aadf4a054",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-16T10:52:36Z",
+    "outcome": 0.0
+   },
+   "2026-10-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0349,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5277,
+    "agreement": 0,
+    "anomaly_pct": 60.3,
+    "row_hash": "7a6cf89e3b268b926656329c68bdcf65c5d1ecdcff810bc54bef2be1463dfb11",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-19T12:21:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0442,
+    "risk_lo": 0.0,
+    "risk_hi": 0.537,
+    "agreement": 0,
+    "anomaly_pct": 40.2,
+    "row_hash": "d71d0e8965314b89c9ed4a54cd978d73a75b935d27d82900e358d85ad256cceb",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-20T11:02:59Z",
+    "outcome": 0.0
+   },
+   "2026-10-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.048,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5409,
+    "agreement": 0,
+    "anomaly_pct": 29.3,
+    "row_hash": "c1c84bf03ade1d297b8aa284dc0a4b621f085e31228666172164bcaeb6e19aa0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-21T11:19:50Z",
+    "outcome": 0.0
+   },
+   "2026-10-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0263,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5191,
+    "agreement": 0,
+    "anomaly_pct": 43.3,
+    "row_hash": "10cd365821eacca20b53a5aa4220547ab4d244f5c6b3de0b7b1fc94a43609c47",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-22T11:18:31Z",
+    "outcome": 0.0
+   },
+   "2026-10-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.0183,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5112,
+    "agreement": 0,
+    "anomaly_pct": 35.2,
+    "row_hash": "37d6c9da7f0dff4ebfbcc62da56de96dd3e29e8a55dbbd4b505fecf0b3ded4fe",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-23T11:09:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0168,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5097,
+    "agreement": 0,
+    "anomaly_pct": 25.8,
+    "row_hash": "bb8bc00b4ef504c5736e2cbaf629ef685d1fca7967b3194879cdaca18d7e9fc4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-26T12:24:29Z",
+    "outcome": 0.0
+   },
+   "2026-10-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0153,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5082,
+    "agreement": 0,
+    "anomaly_pct": 31.7,
+    "row_hash": "bef322da1afcd0905b138f94da37540e352610e7d7983f4b2100c7ee9183424a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-27T11:44:34Z",
+    "outcome": 0.0
+   },
+   "2026-10-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0169,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5098,
+    "agreement": 0,
+    "anomaly_pct": 5.8,
+    "row_hash": "096e14d9073903a50bdb6fc92c64a70885f4bb01a9b5c516c0401e036f6c3ca9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-28T12:16:35Z",
+    "outcome": 0.0
+   },
+   "2026-10-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0152,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5081,
+    "agreement": 0,
+    "anomaly_pct": 21.1,
+    "row_hash": "b37916a475c82533462ecd7bbe40b328cff9f1b3b5b86055baefc5df08bcd512",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-29T12:26:57Z",
+    "outcome": 0.0
+   },
+   "2026-10-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0269,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5198,
+    "agreement": 0,
+    "anomaly_pct": 20.1,
+    "row_hash": "3bee285d30f45b592d0d143970cc1d46f899172ae688769b9e8339e94fb84b72",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-30T12:17:52Z",
+    "outcome": 0.0
+   },
+   "2026-10-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.0143,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5071,
+    "agreement": 0,
+    "anomaly_pct": 31.8,
+    "row_hash": "9b84fa50703fa565461995b2820188899db5d72de7ada1a6d60e3b8b709b8ec7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-02T14:57:20Z",
+    "outcome": 0.0
+   },
+   "2026-11-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0143,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5071,
+    "agreement": 0,
+    "anomaly_pct": 30.1,
+    "row_hash": "c66cf89642297eb8e5530639f8cf44fe2829eb4c2a81cb854e15bcf517f627fe",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-03T13:46:22Z",
+    "outcome": 0.0
+   },
+   "2026-11-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.0127,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5056,
+    "agreement": 0,
+    "anomaly_pct": 36.7,
+    "row_hash": "118d162eca68a4b61ab99fba2cf54ff32aaadf31b79f20dd638405529d1debe7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-04T13:54:38Z",
+    "outcome": 0.0
+   },
+   "2026-11-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.008,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5009,
+    "agreement": 0,
+    "anomaly_pct": 37.5,
+    "row_hash": "9e907733dc1a3ea2e88f0a96a3a7decd015c0e0a6ef98179fbfb493a9e09cbd1",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-05T14:09:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0089,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5017,
+    "agreement": 0,
+    "anomaly_pct": 38.9,
+    "row_hash": "98eb76dfdc5aee4bee16f0a54d7b5f04ce49f5b5614487546bfad0ae5e80e906",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-06T13:52:19Z",
+    "outcome": 0.0
+   },
+   "2026-11-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.014,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5068,
+    "agreement": 0,
+    "anomaly_pct": 41.6,
+    "row_hash": "ebcef1c85a34a19adca8beba0777a117c160caa71d3f428398fa406d8bf599c7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-09T15:25:32Z",
+    "outcome": 0.0
+   },
+   "2026-11-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.027,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5199,
+    "agreement": 1,
+    "anomaly_pct": 79.3,
+    "row_hash": "133b39c8abaf65d27666eaae49551c823699b5e9bcf63243085428020c5bd0d4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-10T14:28:48Z",
+    "outcome": 0.0
+   },
+   "2026-11-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.037,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5299,
+    "agreement": 1,
+    "anomaly_pct": 51.0,
+    "row_hash": "97b409efa5e4e54d3aa9e0a3d8134d051e9e0db37d84cafb792e6a592ac384e7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-11T13:43:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.0681,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5609,
+    "agreement": 1,
+    "anomaly_pct": 80.3,
+    "row_hash": "3a666e8d1542aee53f8943b33d1ca09316629fc8942c991d3cf129de141129e6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-12T14:46:29Z",
+    "outcome": 0.0
+   },
+   "2026-11-12": {
+    "regime": "calm",
+    "change_risk_5d": 0.0774,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5703,
+    "agreement": 1,
+    "anomaly_pct": 91.7,
+    "row_hash": "9c64c642ee6f947325ba694742a776b2f66db717bd426d3583f778bf0368b3f6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-13T14:03:35Z",
+    "outcome": 0.0
+   },
+   "2026-11-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.0836,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5765,
+    "agreement": 1,
+    "anomaly_pct": 91.7,
+    "row_hash": "64907a8e4118f5b231615ec6ddf6504b19433cf7162f7e70fb21ce9a132108dc",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-16T15:00:49Z",
+    "outcome": 0.0
+   },
+   "2026-11-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.1167,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6096,
+    "agreement": 0,
+    "anomaly_pct": 74.0,
+    "row_hash": "38e9bb525b95808058a09d3a0c1ee3bb67443ca0f0a3505155b8edf7a5bd610c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-17T15:37:39Z",
+    "outcome": 0.0
+   },
+   "2026-11-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.1604,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6532,
+    "agreement": 0,
+    "anomaly_pct": 91.5,
+    "row_hash": "c49915fb6d3b02b6e26bcecaa6595042b0f9bde538bde4367dfa76d4d56b6caa",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-18T15:15:22Z",
+    "outcome": 0.0
+   },
+   "2026-11-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.1554,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6482,
+    "agreement": 0,
+    "anomaly_pct": 82.1,
+    "row_hash": "d981d7920f791dc719bd50ebdba4f8266d84efc19896b05ac47c33a3e4849475",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-19T15:23:36Z",
+    "outcome": 0.0
+   },
+   "2026-11-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.1741,
+    "risk_lo": 0.0,
+    "risk_hi": 0.667,
+    "agreement": 0,
+    "anomaly_pct": 69.6,
+    "row_hash": "e34fdadb11014ec0a1c85bdcaf225fcde1d13ccd03d40f3922daf6c170cf7fd3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-20T15:01:40Z",
+    "outcome": 0.0
+   },
+   "2026-11-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0983,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5911,
+    "agreement": 0,
+    "anomaly_pct": 67.1,
+    "row_hash": "9259d5fedd1019092c9cf4cdf106f0934c695983d9efbdb51c4a1a787a610ad0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-23T17:34:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.1165,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6093,
+    "agreement": 0,
+    "anomaly_pct": 69.7,
+    "row_hash": "62dbd800f41fd0583c0aa0c8daeb589ad04931ace4774ba72e73ca73cafc1676",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-24T17:05:07Z",
+    "outcome": null
+   },
+   "2026-11-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.1432,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6361,
+    "agreement": 0,
+    "anomaly_pct": 40.3,
+    "row_hash": "981e54b95c044a9cdfce7bb9af955b1b5525c3594b9077c3d0779dc700c31235",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-25T16:55:20Z",
+    "outcome": null
+   },
+   "2026-11-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0651,
+    "risk_lo": 0.0,
+    "risk_hi": 0.558,
+    "agreement": 0,
+    "anomaly_pct": 75.3,
+    "row_hash": "a35473e5e55410cd789a3a5d4442dbfaa2cb87c7bf7f7114ab87149b3ee047dc",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-26T16:32:45Z",
+    "outcome": null
+   },
+   "2026-11-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0614,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5543,
+    "agreement": 0,
+    "anomaly_pct": 69.8,
+    "row_hash": "fa06e36a8493b5338f67903166c317f7d49e862b4d7f7201031436e2c6b5a26a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-27T16:18:39Z",
+    "outcome": null
+   },
+   "2026-11-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0564,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5492,
+    "agreement": 0,
+    "anomaly_pct": 66.5,
+    "row_hash": "537946952b5e7f9682f64ccf07a26ca46f22a6175d69e10f2fdd96b9fe00c681",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-30T18:33:40Z",
+    "outcome": null
+   }
+  },
+  "GBPUSD": {
+   "2026-08-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0581,
+    "risk_lo": null,
+    "risk_hi": null,
+    "agreement": null,
+    "anomaly_pct": 65.2,
+    "row_hash": "c618eccd19b709cde1fa416448251e7ec9e6cebfa7e8ace719643afcef153b53",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-18T12:11:19Z",
+    "outcome": 0.0
+   },
+   "2026-08-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0417,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5345,
+    "agreement": 0,
+    "anomaly_pct": 60.5,
+    "row_hash": "01d590d005e15c27629008a322010db5bab4354ff54b7e85f3c5a89948933f50",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-19T13:56:56Z",
+    "outcome": 0.0
+   },
+   "2026-08-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0276,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5205,
+    "agreement": 0,
+    "anomaly_pct": 59.8,
+    "row_hash": "36a31438a16ce8f3fca7e209ef291ae1561e384124de8e0c313fcbe6b79e9755",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-20T06:47:47Z",
+    "outcome": 0.0
+   },
+   "2026-08-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0516,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5444,
+    "agreement": 0,
+    "anomaly_pct": 40.3,
+    "row_hash": "22ae54b956a83b8d94b3f07d0f24e87f049bb03985d089fd859b73792887517f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-21T06:49:12Z",
+    "outcome": 0.0
+   },
+   "2026-08-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.034,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5268,
+    "agreement": 0,
+    "anomaly_pct": 53.2,
+    "row_hash": "889b1375114be71fcec78c537531e92835b3586e55ea47c3fc3c8eeefc181dec",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-24T07:00:58Z",
+    "outcome": 0.0
+   },
+   "2026-08-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.0391,
+    "risk_lo": 0.0,
+    "risk_hi": 0.532,
+    "agreement": 0,
+    "anomaly_pct": 44.5,
+    "row_hash": "f5d83454559df411e138129c5476cd51edb3064e49baeee9434adfdc23bba124",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-25T06:49:57Z",
+    "outcome": 0.0
+   },
+   "2026-08-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0319,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5247,
+    "agreement": 0,
+    "anomaly_pct": 60.5,
+    "row_hash": "8f54e9f77d174263e57dde4e2cdbe0df37d206ef59812e43f1deaaba2a5bee25",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-26T06:52:15Z",
+    "outcome": 0.0
+   },
+   "2026-08-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0203,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5132,
+    "agreement": 0,
+    "anomaly_pct": 52.3,
+    "row_hash": "0549d946b0acbb41009d1ee2822c2a4f6be53354b87ea0bb569f7cd98e197505",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-27T17:25:53Z",
+    "outcome": 0.0
+   },
+   "2026-08-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0246,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5174,
+    "agreement": 0,
+    "anomaly_pct": 65.1,
+    "row_hash": "1c6475ff7eae8a1b83dab2194fb9b51d1a23855a408f1d750351807f487fd7c3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-28T18:18:46Z",
+    "outcome": 0.0
+   },
+   "2026-08-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0151,
+    "risk_lo": 0.0,
+    "risk_hi": 0.508,
+    "agreement": 0,
+    "anomaly_pct": 21.0,
+    "row_hash": "aec6995a26a4b5387f0e2bc475b09a9bf69f535ff98d74151f6e7681d8dd5299",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-31T12:55:24Z",
+    "outcome": 0.0
+   },
+   "2026-08-31": {
+    "regime": "calm",
+    "change_risk_5d": 0.0222,
+    "risk_lo": 0.0,
+    "risk_hi": 0.515,
+    "agreement": 0,
+    "anomaly_pct": 51.7,
+    "row_hash": "4034315cbf3c4b1a5b2800391cde32e1219f259dfafbcab9bbb771b846cee6f9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-01T11:15:08Z",
+    "outcome": 0.0
+   },
+   "2026-09-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.015,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5078,
+    "agreement": 0,
+    "anomaly_pct": 43.2,
+    "row_hash": "5e90553aca0b35e341658db0b8854532ccf9e1144b50df348670983562d9e35f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-02T10:48:23Z",
+    "outcome": 0.0
+   },
+   "2026-09-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0127,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5055,
+    "agreement": 0,
+    "anomaly_pct": 63.0,
+    "row_hash": "9892231a05d02e45fa72b738800f638fff7727b7a1de6f406d944b054f2a139f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-03T10:48:58Z",
+    "outcome": 0.0
+   },
+   "2026-09-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.0142,
+    "risk_lo": 0.0,
+    "risk_hi": 0.507,
+    "agreement": 0,
+    "anomaly_pct": 50.9,
+    "row_hash": "90bc029ea30f568b23912b921ee2e661ff9b80da8227276f80ea906895f44722",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-04T10:46:51Z",
+    "outcome": 0.0
+   },
+   "2026-09-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.0205,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5133,
+    "agreement": 0,
+    "anomaly_pct": 52.3,
+    "row_hash": "15076b09716d8501f6bd26e7afcf18cba8f5cd1de5bec78f32b3a4b74e70c2c6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-07T11:46:36Z",
+    "outcome": 0.0
+   },
+   "2026-09-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0193,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5122,
+    "agreement": 0,
+    "anomaly_pct": 47.2,
+    "row_hash": "13afa25f629240eb82b791f49c546269b19c68fd0380d735224ad1de4f514dec",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-08T10:45:07Z",
+    "outcome": 0.0
+   },
+   "2026-09-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0188,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5117,
+    "agreement": 0,
+    "anomaly_pct": 60.3,
+    "row_hash": "9bc12b76ad5920a33f732418389ac53bdb96c2eb3a03b59ec54eb48e21c522f8",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-09T10:53:48Z",
+    "outcome": 0.0
+   },
+   "2026-09-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0193,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5122,
+    "agreement": 0,
+    "anomaly_pct": 51.0,
+    "row_hash": "5c0bc6756d00354588bbf736eb704f3eb9d2bfc3c88ee8b727dad93788be2f10",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-10T10:48:00Z",
+    "outcome": 0.0
+   },
+   "2026-09-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.0204,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5133,
+    "agreement": 0,
+    "anomaly_pct": 42.9,
+    "row_hash": "4a5e5c758cb5025462dd284c4ddc32178cd6570f74adc3a7dade14ff4505e2fd",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-11T10:46:03Z",
+    "outcome": 0.0
+   },
+   "2026-09-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.028,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5209,
+    "agreement": 0,
+    "anomaly_pct": 52.4,
+    "row_hash": "07cae9c35471fbaecee5b057fa5cec60110a7257df8326d6283241e64cfb4e1e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-14T12:00:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.0118,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5047,
+    "agreement": 0,
+    "anomaly_pct": 50.5,
+    "row_hash": "7f45c5d9b17ce0787111847f71b566c722d97c0566d0e7ec5d3b40217e5e4964",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-15T11:16:24Z",
+    "outcome": 0.0
+   },
+   "2026-09-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.0206,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5134,
+    "agreement": 0,
+    "anomaly_pct": 35.6,
+    "row_hash": "08e0343f844e8c3e5231b4fc3e268a91a3c12e5952619c7dbb0082b3653cfd97",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-16T10:59:29Z",
+    "outcome": 0.0
+   },
+   "2026-09-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0273,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5201,
+    "agreement": 0,
+    "anomaly_pct": 37.0,
+    "row_hash": "bc5a83568cb801eecc6ff744098365cc560260c0947db6ee87ac717e3bc20a52",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-17T11:08:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0307,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5236,
+    "agreement": 1,
+    "anomaly_pct": 77.8,
+    "row_hash": "39189ad010b2d73d10b0260a0d10891ef1223320324a7f072d44af95e0f67407",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-18T10:43:32Z",
+    "outcome": 0.0
+   },
+   "2026-09-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0266,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5195,
+    "agreement": 0,
+    "anomaly_pct": 77.7,
+    "row_hash": "a920bbc916c47e26b6cd15800ab415e1c5e36be49d000ee81329cc01a4806c99",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-21T12:11:37Z",
+    "outcome": 0.0
+   },
+   "2026-09-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0319,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5248,
+    "agreement": 0,
+    "anomaly_pct": 81.4,
+    "row_hash": "1de49b5fc4ead791aca22023622900bf46e9187d5b1860ac7780602448a6f370",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-22T11:06:54Z",
+    "outcome": 0.0
+   },
+   "2026-09-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.0282,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5211,
+    "agreement": 0,
+    "anomaly_pct": 71.8,
+    "row_hash": "982be54e0550afae82192ed037db5a6dfa41bd65b64cb2738952ea90cfa58296",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-23T10:56:19Z",
+    "outcome": 0.0
+   },
+   "2026-09-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0285,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5214,
+    "agreement": 0,
+    "anomaly_pct": 69.4,
+    "row_hash": "1a4dc693e92226fd9b7b5a59d427723f64add05945813141011ff04571267ad9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-24T11:15:34Z",
+    "outcome": 0.0
+   },
+   "2026-09-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.0591,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5519,
+    "agreement": 1,
+    "anomaly_pct": 78.0,
+    "row_hash": "6f6574f4365f69660e5ad3d3ccb1d313e9c3f4545489f26b59eabc12a66487ad",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-25T11:20:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0514,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5443,
+    "agreement": 0,
+    "anomaly_pct": 73.7,
+    "row_hash": "9312feef4e19e6b3b9c6f99e0932ea1795c141df56c04939bed52dbc62960764",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-28T13:07:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0485,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5413,
+    "agreement": 0,
+    "anomaly_pct": 78.3,
+    "row_hash": "7fbf4ed8b656c1906dd7a7cac9471c5dbbbf7185e7f0e0033d3f30df4cc5b42f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-29T12:17:41Z",
+    "outcome": 0.0
+   },
+   "2026-09-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0409,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5338,
+    "agreement": 0,
+    "anomaly_pct": 65.0,
+    "row_hash": "33a5fb25b06eeae9d18904df24beae90748f80bb03bcd27e4fb37383b7c0cb1c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-30T12:03:26Z",
+    "outcome": 0.0
+   },
+   "2026-09-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.033,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5258,
+    "agreement": 0,
+    "anomaly_pct": 47.5,
+    "row_hash": "d8dd2484d8d09383061b6d89c85e530704d608e72ff4fbc15fe9c03dc0eed41a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-01T12:36:23Z",
+    "outcome": 0.0
+   },
+   "2026-10-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.0513,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5442,
+    "agreement": 0,
+    "anomaly_pct": 53.2,
+    "row_hash": "04b542944ef1540fd55550d48a52a7a19d7c8fb6000d03a34c0bd507c3b3b5af",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-02T07:22:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0558,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5486,
+    "agreement": 0,
+    "anomaly_pct": 13.0,
+    "row_hash": "59f75c35636eb6b88c64c5b0b09d419de780917b345f1397e8dd66ba20b35e93",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-05T13:49:55Z",
+    "outcome": 0.0
+   },
+   "2026-10-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0698,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5627,
+    "agreement": 0,
+    "anomaly_pct": 45.8,
+    "row_hash": "71546793638d8d470e3f911483addd08e8f3972001af1d308768dabfc4fa8daa",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-06T12:55:04Z",
+    "outcome": 0.0
+   },
+   "2026-10-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.0627,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5556,
+    "agreement": 0,
+    "anomaly_pct": 8.1,
+    "row_hash": "4497889f49399cda10938ea9ba1eb7579cb8e82e9a6138a98bdbd7b09056927a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-07T12:48:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0865,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5793,
+    "agreement": 0,
+    "anomaly_pct": 42.4,
+    "row_hash": "fc1f1426d8118916ba7ec1e642d3263b201308692894f37b079c7f9ebf0f739e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-08T12:57:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0786,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5714,
+    "agreement": 0,
+    "anomaly_pct": 7.3,
+    "row_hash": "1e8fce64b4d6538a79464d0d3f3c42629d1f68585b9d7b0c281d94b04cb9722f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-09T12:43:40Z",
+    "outcome": 0.0
+   },
+   "2026-10-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0612,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5541,
+    "agreement": 0,
+    "anomaly_pct": 21.8,
+    "row_hash": "10b5ef9afb7c2776e37789e0f3d9288493444751d83356eb3ff911a8b9c781c0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-12T14:37:48Z",
+    "outcome": 0.0
+   },
+   "2026-10-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.0707,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5635,
+    "agreement": 0,
+    "anomaly_pct": 15.1,
+    "row_hash": "0a1aa51d1ad70394e44d7b01eb8a0eca59af70f44e420b7aeba9d4439503e7a8",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-14T11:22:32Z",
+    "outcome": 0.0
+   },
+   "2026-10-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.2969,
+    "risk_lo": 0.0,
+    "risk_hi": 0.7898,
+    "agreement": 0,
+    "anomaly_pct": 59.6,
+    "row_hash": "b77119a80c35f5e056066b44f2a4e6553525397fff6953082cc5a717af647a8e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-15T10:59:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.0501,
+    "risk_lo": 0.0,
+    "risk_hi": 0.543,
+    "agreement": 0,
+    "anomaly_pct": 7.5,
+    "row_hash": "ec18ac480be08a84358de1967ea1f27c93d6f2cd7b8076bd4d5b0dd82c8fa5d3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-16T10:52:36Z",
+    "outcome": 0.0
+   },
+   "2026-10-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0773,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5701,
+    "agreement": 0,
+    "anomaly_pct": 16.2,
+    "row_hash": "39eba49b0ed48d5542c700bf837a25c54e5dd7f01ca842c89c9dfd1474eb777a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-19T12:21:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0782,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5711,
+    "agreement": 0,
+    "anomaly_pct": 13.8,
+    "row_hash": "5f07b1c53a302432157635104fda216b9976827bd72b0a5e38332684afb55b64",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-20T11:02:59Z",
+    "outcome": 0.0
+   },
+   "2026-10-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0657,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5585,
+    "agreement": 0,
+    "anomaly_pct": 4.5,
+    "row_hash": "e08e78471ce48c5a70381fdf7411332a850a131ce7b714c93ef3c3a14f0df631",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-21T11:19:50Z",
+    "outcome": 0.0
+   },
+   "2026-10-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0687,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5616,
+    "agreement": 0,
+    "anomaly_pct": 10.5,
+    "row_hash": "b45957411e5943e9ff016199c96390411255ccd092e9c517355831f1734fc060",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-22T11:18:31Z",
+    "outcome": 0.0
+   },
+   "2026-10-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.0326,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5254,
+    "agreement": 0,
+    "anomaly_pct": 37.0,
+    "row_hash": "38066acaec9ed9f2321553ed9a491df72e4088c4abab2d57de038be6862ea6b0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-23T11:09:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0343,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5272,
+    "agreement": 0,
+    "anomaly_pct": 23.9,
+    "row_hash": "45fe64c79eda2fd99c6ddeabc5739923494ee4da0a650f01d35f67000dde276b",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-26T12:24:29Z",
+    "outcome": 0.0
+   },
+   "2026-10-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0302,
+    "risk_lo": 0.0,
+    "risk_hi": 0.523,
+    "agreement": 0,
+    "anomaly_pct": 20.4,
+    "row_hash": "6784c4036021b1cf720849ef500ae24fbdefa9b4030cc606c2471a81be902d59",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-27T11:44:34Z",
+    "outcome": 0.0
+   },
+   "2026-10-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0305,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5234,
+    "agreement": 0,
+    "anomaly_pct": 21.6,
+    "row_hash": "7c51c1c0ec1e52bc54fc8f51954d26257ba7dbba71b49f8f7731dc163a54eb1f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-28T12:16:35Z",
+    "outcome": 0.0
+   },
+   "2026-10-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0341,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5269,
+    "agreement": 0,
+    "anomaly_pct": 10.0,
+    "row_hash": "57c184dc7a045547e7607d74069227b4dc2d141e5557b986d703fa2d5f730e6e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-29T12:26:57Z",
+    "outcome": 0.0
+   },
+   "2026-10-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0365,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5293,
+    "agreement": 0,
+    "anomaly_pct": 4.1,
+    "row_hash": "442dba1ec07b688d3bd73ee71163fab0a46d733d4c3806fa26f4d49f370413ec",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-30T12:17:52Z",
+    "outcome": 0.0
+   },
+   "2026-10-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.0273,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5201,
+    "agreement": 0,
+    "anomaly_pct": 47.3,
+    "row_hash": "db0bf0630ec81e594aa8f14fffa45131b2daeb3dfce76e8927029a21f671cb59",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-02T14:57:20Z",
+    "outcome": 0.0
+   },
+   "2026-11-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0251,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5179,
+    "agreement": 0,
+    "anomaly_pct": 52.8,
+    "row_hash": "6d88fd5651e775617978445718b7f3efb47405273d5b80bdffa612a95388a7f6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-03T13:46:22Z",
+    "outcome": 0.0
+   },
+   "2026-11-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.027,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5199,
+    "agreement": 0,
+    "anomaly_pct": 26.9,
+    "row_hash": "b112e4d5b21f3e0651db958187ded4a5117a53c494a6eb817f4bc33592a25a4b",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-04T13:54:38Z",
+    "outcome": 0.0
+   },
+   "2026-11-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.027,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5198,
+    "agreement": 0,
+    "anomaly_pct": 42.0,
+    "row_hash": "83e0b7738e60792494000f3cbd82d204dd038e849efb0f64cbcbb0cb89f5a678",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-05T14:09:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0154,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5082,
+    "agreement": 0,
+    "anomaly_pct": 53.4,
+    "row_hash": "e1cec1d2b7141fddd3c64633d11ddafc03ac2f2d1e291e4fa6e776115fc0a7e7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-06T13:52:19Z",
+    "outcome": 0.0
+   },
+   "2026-11-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.0153,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5081,
+    "agreement": 0,
+    "anomaly_pct": 40.3,
+    "row_hash": "f4fe6f98b83dfdae6930790dd4446143a0f164ee06e18eb22d354c83fb2b9b73",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-09T15:25:32Z",
+    "outcome": 0.0
+   },
+   "2026-11-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0344,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5272,
+    "agreement": 1,
+    "anomaly_pct": 82.0,
+    "row_hash": "775fb0a58b0187d536075b227f871aa31a0b69674fbe7adb7af8c127d5237fe4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-10T14:28:48Z",
+    "outcome": 0.0
+   },
+   "2026-11-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.0831,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5759,
+    "agreement": 1,
+    "anomaly_pct": 47.2,
+    "row_hash": "3e02ac93d154c749072d8784ae7121aba6487811598acb040fc82d20bb3ebd35",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-11T13:43:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.3797,
+    "risk_lo": 0.0,
+    "risk_hi": 0.8725,
+    "agreement": 1,
+    "anomaly_pct": 86.4,
+    "row_hash": "898befad6520a5fa306b9ea38e03b157de8aa186f688d4d9f276b5ab3c9940d6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-12T14:46:29Z",
+    "outcome": 0.0
+   },
+   "2026-11-12": {
+    "regime": "calm",
+    "change_risk_5d": 0.5257,
+    "risk_lo": 0.0329,
+    "risk_hi": 1.0,
+    "agreement": 1,
+    "anomaly_pct": 87.1,
+    "row_hash": "73c303697df1be7d04b9766c2f571695a20bc3fe0411debf940644c3327d030e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-13T14:03:35Z",
+    "outcome": 0.0
+   },
+   "2026-11-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.5703,
+    "risk_lo": 0.0775,
+    "risk_hi": 1.0,
+    "agreement": 1,
+    "anomaly_pct": 87.7,
+    "row_hash": "cd85e1be245dac80dac9f6bf4dc60e493372abc4f08e1cbf3f445e88ad818f2e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-16T15:00:49Z",
+    "outcome": 0.0
+   },
+   "2026-11-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.4042,
+    "risk_lo": 0.0,
+    "risk_hi": 0.8971,
+    "agreement": 0,
+    "anomaly_pct": 61.8,
+    "row_hash": "26d09c6ef466986dbd468c09f9a41d8ba46e158d5fa54d2968fd09e1d4f21424",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-17T15:37:39Z",
+    "outcome": 0.0
+   },
+   "2026-11-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.4966,
+    "risk_lo": 0.0037,
+    "risk_hi": 0.9894,
+    "agreement": 0,
+    "anomaly_pct": 94.7,
+    "row_hash": "b84ba76e6c60ada7ba7058fb46c4a6fc0e5be6bdc6cc3b454694be4ae0cfd814",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-18T15:15:22Z",
+    "outcome": 1.0
+   },
+   "2026-11-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.433,
+    "risk_lo": 0.0,
+    "risk_hi": 0.9258,
+    "agreement": 0,
+    "anomaly_pct": 77.7,
+    "row_hash": "ee6e0ba9b743ef2038dcb0d9e413b385ee1bb2a77cc8b64667310000500dce8a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-19T15:23:36Z",
+    "outcome": 1.0
+   },
+   "2026-11-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.5931,
+    "risk_lo": 0.1002,
+    "risk_hi": 1.0,
+    "agreement": 0,
+    "anomaly_pct": 78.6,
+    "row_hash": "ac98036c9051853c79e0b47052a070a48ef81b3e7d4ac8373efb453fdde0d586",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-20T15:01:40Z",
+    "outcome": 1.0
+   },
+   "2026-11-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.6711,
+    "risk_lo": 0.1782,
+    "risk_hi": 1.0,
+    "agreement": 0,
+    "anomaly_pct": 61.0,
+    "row_hash": "0fa57f3a7ec1328197df66ebba7d79b8554bf45e7d8bc57ce713fa0c440e6574",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-23T17:34:00Z",
+    "outcome": 1.0
+   },
+   "2026-11-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.8864,
+    "risk_lo": 0.3935,
+    "risk_hi": 1.0,
+    "agreement": 0,
+    "anomaly_pct": 76.3,
+    "row_hash": "ff6a8cfac64a3dcdc272947456d26defb5626b9e12ef9af448818d15fe5d9a9f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-24T17:05:07Z",
+    "outcome": null
+   },
+   "2026-11-24": {
+    "regime": "chop",
+    "change_risk_5d": 0.1462,
+    "risk_lo": 0.0,
+    "risk_hi": 0.9285,
+    "agreement": 0,
+    "anomaly_pct": 57.8,
+    "row_hash": "a77c2326aab9c31ed553c06e923fffb21e0a2b6d4690668100dc31c6011c4f57",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-25T16:55:20Z",
+    "outcome": null
+   },
+   "2026-11-25": {
+    "regime": "chop",
+    "change_risk_5d": 0.0369,
+    "risk_lo": 0.0,
+    "risk_hi": 0.8192,
+    "agreement": 0,
+    "anomaly_pct": 69.3,
+    "row_hash": "43d6e5976d5614235ba19fa818e41216a8d9d9f748928646e43d5fd352634fbc",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-26T16:32:45Z",
+    "outcome": null
+   },
+   "2026-11-26": {
+    "regime": "chop",
+    "change_risk_5d": 0.0342,
+    "risk_lo": 0.0,
+    "risk_hi": 0.8165,
+    "agreement": 0,
+    "anomaly_pct": 52.8,
+    "row_hash": "77f3a569f09ef9f904881cb5256dc336542f4337f2ba697c2f14cd423202821d",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-27T16:18:39Z",
+    "outcome": null
+   },
+   "2026-11-27": {
+    "regime": "chop",
+    "change_risk_5d": 0.0377,
+    "risk_lo": 0.0,
+    "risk_hi": 0.82,
+    "agreement": 0,
+    "anomaly_pct": 50.4,
+    "row_hash": "ce1e9f078c7b10a16ac3a9f47d0478ca5a830bab89655681d31c6af2acbdbd06",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-30T18:33:40Z",
+    "outcome": null
+   }
+  },
+  "USDCHF": {
+   "2026-08-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0135,
+    "risk_lo": null,
+    "risk_hi": null,
+    "agreement": null,
+    "anomaly_pct": 24.9,
+    "row_hash": "c36b1476143c52bdc139e0c152cda3a3e44a4dbe117a73c46dea48e2d6be67d2",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-18T12:11:19Z",
+    "outcome": 0.0
+   },
+   "2026-08-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.011,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5038,
+    "agreement": 0,
+    "anomaly_pct": 47.0,
+    "row_hash": "312e79bc6d1e87b0ce1695d98861eeb844f37dc3cda62f260003f3e080913091",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-19T13:56:56Z",
+    "outcome": 0.0
+   },
+   "2026-08-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0179,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5107,
+    "agreement": 0,
+    "anomaly_pct": 57.6,
+    "row_hash": "74b1cd45895b354408fbf3e9be948001767e37e6ab3851e020da094581e13638",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-20T06:47:47Z",
+    "outcome": 0.0
+   },
+   "2026-08-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.6196,
+    "risk_lo": 0.1267,
+    "risk_hi": 1.0,
+    "agreement": 2,
+    "anomaly_pct": 100.0,
+    "row_hash": "1fb0f35ac6eace8a57f30e623c0016fb0840dac7bde37a6da1b32fc6fd3f5e81",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-21T06:49:12Z",
+    "outcome": 0.0
+   },
+   "2026-08-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.5688,
+    "risk_lo": 0.0759,
+    "risk_hi": 1.0,
+    "agreement": 2,
+    "anomaly_pct": 98.4,
+    "row_hash": "bb5a54aab51894a3069dcec2db5b7c9ab37b8261aceb78d01cf7b44874c262a8",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-24T07:00:58Z",
+    "outcome": 0.0
+   },
+   "2026-08-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.5847,
+    "risk_lo": 0.0919,
+    "risk_hi": 1.0,
+    "agreement": 2,
+    "anomaly_pct": 98.4,
+    "row_hash": "c72dc4ad86d9ab7eebcc2e2ba9c466eeb1c99a7d58321bbd6d8c1ec25d63228f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-25T06:49:57Z",
+    "outcome": 0.0
+   },
+   "2026-08-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.48,
+    "risk_lo": 0.0,
+    "risk_hi": 0.9729,
+    "agreement": 2,
+    "anomaly_pct": 98.5,
+    "row_hash": "4db8cb6f5f71403dd579234001afa3c3c08603d78fb491749a9778917248a5aa",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-26T06:52:15Z",
+    "outcome": 0.0
+   },
+   "2026-08-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.451,
+    "risk_lo": 0.0,
+    "risk_hi": 0.9438,
+    "agreement": 2,
+    "anomaly_pct": 98.2,
+    "row_hash": "d79ae54b219a65f7d3c14211ebb266c7c5c0627bb163283256a50e65aa7f3d4f",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-27T17:25:53Z",
+    "outcome": 0.0
+   },
+   "2026-08-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.34,
+    "risk_lo": 0.0,
+    "risk_hi": 0.8328,
+    "agreement": 1,
+    "anomaly_pct": 90.0,
+    "row_hash": "b484247489240a09ddcb0551b3a728928a5c58bceb6d9d621829e86c13b4bbf8",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-28T18:18:46Z",
+    "outcome": 0.0
+   },
+   "2026-08-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.076,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5688,
+    "agreement": 1,
+    "anomaly_pct": 23.5,
+    "row_hash": "62ab2b0924df38856858cdd07513d3683c2fcf106269403794afc89e47592b6a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-08-31T12:55:24Z",
+    "outcome": 0.0
+   },
+   "2026-08-31": {
+    "regime": "calm",
+    "change_risk_5d": 0.0376,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5304,
+    "agreement": 1,
+    "anomaly_pct": 58.9,
+    "row_hash": "d8fb3e5658f5a3e4ca4581803cdb4fe9d2dc1b0cc465e0a16ccce280c1156027",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-01T11:15:08Z",
+    "outcome": 0.0
+   },
+   "2026-09-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.0287,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5216,
+    "agreement": 1,
+    "anomaly_pct": 16.6,
+    "row_hash": "5a2b436c3a74714cc1afc172401c02b8b66fc10e8579d0ce749a1b1869935f95",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-02T10:48:23Z",
+    "outcome": 0.0
+   },
+   "2026-09-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.022,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5148,
+    "agreement": 1,
+    "anomaly_pct": 64.7,
+    "row_hash": "e6933b15b622e52bfbbe5fc13bb37e471b94c4609961d5d6b16f0558b2b30226",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-03T10:48:58Z",
+    "outcome": 0.0
+   },
+   "2026-09-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.0366,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5295,
+    "agreement": 1,
+    "anomaly_pct": 41.9,
+    "row_hash": "6c505de12c94d315785a89f6db75e9fedce00e5fdb14aad48e5445c2c772efaa",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-04T10:46:51Z",
+    "outcome": 0.0
+   },
+   "2026-09-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.0235,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5163,
+    "agreement": 1,
+    "anomaly_pct": 50.8,
+    "row_hash": "f6d207a5a628f02d944aa660d912f8d55047cb001bc71fcf889ee51b5d06f90e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-07T11:46:36Z",
+    "outcome": 0.0
+   },
+   "2026-09-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0355,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5283,
+    "agreement": 1,
+    "anomaly_pct": 68.9,
+    "row_hash": "5aa90f881c86e9b6ed405eae46020c86d6eb2673d48a0fc91bfe4bb02be06c29",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-08T10:45:07Z",
+    "outcome": 0.0
+   },
+   "2026-09-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0371,
+    "risk_lo": 0.0,
+    "risk_hi": 0.53,
+    "agreement": 1,
+    "anomaly_pct": 62.2,
+    "row_hash": "c4e1d4c72d50fa7caf8d55f6dd2f6f9c543cda4791aaf2dbd0d458f42c2b9880",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-09T10:53:48Z",
+    "outcome": 0.0
+   },
+   "2026-09-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0337,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5266,
+    "agreement": 1,
+    "anomaly_pct": 52.0,
+    "row_hash": "d1b9a258f400437867fc1a4fe3e5cbd95f061cdae2380cc88170cea79f8891a3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-10T10:48:00Z",
+    "outcome": 0.0
+   },
+   "2026-09-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.03,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5229,
+    "agreement": 1,
+    "anomaly_pct": 47.6,
+    "row_hash": "de13a2399cbd9fd148195e863e6b83f78671bdf330aacac4932bb366b31fd957",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-11T10:46:03Z",
+    "outcome": 0.0
+   },
+   "2026-09-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.0308,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5237,
+    "agreement": 1,
+    "anomaly_pct": 60.7,
+    "row_hash": "0790d306506a58289fdea12f2b9bdb47ca0a7210f0a1c2bb2269026e72673656",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-14T12:00:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.0548,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5476,
+    "agreement": 1,
+    "anomaly_pct": 52.2,
+    "row_hash": "16471268e6c703138bc2cf7e070c49947839ad1a536d450b5dba376ad85b8b95",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-15T11:16:24Z",
+    "outcome": 0.0
+   },
+   "2026-09-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.0436,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5364,
+    "agreement": 1,
+    "anomaly_pct": 34.3,
+    "row_hash": "99d3c4fe714906a91e2a7278a9f4af13ff62171442ff17a044093bafa96f12dd",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-16T10:59:29Z",
+    "outcome": 0.0
+   },
+   "2026-09-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0375,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5304,
+    "agreement": 1,
+    "anomaly_pct": 55.1,
+    "row_hash": "e73f87a8278d3a214ccbdeee97ab7ee7b1016eb8eea45a85d9862f50a51d0bb6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-17T11:08:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0276,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5205,
+    "agreement": 0,
+    "anomaly_pct": 80.4,
+    "row_hash": "2458b22684f23a59ac8c5e20ac5bc04c6ccfa36d9dabe3f15851c9a841f0e62d",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-18T10:43:32Z",
+    "outcome": 0.0
+   },
+   "2026-09-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0224,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5153,
+    "agreement": 0,
+    "anomaly_pct": 74.8,
+    "row_hash": "7c147a0b94d344f5157ea3327f09ce0f59964b45535738551b9f813c89740457",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-21T12:11:37Z",
+    "outcome": 0.0
+   },
+   "2026-09-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.019,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5118,
+    "agreement": 0,
+    "anomaly_pct": 66.5,
+    "row_hash": "40b7f1de884726c0d734d4b5209ce8024b40fd6cf671819e1bfdea837c64c843",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-22T11:06:54Z",
+    "outcome": 0.0
+   },
+   "2026-09-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.0159,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5088,
+    "agreement": 0,
+    "anomaly_pct": 59.4,
+    "row_hash": "927cce71621fe6d9fb51ed0149fd0f25856ca5ed86ef4d86275b13ae39c9ccc7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-23T10:56:19Z",
+    "outcome": 0.0
+   },
+   "2026-09-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0115,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5043,
+    "agreement": 0,
+    "anomaly_pct": 53.6,
+    "row_hash": "5fd4fe9907e67093329e9023edbca3753a7a84562bb31c374596010797a03c9a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-24T11:15:34Z",
+    "outcome": 0.0
+   },
+   "2026-09-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.0126,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5055,
+    "agreement": 0,
+    "anomaly_pct": 47.7,
+    "row_hash": "13491901e940dd7857d29d82c38662b79994f8fb331ca3e8e9d8305fea5f77c1",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-25T11:20:52Z",
+    "outcome": 0.0
+   },
+   "2026-09-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0148,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5076,
+    "agreement": 0,
+    "anomaly_pct": 30.6,
+    "row_hash": "f1089932a6f6ef49856e51ae8f76b4feea38db2bdae38d10f5ef75cb9a4983e1",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-28T13:07:02Z",
+    "outcome": 0.0
+   },
+   "2026-09-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0162,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5091,
+    "agreement": 0,
+    "anomaly_pct": 14.5,
+    "row_hash": "dd6ad24b32ca0ce21be2c8c781113b710be8086bff9d33ce8cc4090f7e15ada2",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-29T12:17:41Z",
+    "outcome": 0.0
+   },
+   "2026-09-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0163,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5091,
+    "agreement": 0,
+    "anomaly_pct": 39.5,
+    "row_hash": "d1a6d9ecbc9d69225f45c5fccd2c4ffd6d455726c7a2f55f6a8e83a49573f3ae",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-09-30T12:03:26Z",
+    "outcome": 0.0
+   },
+   "2026-09-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.0148,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5076,
+    "agreement": 0,
+    "anomaly_pct": 66.8,
+    "row_hash": "b5790fdc284177848639218ce9bf9fc39f74cb0e24119d7d726bd5f884ec7cf2",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-01T12:36:23Z",
+    "outcome": 0.0
+   },
+   "2026-10-01": {
+    "regime": "calm",
+    "change_risk_5d": 0.0213,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5142,
+    "agreement": 0,
+    "anomaly_pct": 40.3,
+    "row_hash": "f789f842182d1ad47f1f4d9ed3d7af0b4f2f42ea3a12c20ab56997107cdd319c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-02T07:22:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0583,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5512,
+    "agreement": 0,
+    "anomaly_pct": 93.5,
+    "row_hash": "afb2b5b50f420157938afc2a73f366ae1ba9b377de95efbd44ca009910d81f5b",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-05T13:49:55Z",
+    "outcome": 0.0
+   },
+   "2026-10-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0256,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5184,
+    "agreement": 0,
+    "anomaly_pct": 83.8,
+    "row_hash": "493de00485e73434fccc116f10cc5e4ac79e41d141dd014a3e9daf808fd8db8e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-06T12:55:04Z",
+    "outcome": 0.0
+   },
+   "2026-10-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.0267,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5196,
+    "agreement": 0,
+    "anomaly_pct": 77.8,
+    "row_hash": "3b43b72b9d9dce015d0c2a6a61976006e4d15368f47fb7dd4fb27f281c0d0c36",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-07T12:48:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-07": {
+    "regime": "calm",
+    "change_risk_5d": 0.0275,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5203,
+    "agreement": 0,
+    "anomaly_pct": 79.9,
+    "row_hash": "f3b1c8d802dd99609da4c34f1b7909be3bd7343a4726d4a9b0eb94ec7a6dd811",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-08T12:57:44Z",
+    "outcome": 0.0
+   },
+   "2026-10-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0174,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5103,
+    "agreement": 0,
+    "anomaly_pct": 79.2,
+    "row_hash": "92236675303ca6d55b2c60fed8136234d3ce53914138ccc830abb774e6d8ada4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-09T12:43:40Z",
+    "outcome": 0.0
+   },
+   "2026-10-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0138,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5066,
+    "agreement": 0,
+    "anomaly_pct": 80.1,
+    "row_hash": "63a606a68fc81aa68673b0d2fa513d48f44306af1d70e3990eee40e61a8bca30",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-12T14:37:48Z",
+    "outcome": 0.0
+   },
+   "2026-10-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.0162,
+    "risk_lo": 0.0,
+    "risk_hi": 0.509,
+    "agreement": 0,
+    "anomaly_pct": 52.1,
+    "row_hash": "a9cbf906b9952f5e08744b8446f30718d7ea78dd59fa44f846879c409fb8cdba",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-14T11:22:32Z",
+    "outcome": 0.0
+   },
+   "2026-10-14": {
+    "regime": "calm",
+    "change_risk_5d": 0.0159,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5088,
+    "agreement": 0,
+    "anomaly_pct": 66.5,
+    "row_hash": "c45368bb91c0fd9b0371b7cfd0cfa2f40c646500e629ee698458e37c607a2487",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-15T10:59:56Z",
+    "outcome": 0.0
+   },
+   "2026-10-15": {
+    "regime": "calm",
+    "change_risk_5d": 0.017,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5099,
+    "agreement": 0,
+    "anomaly_pct": 76.0,
+    "row_hash": "04bc0881f0f3364c6a81fe106231a56d2969b6f783249d2c7126bc272b090266",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-16T10:52:36Z",
+    "outcome": 0.0
+   },
+   "2026-10-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0092,
+    "risk_lo": 0.0,
+    "risk_hi": 0.502,
+    "agreement": 0,
+    "anomaly_pct": 65.1,
+    "row_hash": "2790e545b0725646839dc3475f4ee2434cbb1558508b1621eed0bdd1fa7072c3",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-19T12:21:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0084,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5013,
+    "agreement": 0,
+    "anomaly_pct": 59.4,
+    "row_hash": "41739a22d0b581fad561dae83f67ae82d01eeacb98eca183c943bcd28ed7155a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-20T11:02:59Z",
+    "outcome": 0.0
+   },
+   "2026-10-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0091,
+    "risk_lo": 0.0,
+    "risk_hi": 0.502,
+    "agreement": 0,
+    "anomaly_pct": 49.7,
+    "row_hash": "85c68fc84342bffc390f7011eabd1341f495b3ee06fd7f7e248e6cdcb3b52791",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-21T11:19:50Z",
+    "outcome": 0.0
+   },
+   "2026-10-21": {
+    "regime": "calm",
+    "change_risk_5d": 0.0105,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5033,
+    "agreement": 0,
+    "anomaly_pct": 47.0,
+    "row_hash": "73199c6464c75e0cb041ac6985b2e830031e7d2b26bd54ec9dfe57a6fd280d86",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-22T11:18:31Z",
+    "outcome": 0.0
+   },
+   "2026-10-22": {
+    "regime": "calm",
+    "change_risk_5d": 0.014,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5068,
+    "agreement": 0,
+    "anomaly_pct": 71.8,
+    "row_hash": "8f044b88acdf16e123d593c85b654ae3ea754687040593189d55e3c3f7309fb4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-23T11:09:38Z",
+    "outcome": 0.0
+   },
+   "2026-10-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.0212,
+    "risk_lo": 0.0,
+    "risk_hi": 0.514,
+    "agreement": 0,
+    "anomaly_pct": 81.9,
+    "row_hash": "013d1e883915749c25242cb4794bf368386c75c9426465951e36ab3dddb11119",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-26T12:24:29Z",
+    "outcome": 0.0
+   },
+   "2026-10-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.023,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5158,
+    "agreement": 0,
+    "anomaly_pct": 81.3,
+    "row_hash": "c730a1268ce063ef76b2cd478a8be5f36b4ab372edb564a2bec12103891462d8",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-27T11:44:34Z",
+    "outcome": 0.0
+   },
+   "2026-10-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0267,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5196,
+    "agreement": 0,
+    "anomaly_pct": 68.8,
+    "row_hash": "eb0cda6febf6e4d08dae9245aeba0d1162ddf6114f0221ab699a8034c16e9257",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-28T12:16:35Z",
+    "outcome": 0.0
+   },
+   "2026-10-28": {
+    "regime": "calm",
+    "change_risk_5d": 0.0224,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5153,
+    "agreement": 0,
+    "anomaly_pct": 47.6,
+    "row_hash": "d7a79063491a1dae821253c35477d3d400b324e7b7795ff5745bc634e72e0c25",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-29T12:26:57Z",
+    "outcome": 0.0
+   },
+   "2026-10-29": {
+    "regime": "calm",
+    "change_risk_5d": 0.0178,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5107,
+    "agreement": 0,
+    "anomaly_pct": 35.8,
+    "row_hash": "d6b634df2a70ef33a789641ff6da19f87b5dfd919c6083a1101543a0b4dee9e9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-10-30T12:17:52Z",
+    "outcome": 0.0
+   },
+   "2026-10-30": {
+    "regime": "calm",
+    "change_risk_5d": 0.0162,
+    "risk_lo": 0.0,
+    "risk_hi": 0.509,
+    "agreement": 0,
+    "anomaly_pct": 2.8,
+    "row_hash": "2c4ced6f643dd00363549cd804a4e54c2eb49439a863f977f444093c178c2a1a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-02T14:57:20Z",
+    "outcome": 0.0
+   },
+   "2026-11-02": {
+    "regime": "calm",
+    "change_risk_5d": 0.0235,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5164,
+    "agreement": 0,
+    "anomaly_pct": 16.9,
+    "row_hash": "19d68c3eab67672bf409c8d8615728167d5f233f18e3fad1e41ce2bab8c99763",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-03T13:46:22Z",
+    "outcome": 0.0
+   },
+   "2026-11-03": {
+    "regime": "calm",
+    "change_risk_5d": 0.0297,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5225,
+    "agreement": 0,
+    "anomaly_pct": 22.7,
+    "row_hash": "4bb37b98b6eb40aee9e8bec95c0f5239baa3911077b61b555ae2757dbd12fb03",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-04T13:54:38Z",
+    "outcome": 0.0
+   },
+   "2026-11-04": {
+    "regime": "calm",
+    "change_risk_5d": 0.0291,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5219,
+    "agreement": 0,
+    "anomaly_pct": 33.4,
+    "row_hash": "568858b1ee6faae87188efd4c11c612c4cd19dcaeb6f3f7c404b51017f92ba16",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-05T14:09:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-05": {
+    "regime": "calm",
+    "change_risk_5d": 0.0247,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5176,
+    "agreement": 0,
+    "anomaly_pct": 43.2,
+    "row_hash": "46287638d33db0bb61ff9911d685e861a235d788697fe7401f138c25c6b4d97e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-06T13:52:19Z",
+    "outcome": 0.0
+   },
+   "2026-11-06": {
+    "regime": "calm",
+    "change_risk_5d": 0.0265,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5193,
+    "agreement": 0,
+    "anomaly_pct": 20.7,
+    "row_hash": "e87499d4ad80b8c3125417d81f792b55738e0942e0ce63ac9c812c181527f3d0",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-09T15:25:32Z",
+    "outcome": 0.0
+   },
+   "2026-11-09": {
+    "regime": "calm",
+    "change_risk_5d": 0.0209,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5138,
+    "agreement": 0,
+    "anomaly_pct": 45.0,
+    "row_hash": "91a27180126b52e130eeedb801ade0dabbff4a2bfd340cdabfecebc0e7390f44",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-10T14:28:48Z",
+    "outcome": 0.0
+   },
+   "2026-11-10": {
+    "regime": "calm",
+    "change_risk_5d": 0.0319,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5247,
+    "agreement": 0,
+    "anomaly_pct": 57.9,
+    "row_hash": "6c2bd8862be975277520c882779af228501d06fddf9906c90204e8096374f62c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-11T13:43:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-11": {
+    "regime": "calm",
+    "change_risk_5d": 0.0476,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5405,
+    "agreement": 0,
+    "anomaly_pct": 65.5,
+    "row_hash": "8ee610cb7c590b1b696b8692cac2486c46c8c04dc2098c84f388df71ac395ade",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-12T14:46:29Z",
+    "outcome": 0.0
+   },
+   "2026-11-12": {
+    "regime": "calm",
+    "change_risk_5d": 0.0299,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5227,
+    "agreement": 1,
+    "anomaly_pct": 82.1,
+    "row_hash": "7e8fb6ef7a703b77b0c92b2f20368d0c6fcb0d5f088145d50be4f38ecec3621c",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-13T14:03:35Z",
+    "outcome": 0.0
+   },
+   "2026-11-13": {
+    "regime": "calm",
+    "change_risk_5d": 0.0306,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5235,
+    "agreement": 1,
+    "anomaly_pct": 92.4,
+    "row_hash": "0ed2671485f90b1e88f5df5292881c0984cd7c9d8b5730a2792a74062f4259b9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-16T15:00:49Z",
+    "outcome": 0.0
+   },
+   "2026-11-16": {
+    "regime": "calm",
+    "change_risk_5d": 0.0299,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5228,
+    "agreement": 1,
+    "anomaly_pct": 88.3,
+    "row_hash": "71a73f3ef40644d786b1d9f87a75cf0aa40ee67c505af1f00c6a07c78bfea644",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-17T15:37:39Z",
+    "outcome": 0.0
+   },
+   "2026-11-17": {
+    "regime": "calm",
+    "change_risk_5d": 0.0281,
+    "risk_lo": 0.0,
+    "risk_hi": 0.521,
+    "agreement": 0,
+    "anomaly_pct": 91.8,
+    "row_hash": "c3f64ce976bc35e6de7020640b1d231d7f53f4bd84f5f76e2586323e9711c0dc",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-18T15:15:22Z",
+    "outcome": 0.0
+   },
+   "2026-11-18": {
+    "regime": "calm",
+    "change_risk_5d": 0.0213,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5142,
+    "agreement": 0,
+    "anomaly_pct": 74.6,
+    "row_hash": "842050898bbabe12fcce90a2d4f074aa7df646a13a42347c91da9edcbf3d54e9",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-19T15:23:36Z",
+    "outcome": 0.0
+   },
+   "2026-11-19": {
+    "regime": "calm",
+    "change_risk_5d": 0.0375,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5303,
+    "agreement": 0,
+    "anomaly_pct": 33.7,
+    "row_hash": "6c15fd4475b68594b60c499ad82d857591271b1890356e651220fb52389a64e7",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-20T15:01:40Z",
+    "outcome": 0.0
+   },
+   "2026-11-20": {
+    "regime": "calm",
+    "change_risk_5d": 0.0507,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5436,
+    "agreement": 0,
+    "anomaly_pct": 21.7,
+    "row_hash": "7ac58b38d293a3eeb6155e22bfb36e27ff4f646078cd5c41519180babb2bc198",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-23T17:34:00Z",
+    "outcome": 0.0
+   },
+   "2026-11-23": {
+    "regime": "calm",
+    "change_risk_5d": 0.035,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5278,
+    "agreement": 0,
+    "anomaly_pct": 56.3,
+    "row_hash": "d234ff3158aeb9cfe5fcb84523b8918c87096c05224340a300f26aacbb4aa8b6",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-24T17:05:07Z",
+    "outcome": null
+   },
+   "2026-11-24": {
+    "regime": "calm",
+    "change_risk_5d": 0.033,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5259,
+    "agreement": 0,
+    "anomaly_pct": 27.6,
+    "row_hash": "5b24e1fb07e5ddfda8cfdd0abe05d27f077ed5ea3fb8507eb0a3c2e433a495d4",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-25T16:55:20Z",
+    "outcome": null
+   },
+   "2026-11-25": {
+    "regime": "calm",
+    "change_risk_5d": 0.0259,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5187,
+    "agreement": 0,
+    "anomaly_pct": 44.0,
+    "row_hash": "0b14497ac39f3d1cea2a5c7b83cfa14c9d428b3aab01ae6e79c8071f5d131a1e",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-26T16:32:45Z",
+    "outcome": null
+   },
+   "2026-11-26": {
+    "regime": "calm",
+    "change_risk_5d": 0.0233,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5161,
+    "agreement": 0,
+    "anomaly_pct": 51.6,
+    "row_hash": "550224a18353564158a94b8d0137fc68dba2753172de37834bef5822bc0b7648",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-27T16:18:39Z",
+    "outcome": null
+   },
+   "2026-11-27": {
+    "regime": "calm",
+    "change_risk_5d": 0.0204,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5132,
+    "agreement": 0,
+    "anomaly_pct": 3.9,
+    "row_hash": "b6ff70dc8624272a32ae53cc469d90cbe1b770401627444d6de22172e5d2d55d",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-11-30T18:33:40Z",
+    "outcome": null
+   }
+  }
+ },
+ "generated_at_utc": "2026-11-30T18:33:53Z",
+ "data_through": "2026-11-27",
  "note": "A closed set of shapes, not a query engine. The serving side may count today's regimes, look up a date, quote a typical duration, compare two periods and read an event window \u2014 and must refuse anything else rather than answer with an adjacent number.",
  "daily_pairs": [
   "EURUSD",
@@ -1143,7 +3815,7 @@
      "calm": 22
     },
     "2026-11": {
-     "calm": 19
+     "calm": 20
     }
    },
    "years": {
@@ -1258,12 +3930,12 @@
      "trend": 25
     },
     "2026": {
-     "calm": 184,
+     "calm": 185,
      "chop": 51
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-11-26",
+   "last_date": "2026-11-27",
    "daily": {
     "2011-11-28": "crisis",
     "2011-11-29": "crisis",
@@ -5167,7 +7839,8 @@
     "2026-11-23": "calm",
     "2026-11-24": "calm",
     "2026-11-25": "calm",
-    "2026-11-26": "calm"
+    "2026-11-26": "calm",
+    "2026-11-27": "calm"
    },
    "daily_risk": {
     "2011-11-28": 0.0274,
@@ -9072,7 +11745,8 @@
     "2026-11-23": 0.1165,
     "2026-11-24": 0.1432,
     "2026-11-25": 0.0651,
-    "2026-11-26": 0.0614
+    "2026-11-26": 0.0614,
+    "2026-11-27": 0.0564
    },
    "daily_siren": {
     "2011-11-28": 99.4,
@@ -12977,7 +15651,8 @@
     "2026-11-23": 69.7,
     "2026-11-24": 40.3,
     "2026-11-25": 75.3,
-    "2026-11-26": 69.8
+    "2026-11-26": 69.8,
+    "2026-11-27": 66.5
    }
   },
   "GBPUSD": {
@@ -13953,7 +16628,7 @@
     },
     "2026-11": {
      "calm": 16,
-     "chop": 3
+     "chop": 4
     }
    },
    "years": {
@@ -14068,12 +16743,12 @@
     },
     "2026": {
      "calm": 122,
-     "chop": 98,
+     "chop": 99,
      "trend": 15
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-11-26",
+   "last_date": "2026-11-27",
    "daily": {
     "2011-11-28": "trend",
     "2011-11-29": "trend",
@@ -17978,7 +20653,8 @@
     "2026-11-23": "calm",
     "2026-11-24": "chop",
     "2026-11-25": "chop",
-    "2026-11-26": "chop"
+    "2026-11-26": "chop",
+    "2026-11-27": "chop"
    },
    "daily_risk": {
     "2011-11-28": 0.1367,
@@ -21884,7 +24560,8 @@
     "2026-11-23": 0.8864,
     "2026-11-24": 0.1462,
     "2026-11-25": 0.0369,
-    "2026-11-26": 0.0342
+    "2026-11-26": 0.0342,
+    "2026-11-27": 0.0377
    },
    "daily_siren": {
     "2011-11-28": 90.1,
@@ -25790,7 +28467,8 @@
     "2026-11-23": 76.3,
     "2026-11-24": 57.8,
     "2026-11-25": 69.3,
-    "2026-11-26": 52.8
+    "2026-11-26": 52.8,
+    "2026-11-27": 50.4
    }
   },
   "USDCHF": {
@@ -26672,7 +29350,7 @@
      "calm": 22
     },
     "2026-11": {
-     "calm": 19
+     "calm": 20
     }
    },
    "years": {
@@ -26769,12 +29447,12 @@
      "trend": 37
     },
     "2026": {
-     "calm": 215,
+     "calm": 216,
      "trend": 20
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-11-26",
+   "last_date": "2026-11-27",
    "daily": {
     "2011-11-28": "chop",
     "2011-11-29": "chop",
@@ -30677,7 +33355,8 @@
     "2026-11-23": "calm",
     "2026-11-24": "calm",
     "2026-11-25": "calm",
-    "2026-11-26": "calm"
+    "2026-11-26": "calm",
+    "2026-11-27": "calm"
    },
    "daily_risk": {
     "2011-11-28": 0.1148,
@@ -34581,7 +37260,8 @@
     "2026-11-23": 0.035,
     "2026-11-24": 0.033,
     "2026-11-25": 0.0259,
-    "2026-11-26": 0.0233
+    "2026-11-26": 0.0233,
+    "2026-11-27": 0.0204
    },
    "daily_siren": {
     "2011-11-28": 96.4,
@@ -38485,7 +41165,8 @@
     "2026-11-23": 56.3,
     "2026-11-24": 27.6,
     "2026-11-25": 44.0,
-    "2026-11-26": 51.6
+    "2026-11-26": 51.6,
+    "2026-11-27": 3.9
    }
   }
  },
@@ -38505,7 +41186,7 @@
    },
    "calm": {
     "episodes": 55,
-    "mean_days": 41.6,
+    "mean_days": 41.7,
     "median_days": 22.0,
     "longest_days": 286
    },
@@ -38577,11 +41258,11 @@
      "mean_change_risk_after": 0.1797
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2096,
+     "mean_change_risk_before": 0.2091,
      "mean_change_risk_after": 0.2143
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1213,
+     "mean_change_risk_before": 0.1212,
      "mean_change_risk_after": 0.1359
     }
    },
@@ -38590,15 +41271,15 @@
   "CPI": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.186,
+     "mean_change_risk_before": 0.1859,
      "mean_change_risk_after": 0.1828
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2101,
+     "mean_change_risk_before": 0.2096,
      "mean_change_risk_after": 0.2129
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1097,
+     "mean_change_risk_before": 0.1096,
      "mean_change_risk_after": 0.1111
     }
    },
@@ -38607,15 +41288,15 @@
   "ECB": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.2002,
+     "mean_change_risk_before": 0.2001,
      "mean_change_risk_after": 0.1748
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2098,
+     "mean_change_risk_before": 0.2092,
      "mean_change_risk_after": 0.2023
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1167,
+     "mean_change_risk_before": 0.1166,
      "mean_change_risk_after": 0.123
     }
    },
@@ -38628,11 +41309,11 @@
      "mean_change_risk_after": 0.1912
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2147,
+     "mean_change_risk_before": 0.214,
      "mean_change_risk_after": 0.2206
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1032,
+     "mean_change_risk_before": 0.1031,
      "mean_change_risk_after": 0.1237
     }
    },
@@ -38645,7 +41326,7 @@
      "mean_change_risk_after": 0.1851
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.1944,
+     "mean_change_risk_before": 0.1939,
      "mean_change_risk_after": 0.212
     },
     "USDCHF": {
@@ -38658,15 +41339,15 @@
   "SNB": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.1852,
+     "mean_change_risk_before": 0.1851,
      "mean_change_risk_after": 0.1863
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.215,
+     "mean_change_risk_before": 0.2135,
      "mean_change_risk_after": 0.2211
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1223,
+     "mean_change_risk_before": 0.1222,
      "mean_change_risk_after": 0.1099
     }
    },

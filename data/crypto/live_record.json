@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-11-27T16:20:15Z",
+ "generated_at_utc": "2026-11-30T18:34:51Z",
  "model_version": "hmm=0.4.1|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-18",
- "through": "2026-11-26",
- "days_recorded": 71,
- "n_forecasts": 353,
- "n_resolved": 328,
- "n_pending": 25,
- "n_all_segments": 359,
+ "through": "2026-11-29",
+ "days_recorded": 72,
+ "n_forecasts": 358,
+ "n_resolved": 343,
+ "n_pending": 15,
+ "n_all_segments": 364,
  "threshold": 0.38,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.45670033606071375,
-  "precision": 0.4642857142857143,
-  "recall": 0.4482758620689655,
-  "brier": 0.13259962557305632,
-  "n": 328,
-  "pos_rate": 0.17682926829268292,
-  "base_rate_brier": 0.14643851410838832
+  "pr_auc": 0.4460844904670902,
+  "precision": 0.45614035087719296,
+  "recall": 0.41935483870967744,
+  "brier": 0.13581467548215034,
+  "n": 343,
+  "pos_rate": 0.18075801749271136,
+  "base_rate_brier": 0.14874502332508396
  },
  "status": "live",
  "frozen_test": {
@@ -34,7 +34,7 @@
   "threshold": 0.38
  },
  "added_today": 5,
- "resolved_today": 0,
+ "resolved_today": 15,
  "scoreboard": [
   {
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
@@ -53,15 +53,15 @@
    "model_version": "hmm=0.4.1|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-18",
-   "through": "2026-11-26",
-   "n_forecasts": 353,
-   "n_resolved": 328,
-   "brier": 0.13259962557305632,
-   "pr_auc": 0.45670033606071375,
-   "precision": 0.4642857142857143,
-   "recall": 0.4482758620689655,
-   "base_rate_brier": 0.14643851410838832
+   "through": "2026-11-29",
+   "n_forecasts": 358,
+   "n_resolved": 343,
+   "brier": 0.13581467548215034,
+   "pr_auc": 0.4460844904670902,
+   "precision": 0.45614035087719296,
+   "recall": 0.41935483870967744,
+   "base_rate_brier": 0.14874502332508396
   }
  ],
- "head_hash": "4d0bfd5a954cab9d40a4eb528d922b4d906d203df1a2989415d8383c95f5fc89"
+ "head_hash": "8e9004cfb8e44f89282223129ffb6177a1b115587ce1e0dfd1cc857a8c25d5c2"
 }
