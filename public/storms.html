@@ -6,6 +6,10 @@
 <title>Storms · FX Regime Radar</title>
 <meta name="description" content="Current market regime, 5-day change risk and anomaly readings for 20 markets. Educational tool. Not investment advice.">
 <meta name="theme-color" content="#0E1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FX Radar">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +34,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--tx1);
+body{margin:0;color:var(--tx1);overflow-x:clip;
 background:radial-gradient(920px 520px at 14% -8%,color-mix(in srgb,var(--beacon) 7%,transparent),transparent 62%),var(--nimbus);
 font:400 15px/1.55 var(--ui);letter-spacing:-.011em;text-rendering:optimizeLegibility;
 -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
@@ -41,11 +45,12 @@ a:hover,a:focus-visible{text-decoration:underline}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--beacon) 68%,transparent);outline-offset:2px;border-radius:6px}
 code{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 6px;
 font-family:var(--mono);font-size:12.5px;color:var(--beacon)}
-button,input,select{font:inherit;color:var(--tx1)}
-input,select{background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
+button,input,select,textarea{font:inherit;color:var(--tx1)}
+a,button,.btn,.btn-sec,.seg,.qchip,.mbtn,input,select,textarea{touch-action:manipulation}
+input,select,textarea{background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
 border:1px solid var(--line-hex);border-radius:var(--r-sm);
 padding:9px 12px;min-height:40px;width:100%;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
-input:focus,select:focus{border-color:var(--beacon);background:var(--nimbus)}
+input:focus,select:focus,textarea:focus{border-color:var(--beacon);background:var(--nimbus)}
 label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--tx2)}
 
 /* frosted macOS sidebar shell + mobile top bar ---------------------------------------------- */
@@ -72,7 +77,7 @@ letter-spacing:.11em;text-transform:uppercase}
 nav+.nav-grp{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
 nav{display:flex;flex-direction:column;gap:3px}
 nav a{color:var(--tx2);padding:6px 10px;border-radius:12px;font-size:13.8px;letter-spacing:-.01em;
-min-height:44px;display:inline-flex;align-items:center;gap:11px;
+min-height:44px;display:inline-flex;align-items:center;gap:11px;touch-action:manipulation;
 border:1px solid transparent;transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),box-shadow .2s var(--ease)}
 nav a:hover,nav a:focus-visible{color:var(--tx1);background:var(--field);text-decoration:none}
 nav a[aria-current=page]{color:var(--tx1);
@@ -90,16 +95,23 @@ color:var(--beacon);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--beacon) 3
 color:var(--tx3);font-size:11.5px;line-height:1.45}
 .mbar{display:none;position:sticky;top:0;z-index:20;background:var(--glass);
 backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
-border-bottom:1px solid var(--line);padding:10px 16px;align-items:center;gap:12px}
+border-bottom:1px solid var(--line);padding:8px 12px;align-items:center;gap:10px}
+.mbar-title{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.mbar-title .brand{font-size:14px;line-height:1.18;overflow:hidden;text-overflow:ellipsis}
+.mbar-page{font:500 11.5px/1.2 var(--mono);color:var(--beacon);overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.mbar-live{margin:0 0 0 auto;flex:0 0 auto;padding:4px 8px;font-size:10.5px}
 .mbtn{background:var(--field);border:1px solid var(--line);color:var(--tx1);
-border-radius:10px;padding:6px 12px;min-height:44px;cursor:pointer;font-size:13.5px;
+border-radius:11px;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;
+align-items:center;justify-content:center;cursor:pointer;font-size:15px;flex:0 0 auto;
 transition:background-color .2s var(--ease),transform .15s var(--ease)}
 .mbtn:hover,.mbtn:focus-visible{background:var(--field-hover)}
 .mbtn:active{transform:scale(.97)}
 .backdrop{display:none;position:fixed;inset:0;
 background:color-mix(in srgb,var(--nimbus) 72%,transparent);
 backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:25}
-.content{flex:1;min-width:0;margin-left:var(--rail)}
+.tabbar{display:none}
+.content{flex:1;min-width:0;margin-left:var(--rail);overflow-x:clip}
 .wrap{max-width:1120px;margin:0 auto;padding:24px 32px 72px}
 
 /* quick-action bar -------------------------------------------------------------------------- */
@@ -152,11 +164,11 @@ animation:rise 0.15s var(--ease);transition:transform .24s var(--ease),box-shado
 @keyframes rise{from{opacity:0}to{opacity:1}}
 .mini-card{background:color-mix(in srgb,var(--nimbus) 76%,var(--front));border:1px solid var(--line);
 border-radius:12px;padding:13px 14px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
-.mini-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
-.kpi-row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
-.two-col{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
-.form-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}
+.mini-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr))}
+.kpi-row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+.two-col{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}
+.form-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
 .ctrl-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
 .seg-group{display:inline-flex;gap:3px;flex-wrap:wrap;
 background:color-mix(in srgb,var(--nimbus) 72%,var(--front));
@@ -203,7 +215,7 @@ color:var(--tx3);margin-top:4px}
 .alert-row{display:flex;align-items:center;gap:10px;padding:10px 15px;
 background:color-mix(in srgb,var(--front) 88%,var(--nimbus));
 box-shadow:var(--shadow-soft);border-radius:12px;margin-bottom:8px;font-size:13.5px}
-canvas{display:block;width:100%}
+canvas{display:block;width:100%;max-width:100%}
 
 /* Ask Q&A, Local Whisper voice bar & Avatar Chat -------------------------------------------- */
 .qa-card{margin-bottom:14px;border-radius:18px}
@@ -275,26 +287,85 @@ border-radius:var(--r-pill);padding:3px 12px;font:400 12px/1.5 var(--mono);margi
 .state{border:1px dashed var(--line-hex);border-radius:var(--r-card);padding:20px 22px;color:var(--tx2);
 background:color-mix(in srgb,var(--front) 82%,var(--nimbus))}
 .state strong{display:block;color:var(--tx1);font-weight:500;margin-bottom:6px}
-footer{border-top:1px solid var(--line);margin-top:52px;padding:24px 0;color:var(--tx3);
+footer{border-top:1px solid var(--line);margin-top:52px;padding:24px 32px 48px;color:var(--tx3);
 font-size:13px}
 footer p{margin:0 0 6px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .tx2{color:var(--tx2)}.tx3{color:var(--tx3)}
 
 @media (max-width:860px){
-  .sidebar{transform:translateX(-100%);transition:transform .22s var(--ease)}
+  body.nav-open{overflow:hidden;overscroll-behavior:none}
+  .sidebar{width:min(84vw,300px);padding:calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+    transform:translateX(-100%);transition:transform .22s var(--ease)}
   body.nav-open .sidebar{transform:translateX(0)}
   body.nav-open .backdrop{display:block}
   .mbar{display:flex}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:24;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--front) 82%,transparent);
+    backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+    border-top:1px solid var(--line);box-shadow:var(--rim),0 -8px 26px rgba(0,0,0,.32)}
+  .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-height:48px;padding:5px 2px;border-radius:12px;border:1px solid transparent;
+    background:transparent;color:var(--tx2);font:500 10.5px/1.1 var(--ui);letter-spacing:-.01em;
+    text-decoration:none;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;transition:color .18s var(--ease),background-color .18s var(--ease),transform .15s var(--ease)}
+  .tabbar a:hover,.tabbar a:focus-visible,.tabbar button:hover,.tabbar button:focus-visible{
+    color:var(--tx1);background:var(--field);text-decoration:none}
+  .tabbar a:active,.tabbar button:active{transform:scale(.95)}
+  .tabbar a[aria-current=page],.tabbar button[aria-expanded=true],.tabbar button[data-active=true]{
+    color:var(--beacon);background:color-mix(in srgb,var(--beacon) 12%,transparent);
+    border-color:color-mix(in srgb,var(--beacon) 24%,transparent);box-shadow:var(--rim)}
+  .tabbar .tab-ico{width:24px;height:24px;display:grid;place-items:center}
+  .tabbar .tab-lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .content{margin-left:0}
-  .wrap{padding:18px 16px 56px}
-  .qbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .wrap{padding:16px 14px 28px}
+  footer,footer.wrap{margin-top:28px;padding:20px 14px calc(88px + env(safe-area-inset-bottom))}
+  input,select,textarea{font-size:16px}
+  .qbar,.seg-group{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+  .qbar::-webkit-scrollbar,.seg-group::-webkit-scrollbar{display:none}
   .qlabel{display:none}
-  .qchip{min-height:44px;padding:8px 14px;flex:0 0 auto}
-  .btn,.btn-sec{min-height:44px}
-  .whisper-bar select{width:100%;min-height:44px}
+  .qchip,.seg{min-height:44px;flex:0 0 auto;white-space:nowrap}
+  .qchip{padding:8px 14px}
+  .btn,.btn-sec,.mbtn{min-height:44px}
+  .scroll table th,.scroll table td{padding:8px 9px}
+  .scroll table th:first-child,.scroll table td:first-child{
+    position:sticky;left:0;z-index:1;
+    background:color-mix(in srgb,var(--front) 94%,var(--nimbus));box-shadow:1px 0 0 var(--line)}
+  .scroll table thead th:first-child{z-index:2}
+  .scroll table tbody tr:hover td:first-child{background:color-mix(in srgb,var(--tx1) 6%,var(--front))}
+  .whisper-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .whisper-bar select{width:100%;min-width:0;min-height:44px;font-size:16px}
+  .whisper-row label{grid-column:1 / -1;min-height:44px}
   .av-shell{grid-template-columns:1fr}
-  .live-frame-wrap,.live-frame{min-height:620px;height:min(78vh,680px)}
+  .av-stage{padding:16px 14px}
+  .av-frame,.av-studio{width:162px;height:162px}
+  .av-ring{width:162px;height:162px}
+  .av-portrait-clip{width:150px;height:150px}
+  .av-portrait{width:150px;height:auto;aspect-ratio:1/1}
+  .av-live-dot{right:11px;bottom:11px}
+  .av-log{max-height:50dvh;padding:12px}
+  .live-frame-wrap,.live-frame{min-height:460px;height:calc(100vh - 230px);height:calc(100dvh - 230px);max-height:620px}
+}
+@media (max-width:640px){
+  .card{padding:15px 14px;border-radius:14px}
+  .banner{padding:12px 0 18px;margin-bottom:18px}
+  .word{font-size:clamp(38px,12vw,54px)}
+  .page-h1{font-size:clamp(22px,6.5vw,28px)}
+  .metrics{gap:14px 20px}
+  .mval{font-size:18px}
+  .trust-strip{padding:10px 12px;gap:8px}
+  .consensus-box{text-align:left}
+  .av-msg{max-width:96%;font-size:14px}
+  .ctrl-row{gap:8px;margin-bottom:14px}
+  h2{font-size:17.5px;margin:24px 0 10px}
+  .alert-row{padding:9px 12px;font-size:13px}
+  .live-overlay{padding:16px}
+}
+@media (max-width:520px){
+  .grid,.two-col,.form-grid{grid-template-columns:1fr}
+  .kpi-row,.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -306,22 +377,26 @@ footer p{margin:0 0 6px}
 <aside id="sidebar" class="sidebar" aria-label="Main navigation"><div class="sb-head"><a class="brand" href="index.html">FX Regime Radar</a><span class="live"><span class="dot pulse"></span>through 2026-11-26</span></div><div class="nav-grp">Radar</div><nav aria-label="Radar"><a href="index.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12V3a9 9 0 0 1 6.36 2.64Z" fill="currentColor" fill-opacity=".18" stroke="none"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.36-6.36"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></span><span>Overview</span></a><a href="ask.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9.5l-4.5 3v-3h-.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M9.9 9.3a2.15 2.15 0 0 1 4.15.65c0 1.2-2.05 1.55-2.05 2.65"/><circle cx="12" cy="14.9" r=".9" fill="currentColor" stroke="none"/></svg></span><span>Ask · Q&amp;A</span></a><a href="briefing.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8" r="3"/><path d="M3.2 19.2a5.3 5.3 0 0 1 10.6 0"/><path d="M15.8 8.3a4.8 4.8 0 0 1 0 6.4"/><path d="M18.6 5.6a8.6 8.6 0 0 1 0 11.8"/></svg></span><span>Briefing · Avatar</span></a><a href="pairs.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 10.2A8.2 8.2 0 0 1 18.4 6.5M19 3.6V7h-3.4"/><path d="M19.8 13.8A8.2 8.2 0 0 1 5.6 17.5M5 20.4V17h3.4"/><path d="M12 7.8v8.4M14 10c0-.9-.9-1.5-2-1.5s-2 .6-2 1.5c0 1.8 4 1.3 4 3.3 0 1-.9 1.6-2 1.6s-2-.6-2-1.6"/></svg></span><span>Pairs</span></a><a href="treasury.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7 20v1.5M17 20v1.5"/><circle cx="12" cy="12" r="3.6"/><path d="M12 8.4V6.8M12 17.2v-1.6M8.4 12H6.8M17.2 12h-1.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg></span><span>Treasury</span></a><a href="storms.html" aria-current=page><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.8 15.5H6a3.8 3.8 0 0 1-.6-7.5A5.3 5.3 0 0 1 15.8 7a3.6 3.6 0 0 1 1.7 8.5h-1.3"/><path d="M12.8 11l-2.8 4.6h3.2L11 21"/></svg></span><span>Storms</span></a><a href="proof.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.6L14.9 5l3.7.4.4 3.7L21.4 12 19 14.9l-.4 3.7-3.7.4L12 21.4 9.1 19l-3.7-.4-.4-3.7L2.6 12 5 9.1l.4-3.7L9.1 5Z" fill="currentColor" fill-opacity=".1"/><path d="M8.8 12.2l2.1 2.2 4.5-4.6"/></svg></span><span>Proof</span></a></nav><div class="nav-grp">Analysis</div><nav aria-label="Analysis"><a href="advisor.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.9 17.6A8.2 8.2 0 1 1 19.1 17.6"/><path d="M5.6 13.5H4M12 7.1V5.5M18.4 13.5H20"/><path d="M12 13.5l3.6-4.3"/><circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none"/></svg></span><span>Advisor</span></a><a href="regime-space.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7.8 4.5L12 12 4.2 7.5Z" fill="currentColor" fill-opacity=".15" stroke="none"/><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9L12 3z"/><path d="M12 12l7.8-4.5M12 12L4.2 7.5M12 12v9"/></svg></span><span>Regime space</span></a><a href="probability-space.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.2L3.8 17.2 12 20.5 20.2 17.2Z"/><path d="M12 3.2V20.5"/><path d="M3.8 17.2H20.2" stroke-dasharray="2 2.2" opacity=".55"/><circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none"/></svg></span><span>Probability space</span></a><a href="model-lab.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.4 14.5h9.2l2.1 3.7a1.3 1.3 0 0 1-1.1 2H6.4a1.3 1.3 0 0 1-1.1-2Z" fill="currentColor" fill-opacity=".16" stroke="none"/><path d="M9.2 3.5h5.6M10.2 3.5v5.2L5 18.2A1.8 1.8 0 0 0 6.6 20.8h10.8a1.8 1.8 0 0 0 1.6-2.6l-5.2-9.5V3.5"/><path d="M7.4 14.5h9.2"/></svg></span><span>Model lab</span></a><a href="strategy-lab.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16.5l3.8-4.2 3 2.2 5.7-7V19.5H6Z" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M4 4.5v15h16"/><path d="M6 16.5l3.8-4.2 3 2.2 5.7-7"/><circle cx="18.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/></svg></span><span>Strategy lab</span></a><a href="arcade.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4"/></svg></span><span>Arcade</span></a></nav><div class="nav-grp">About</div><nav aria-label="About"><a href="methodology.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.5A3.5 3.5 0 0 0 8.5 4H3.5v14.5h5A3.5 3.5 0 0 1 12 20.5a3.5 3.5 0 0 1 3.5-2h5V4h-5A3.5 3.5 0 0 0 12 6.5zM12 6.5v14"/></svg></span><span>Methodology</span></a><a href="weekly.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4.5" width="16" height="16" rx="2.5"/><path d="M8.5 2.5v3.5M15.5 2.5v3.5M4 9h16M8 13h8M8 16.5h5"/></svg></span><span>Weekly report</span></a><a href="metrics.html"><span class="nav-ico-wrap"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 19.5h17"/><rect x="5" y="12.5" width="3.2" height="7" rx="1"/><rect x="10.4" y="8.5" width="3.2" height="11" rx="1"/><rect x="15.8" y="4.5" width="3.2" height="15" rx="1" fill="currentColor" fill-opacity=".2"/></svg></span><span>Metrics</span></a></nav><div class="sb-foot"><strong>Educational tool. Not investment advice.</strong><br>Causal filtered models · no price-direction forecast.</div></aside><div id="nav-backdrop" class="backdrop" aria-hidden="true"></div>
 <div class="content">
 <header class="mbar">
-<button type="button" id="nav-toggle" class="mbtn" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+<button type="button" id="nav-toggle" class="mbtn" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+<div class="mbar-title">
 <a class="brand" href="index.html">FX Regime Radar</a>
-<span class="live" style="margin:0 0 0 auto"><span class="dot pulse"></span>2026-11-26</span>
+<span id="mbar-page" class="mbar-page">Storms</span>
+</div>
+<span class="live mbar-live"><span class="dot pulse"></span>2026-11-26</span>
 </header>
 <main class="wrap" data-through="2026-11-26">
-<div class="qbar" role="navigation" aria-label="Quick navigation"><span class="qlabel">Jump</span><a class="qchip" href="index.html">Overview</a><a class="qchip" href="ask.html">Ask · Q&amp;A</a><a class="qchip" href="briefing.html">Avatar Briefing</a><a class="qchip" href="pairs.html">Pairs</a><a class="qchip" href="treasury.html">Treasury</a><a class="qchip" href="proof.html">Proof</a><a class="qchip" href="weekly.html">Weekly</a></div>
+<div class="qbar" role="navigation" aria-label="Page jump bar"><span class="qlabel">Jump</span><a class="qchip" href="index.html">Overview</a><a class="qchip" href="ask.html">Ask · Q&amp;A</a><a class="qchip" href="briefing.html">Avatar Briefing</a><a class="qchip" href="pairs.html">Pairs</a><a class="qchip" href="treasury.html">Treasury</a><a class="qchip" href="proof.html">Proof</a><a class="qchip" href="weekly.html">Weekly</a></div>
 <h1 class="page-h1">When the weather turned</h1><p class="sub">Three flagship storms replayed day by day through the real causal scoring path, including honest misses.</p>
 <div id="storms-app"><div class="grid"><div class="card"><h3>COVID — February to April 2020 · EURUSD</h3><p class="tx2" style="font-size:13.5px;margin:0 0 10px">Causal reconstruction — not the live record. The live record starts 2026-08-17; see the Proof page.</p><table><tbody><tr><td class=tx3>first alarm</td><td class=num>2020-02-28</td></tr><tr><td class=tx3>first crisis</td><td class=num>2020-03-20</td></tr><tr><td class=tx3>alarm → flip</td><td class=num>+15 d</td></tr><tr><td class=tx3>peak siren</td><td class=num>100</td></tr></tbody></table></div><div class="card"><h3>Credit Suisse — March 2023 · USDCHF</h3><p class="tx2" style="font-size:13.5px;margin:0 0 10px">Causal reconstruction — not the live record. The live record starts 2026-08-17; see the Proof page.</p><table><tbody><tr><td class=tx3>first alarm</td><td class=num>2023-03-13</td></tr><tr><td class=tx3>first crisis</td><td class=num>none</td></tr><tr><td class=tx3>alarm → flip</td><td class=num>—</td></tr><tr><td class=tx3>peak siren</td><td class=num>100</td></tr></tbody></table></div><div class="card"><h3>SNB floor removal — January 2015 · USDCHF</h3><p class="tx2" style="font-size:13.5px;margin:0 0 10px">Causal reconstruction — not the live record. The live record starts 2026-08-17; see the Proof page.</p><table><tbody><tr><td class=tx3>first alarm</td><td class=num>2015-01-14</td></tr><tr><td class=tx3>first crisis</td><td class=num>2015-01-16</td></tr><tr><td class=tx3>alarm → flip</td><td class=num>+2 d</td></tr><tr><td class=tx3>peak siren</td><td class=num>100</td></tr></tbody></table></div></div></div>
 </main>
-<footer class="wrap" style="padding-top:0">
+<footer class="wrap">
 <p><strong>Educational tool. Not investment advice.</strong></p>
 <p>Regimes, change risk and anomaly scores only. This system models no price direction and gives no personal recommendation.</p>
-<p class="mono tx3">data through 2026-11-26 · built 2026-11-30T10:02:48Z · <a href="state.json">state.json</a> · <a href="feed.xml">RSS</a> · <a href="docs/how-the-radar-works.html">how it works</a></p>
+<p class="mono tx3">data through 2026-11-26 · built 2026-11-30T11:21:57Z · <a href="state.json">state.json</a> · <a href="feed.xml">RSS</a> · <a href="docs/how-the-radar-works.html">how it works</a></p>
 </footer>
 </div>
 </div>
+<nav class="tabbar" aria-label="Quick navigation"><a href="index.html"><span class="tab-ico"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12V3a9 9 0 0 1 6.36 2.64Z" fill="currentColor" fill-opacity=".18" stroke="none"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.36-6.36"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></span><span class="tab-lbl">Overview</span></a><a href="ask.html"><span class="tab-ico"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9.5l-4.5 3v-3h-.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M9.9 9.3a2.15 2.15 0 0 1 4.15.65c0 1.2-2.05 1.55-2.05 2.65"/><circle cx="12" cy="14.9" r=".9" fill="currentColor" stroke="none"/></svg></span><span class="tab-lbl">Ask</span></a><a href="briefing.html"><span class="tab-ico"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8" r="3"/><path d="M3.2 19.2a5.3 5.3 0 0 1 10.6 0"/><path d="M15.8 8.3a4.8 4.8 0 0 1 0 6.4"/><path d="M18.6 5.6a8.6 8.6 0 0 1 0 11.8"/></svg></span><span class="tab-lbl">Avatar</span></a><a href="pairs.html"><span class="tab-ico"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 10.2A8.2 8.2 0 0 1 18.4 6.5M19 3.6V7h-3.4"/><path d="M19.8 13.8A8.2 8.2 0 0 1 5.6 17.5M5 20.4V17h3.4"/><path d="M12 7.8v8.4M14 10c0-.9-.9-1.5-2-1.5s-2 .6-2 1.5c0 1.8 4 1.3 4 3.3 0 1-.9 1.6-2 1.6s-2-.6-2-1.6"/></svg></span><span class="tab-lbl">Pairs</span></a><button type="button" id="tab-more" aria-controls="sidebar" aria-expanded="false" data-active="true"><span class="tab-ico"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="currentColor" fill-opacity=".16"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="currentColor" fill-opacity=".16"/></svg></span><span class="tab-lbl">More</span></button></nav>
 <script src="app.js" defer></script>
 <script src="radar-ui.js" defer></script>
 </body>

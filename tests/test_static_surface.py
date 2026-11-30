@@ -231,3 +231,79 @@ def test_the_manifest_is_valid_json_and_installable() -> None:
     assert m["start_url"].endswith("index.html")
     assert any("maskable" in (i.get("purpose") or "") for i in m["icons"])
     assert "Not investment advice" in m["description"]
+
+
+def test_mobile_native_shell_tabbar_pwa_and_touch_rules(state: dict) -> None:
+    import re
+
+    ov = bs.page_overview(state)
+    br = bs.page_briefing(state)
+    pr = bs.page_proof(state)
+
+    for page_html, expected_label in (
+        (ov, "Overview"),
+        (br, "Briefing · Avatar"),
+        (pr, "Proof"),
+    ):
+        assert '<meta name="apple-mobile-web-app-capable" content="yes">' in page_html
+        assert (
+            '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+            in page_html
+        )
+        assert f'<span id="mbar-page" class="mbar-page">{expected_label}</span>' in page_html
+        assert '<nav class="tabbar" aria-label="Quick navigation">' in page_html
+        tabbar = page_html.split('<nav class="tabbar"', 1)[1].split("</nav>", 1)[0]
+        for href in ("index.html", "ask.html", "briefing.html", "pairs.html"):
+            assert f'href="{href}"' in tabbar
+        assert 'id="tab-more"' in tabbar
+
+    ov_tab = ov.split('<nav class="tabbar"', 1)[1].split("</nav>", 1)[0]
+    assert 'href="index.html" aria-current=page' in ov_tab
+    assert 'data-active="true"' not in ov_tab
+
+    pr_tab = pr.split('<nav class="tabbar"', 1)[1].split("</nav>", 1)[0]
+    assert (
+        'id="tab-more" aria-controls="sidebar" aria-expanded="false" data-active="true"' in pr_tab
+    )
+
+    css = bs.stylesheet()
+    for needle in (
+        "body.nav-open{overflow:hidden",
+        "touch-action:manipulation",
+        "input,select,textarea{font-size:16px}",
+        "env(safe-area-inset-bottom)",
+        "minmax(min(310px,100%),1fr)",
+        "minmax(min(240px,100%),1fr)",
+        "position:sticky;left:0",
+        "min-height:460px;height:calc(100vh - 230px);height:calc(100dvh - 230px);max-height:620px",
+        ".av-portrait{width:150px;height:auto;aspect-ratio:1/1}",
+        ".av-log{max-height:50dvh",
+    ):
+        assert needle in css, f"missing mobile stylesheet rule: {needle!r}"
+
+    assert len(re.findall(r"insertBefore|prepend\(", bs.APP_JS)) <= 1
+    for hook in ("tab-more", "mbar-page", ".tabbar", "touchstart", "touchmove"):
+        assert hook in bs.APP_JS, f"APP_JS missing mobile hook {hook!r}"
+
+
+def test_streamlit_and_avatar_mobile_css_guardrails() -> None:
+    ui_src = (ROOT / "app/ui.py").read_text(encoding="utf-8")
+    for needle in (
+        "font-size: 16px !important",
+        "touch-action: manipulation",
+        ".fx-quickbar, .fx-qnav",
+        "env(safe-area-inset-bottom)",
+        "min-height: 44px",
+    ):
+        assert needle in ui_src, f"app/ui.py missing mobile rule {needle!r}"
+
+    av_src = (ROOT / "rust/fxradar-serve/static/avatar.html").read_text(encoding="utf-8")
+    for needle in (
+        "viewport-fit=cover",
+        "height:100dvh",
+        "touch-action:manipulation",
+        "font-size:16px",
+        "min-height:44px",
+        "overflow-x:clip",
+    ):
+        assert needle in av_src, f"avatar.html missing mobile rule {needle!r}"

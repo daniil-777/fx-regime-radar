@@ -2,6 +2,28 @@
 
 All notable changes to FX Regime Radar. Versions follow the phase plan in USAGE.md.
 
+## [2.47.0] - 2026-11-30
+
+Native mobile & PWA overhaul across GitHub Pages (all 16 views), Streamlit (`app/ui.py`), and the hosted Rust AI presenter (`rust/fxradar-serve/static/avatar.html`): Apple iOS frosted bottom tab bar with drawer swipe-to-close, iOS Safari `16px` zoom-free inputs, sticky first-column tables, width-only `onViewportResize` chart redraws, compact non-overlapping mobile chart axes, and touch-native 3D orbit with one-tap Reset View.
+
+### Added
+- **Apple iOS Frosted Bottom Tab Bar & Touch Drawer (`scripts/build_static.py`, `public/app.js`)**:
+  - Added fixed frosted bottom `<nav class="tabbar" aria-label="Quick navigation">` at `<= 860px` (`backdrop-filter: saturate(180%) blur(22px)`, `padding-bottom: env(safe-area-inset-bottom)`) with 5 thumb-reachable `>= 48px` tabs (**Overview**, **Ask**, **Avatar**, **Pairs**, and **More** `#tab-more` opening the full 16-page frosted drawer) reusing the 18×18 duotone SVG icon set.
+  - Wired `app.js` (keeping 1 `insertBefore`, 0 `prepend(`) to sync `aria-current="page"` across `#sidebar`, `.qbar`, and `.tabbar` on soft navigation & `popstate`, highlight `#tab-more[data-active="true"]` on non-tab pages, update `#mbar-page`, lock background scroll (`body.nav-open{overflow:hidden}`), and close the drawer on horizontal touch swipe-left while preserving vertical drawer scrolling.
+  - Added iOS & Android PWA meta tags (`viewport-fit=cover`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="black-translucent"`, `apple-mobile-web-app-title`, `mobile-web-app-capable`).
+- **Width-Only Responsive Charts & Touch-Native 3D Orbit (`scripts/radar_ui.js`)**:
+  - Upgraded `setupCanvas()` to clamp cleanly to narrow mobile containers (`minWidth: 220`, `maxWidth: "100%"`, compact mobile height, skipping redundant bitmap reallocations) and added `onViewportResize(gen, fn)` (140ms debounce on `resize` + `orientationchange`, firing ONLY when `window.innerWidth` changes so iOS Safari address-bar vertical scroll never triggers redraws; auto-cleaned on `fx:navigate`) wired across Pairs, Storms, Proof, Model Lab, Strategy Lab, Regime Space, and Probability Space.
+  - Added compact mobile (`w < 480`) chart padding (`padL = 42–52px`), 3 non-overlapping edge-aligned X-axis date ticks (`formatAxisDate`/`fmtAxisNum`), and uncluttered labels across all 6 interactive 2D charts.
+  - Upgraded `mountOrbit3D()` with `touch-action: none`, guarded `setPointerCapture`/`releasePointerCapture`, active pointer tracking, coarse-pointer `"Touch & drag to orbit"` hint, one-tap `"Reset view"` buttons (`#rs-reset-view`, `#ps-tetra-reset`, `#ps-pca-reset`), and double-tap canvas reset.
+
+### Changed
+- **Zero-Overflow Mobile CSS & Embedded Presenter (`scripts/build_static.py`, `scripts/radar_ui.js`, `app/ui.py`, `rust/fxradar-serve/static/avatar.html`, `tests/test_static_surface.py`)**:
+  - Enforced `16px` mobile inputs/selects/textareas (eliminating iOS Safari auto-zoom), `touch-action: manipulation`, `>= 44px` touch targets, `overflow-x: clip`, mobile-safe `minmax(min(...,100%),1fr)` grids + single-column stacking at `<= 520px`, horizontal touch-scroll `.qbar`/`.seg-group`, sticky opaque first table column on `.scroll table`, responsive mobile `.live-frame-wrap`/`.live-frame` (`min-height: 460px; height: calc(100dvh - 230px); max-height: 620px`), compact `150px` studio portrait, and safe-area footer clearance across all 16 static pages, Streamlit (`app/ui.py`), and `avatar.html` (`100dvh` mobile card layout).
+  - Eliminated hardcoded desktop `min-width > 280px` inline styles across all 14 interactive JS renderers, added wrapping `.kv` headers, and added mobile shell & CSS guardrail tests in `tests/test_static_surface.py`.
+  - Aligned version parity to `2.47.0` across `src/fxradar/__init__.py`, `pyproject.toml`, `rust/fxradar-serve/Cargo.toml`, `rust/fxradar-serve/Cargo.lock`, and version-parity tests (`test_smoke.py`, `test_library_api.py`, `test_pr_hardening_core.py`, `test_surfaces_v2.py`).
+
+Gate: `ruff`/`black`/`lint-ui`/`lint-vocabulary` (785 strings + 17 HTML pages clean), `build_static(export_data=False)` + `make budgets` (**184/184 passed**, Overview cold load `65,409 B`, `briefing.html` `47,100 B`, 2 `@keyframes`), Rust `cargo fmt`/`cargo clippy --all-targets -- -D warnings`/`cargo test` (**156/156 passed**), `node --check` + full 375px & 390px Node VM mobile audit across all 16 HTML pages, `app.js`, 14 interactive `radar-ui.js` pages (0 leaks, 0 dup fetches), and `avatar.html`, plus Ubuntu GitHub Actions `ci.yml` & `pages.yml` live verification.
+
 ## [2.46.0] - 2026-11-30
 
 Upgraded the Anam.ai live video presenter to `cara-4.1-express` (Mia studio persona, verified Cara voice, Cara-4 Director Notes, native 1152×768 framing) and pinned `@anam-ai/js-sdk@4.29.3` with privacy-by-default audio (`disableInputAudio: true`), full WebRTC lifecycle & studio fallback recovery, and made **Live Video Presenter (Anam)** the default active tab on both GitHub Pages (`briefing.html`) and Streamlit (`app/views/briefing.py`) alongside one-click **Instant Studio Chat + Local Whisper**.

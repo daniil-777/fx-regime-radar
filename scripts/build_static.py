@@ -120,7 +120,7 @@ def stylesheet() -> str:
 *{{box-sizing:border-box}}
 [hidden]{{display:none!important}}
 html{{-webkit-text-size-adjust:100%}}
-body{{margin:0;color:var(--tx1);
+body{{margin:0;color:var(--tx1);overflow-x:clip;
 background:radial-gradient(920px 520px at 14% -8%,color-mix(in srgb,var(--beacon) 7%,transparent),transparent 62%),var(--nimbus);
 font:400 15px/1.55 var(--ui);letter-spacing:-.011em;text-rendering:optimizeLegibility;
 -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
@@ -131,11 +131,12 @@ a:hover,a:focus-visible{{text-decoration:underline}}
 :focus-visible{{outline:3px solid color-mix(in srgb,var(--beacon) 68%,transparent);outline-offset:2px;border-radius:6px}}
 code{{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 6px;
 font-family:var(--mono);font-size:12.5px;color:var(--beacon)}}
-button,input,select{{font:inherit;color:var(--tx1)}}
-input,select{{background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
+button,input,select,textarea{{font:inherit;color:var(--tx1)}}
+a,button,.btn,.btn-sec,.seg,.qchip,.mbtn,input,select,textarea{{touch-action:manipulation}}
+input,select,textarea{{background:color-mix(in srgb,var(--nimbus) 78%,var(--front));
 border:1px solid var(--line-hex);border-radius:var(--r-sm);
 padding:9px 12px;min-height:40px;width:100%;transition:border-color .2s var(--ease),background-color .2s var(--ease)}}
-input:focus,select:focus{{border-color:var(--beacon);background:var(--nimbus)}}
+input:focus,select:focus,textarea:focus{{border-color:var(--beacon);background:var(--nimbus)}}
 label{{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--tx2)}}
 
 /* frosted macOS sidebar shell + mobile top bar ---------------------------------------------- */
@@ -162,7 +163,7 @@ letter-spacing:.11em;text-transform:uppercase}}
 nav+.nav-grp{{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}}
 nav{{display:flex;flex-direction:column;gap:3px}}
 nav a{{color:var(--tx2);padding:6px 10px;border-radius:12px;font-size:13.8px;letter-spacing:-.01em;
-min-height:44px;display:inline-flex;align-items:center;gap:11px;
+min-height:44px;display:inline-flex;align-items:center;gap:11px;touch-action:manipulation;
 border:1px solid transparent;transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),box-shadow .2s var(--ease)}}
 nav a:hover,nav a:focus-visible{{color:var(--tx1);background:var(--field);text-decoration:none}}
 nav a[aria-current=page]{{color:var(--tx1);
@@ -180,16 +181,23 @@ color:var(--beacon);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--beacon) 3
 color:var(--tx3);font-size:11.5px;line-height:1.45}}
 .mbar{{display:none;position:sticky;top:0;z-index:20;background:var(--glass);
 backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
-border-bottom:1px solid var(--line);padding:10px 16px;align-items:center;gap:12px}}
+border-bottom:1px solid var(--line);padding:8px 12px;align-items:center;gap:10px}}
+.mbar-title{{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}}
+.mbar-title .brand{{font-size:14px;line-height:1.18;overflow:hidden;text-overflow:ellipsis}}
+.mbar-page{{font:500 11.5px/1.2 var(--mono);color:var(--beacon);overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}}
+.mbar-live{{margin:0 0 0 auto;flex:0 0 auto;padding:4px 8px;font-size:10.5px}}
 .mbtn{{background:var(--field);border:1px solid var(--line);color:var(--tx1);
-border-radius:10px;padding:6px 12px;min-height:44px;cursor:pointer;font-size:13.5px;
+border-radius:11px;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;
+align-items:center;justify-content:center;cursor:pointer;font-size:15px;flex:0 0 auto;
 transition:background-color .2s var(--ease),transform .15s var(--ease)}}
 .mbtn:hover,.mbtn:focus-visible{{background:var(--field-hover)}}
 .mbtn:active{{transform:scale(.97)}}
 .backdrop{{display:none;position:fixed;inset:0;
 background:color-mix(in srgb,var(--nimbus) 72%,transparent);
 backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:25}}
-.content{{flex:1;min-width:0;margin-left:var(--rail)}}
+.tabbar{{display:none}}
+.content{{flex:1;min-width:0;margin-left:var(--rail);overflow-x:clip}}
 .wrap{{max-width:1120px;margin:0 auto;padding:24px 32px 72px}}
 
 /* quick-action bar -------------------------------------------------------------------------- */
@@ -242,11 +250,11 @@ animation:rise 0.15s var(--ease);transition:transform .24s var(--ease),box-shado
 @keyframes rise{{from{{opacity:0}}to{{opacity:1}}}}
 .mini-card{{background:color-mix(in srgb,var(--nimbus) 76%,var(--front));border:1px solid var(--line);
 border-radius:12px;padding:13px 14px}}
-.grid{{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}}
-.mini-grid{{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
-.kpi-row{{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}}
-.two-col{{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}}
-.form-grid{{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+.grid{{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}}
+.mini-grid{{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr))}}
+.kpi-row{{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}}
+.two-col{{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}}
+.form-grid{{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}}
 .ctrl-row{{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}}
 .seg-group{{display:inline-flex;gap:3px;flex-wrap:wrap;
 background:color-mix(in srgb,var(--nimbus) 72%,var(--front));
@@ -293,7 +301,7 @@ color:var(--tx3);margin-top:4px}}
 .alert-row{{display:flex;align-items:center;gap:10px;padding:10px 15px;
 background:color-mix(in srgb,var(--front) 88%,var(--nimbus));
 box-shadow:var(--shadow-soft);border-radius:12px;margin-bottom:8px;font-size:13.5px}}
-canvas{{display:block;width:100%}}
+canvas{{display:block;width:100%;max-width:100%}}
 
 /* Ask Q&A, Local Whisper voice bar & Avatar Chat -------------------------------------------- */
 .qa-card{{margin-bottom:14px;border-radius:18px}}
@@ -365,26 +373,85 @@ border-radius:var(--r-pill);padding:3px 12px;font:400 12px/1.5 var(--mono);margi
 .state{{border:1px dashed var(--line-hex);border-radius:var(--r-card);padding:20px 22px;color:var(--tx2);
 background:color-mix(in srgb,var(--front) 82%,var(--nimbus))}}
 .state strong{{display:block;color:var(--tx1);font-weight:500;margin-bottom:6px}}
-footer{{border-top:1px solid var(--line);margin-top:52px;padding:24px 0;color:var(--tx3);
+footer{{border-top:1px solid var(--line);margin-top:52px;padding:24px 32px 48px;color:var(--tx3);
 font-size:13px}}
 footer p{{margin:0 0 6px}}
 .mono{{font-family:var(--mono);font-variant-numeric:tabular-nums}}
 .tx2{{color:var(--tx2)}}.tx3{{color:var(--tx3)}}
 
 @media (max-width:860px){{
-  .sidebar{{transform:translateX(-100%);transition:transform .22s var(--ease)}}
+  body.nav-open{{overflow:hidden;overscroll-behavior:none}}
+  .sidebar{{width:min(84vw,300px);padding:calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+    transform:translateX(-100%);transition:transform .22s var(--ease)}}
   body.nav-open .sidebar{{transform:translateX(0)}}
   body.nav-open .backdrop{{display:block}}
   .mbar{{display:flex}}
+  .tabbar{{position:fixed;left:0;right:0;bottom:0;z-index:24;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--front) 82%,transparent);
+    backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+    border-top:1px solid var(--line);box-shadow:var(--rim),0 -8px 26px rgba(0,0,0,.32)}}
+  .tabbar a,.tabbar button{{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-height:48px;padding:5px 2px;border-radius:12px;border:1px solid transparent;
+    background:transparent;color:var(--tx2);font:500 10.5px/1.1 var(--ui);letter-spacing:-.01em;
+    text-decoration:none;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;transition:color .18s var(--ease),background-color .18s var(--ease),transform .15s var(--ease)}}
+  .tabbar a:hover,.tabbar a:focus-visible,.tabbar button:hover,.tabbar button:focus-visible{{
+    color:var(--tx1);background:var(--field);text-decoration:none}}
+  .tabbar a:active,.tabbar button:active{{transform:scale(.95)}}
+  .tabbar a[aria-current=page],.tabbar button[aria-expanded=true],.tabbar button[data-active=true]{{
+    color:var(--beacon);background:color-mix(in srgb,var(--beacon) 12%,transparent);
+    border-color:color-mix(in srgb,var(--beacon) 24%,transparent);box-shadow:var(--rim)}}
+  .tabbar .tab-ico{{width:24px;height:24px;display:grid;place-items:center}}
+  .tabbar .tab-lbl{{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
   .content{{margin-left:0}}
-  .wrap{{padding:18px 16px 56px}}
-  .qbar{{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+  .wrap{{padding:16px 14px 28px}}
+  footer,footer.wrap{{margin-top:28px;padding:20px 14px calc(88px + env(safe-area-inset-bottom))}}
+  input,select,textarea{{font-size:16px}}
+  .qbar,.seg-group{{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}}
+  .qbar::-webkit-scrollbar,.seg-group::-webkit-scrollbar{{display:none}}
   .qlabel{{display:none}}
-  .qchip{{min-height:44px;padding:8px 14px;flex:0 0 auto}}
-  .btn,.btn-sec{{min-height:44px}}
-  .whisper-bar select{{width:100%;min-height:44px}}
+  .qchip,.seg{{min-height:44px;flex:0 0 auto;white-space:nowrap}}
+  .qchip{{padding:8px 14px}}
+  .btn,.btn-sec,.mbtn{{min-height:44px}}
+  .scroll table th,.scroll table td{{padding:8px 9px}}
+  .scroll table th:first-child,.scroll table td:first-child{{
+    position:sticky;left:0;z-index:1;
+    background:color-mix(in srgb,var(--front) 94%,var(--nimbus));box-shadow:1px 0 0 var(--line)}}
+  .scroll table thead th:first-child{{z-index:2}}
+  .scroll table tbody tr:hover td:first-child{{background:color-mix(in srgb,var(--tx1) 6%,var(--front))}}
+  .whisper-row{{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}}
+  .whisper-bar select{{width:100%;min-width:0;min-height:44px;font-size:16px}}
+  .whisper-row label{{grid-column:1 / -1;min-height:44px}}
   .av-shell{{grid-template-columns:1fr}}
-  .live-frame-wrap,.live-frame{{min-height:620px;height:min(78vh,680px)}}
+  .av-stage{{padding:16px 14px}}
+  .av-frame,.av-studio{{width:162px;height:162px}}
+  .av-ring{{width:162px;height:162px}}
+  .av-portrait-clip{{width:150px;height:150px}}
+  .av-portrait{{width:150px;height:auto;aspect-ratio:1/1}}
+  .av-live-dot{{right:11px;bottom:11px}}
+  .av-log{{max-height:50dvh;padding:12px}}
+  .live-frame-wrap,.live-frame{{min-height:460px;height:calc(100vh - 230px);height:calc(100dvh - 230px);max-height:620px}}
+}}
+@media (max-width:640px){{
+  .card{{padding:15px 14px;border-radius:14px}}
+  .banner{{padding:12px 0 18px;margin-bottom:18px}}
+  .word{{font-size:clamp(38px,12vw,54px)}}
+  .page-h1{{font-size:clamp(22px,6.5vw,28px)}}
+  .metrics{{gap:14px 20px}}
+  .mval{{font-size:18px}}
+  .trust-strip{{padding:10px 12px;gap:8px}}
+  .consensus-box{{text-align:left}}
+  .av-msg{{max-width:96%;font-size:14px}}
+  .ctrl-row{{gap:8px;margin-bottom:14px}}
+  h2{{font-size:17.5px;margin:24px 0 10px}}
+  .alert-row{{padding:9px 12px;font-size:13px}}
+  .live-overlay{{padding:16px}}
+}}
+@media (max-width:520px){{
+  .grid,.two-col,.form-grid{{grid-template-columns:1fr}}
+  .kpi-row,.mini-grid{{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 }}
 @media (prefers-reduced-motion:reduce){{
   *{{animation:none!important;transition:none!important}}
@@ -486,9 +553,26 @@ def _quick_bar_html(current_page: str) -> str:
         for h, lbl in QUICK_BAR
     )
     return (
-        '<div class="qbar" role="navigation" aria-label="Quick navigation">'
+        '<div class="qbar" role="navigation" aria-label="Page jump bar">'
         '<span class="qlabel">Jump</span>' + chips + "</div>"
     )
+
+
+TAB_BAR: tuple[tuple[str, str], ...] = (
+    ("index.html", "Overview"),
+    ("ask.html", "Ask"),
+    ("briefing.html", "Avatar"),
+    ("pairs.html", "Pairs"),
+)
+
+TAB_MORE_ICON = (
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="currentColor" fill-opacity=".16"/>'
+    '<rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/>'
+    '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/>'
+    '<rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="currentColor" fill-opacity=".16"/>'
+)
+
+NAV_LABELS: dict[str, str] = dict(NAV)
 
 
 def _whisper_bar_html(prefix: str) -> str:
@@ -611,6 +695,30 @@ def _nav_icon(href: str) -> str:
     )
 
 
+def _tab_svg(body: str) -> str:
+    return (
+        '<span class="tab-ico">'
+        '<svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" '
+        f'stroke-linejoin="round" aria-hidden="true" focusable="false">{body}</svg></span>'
+    )
+
+
+def _tab_bar_html(current_page: str) -> str:
+    direct_pages = {h for h, _ in TAB_BAR}
+    items = "".join(
+        f'<a href="{h}"{" aria-current=page" if h == current_page else ""}>'
+        f'{_tab_svg(NAV_ICONS.get(h, ""))}<span class="tab-lbl">{esc(lbl)}</span></a>'
+        for h, lbl in TAB_BAR
+    )
+    more_active = ' data-active="true"' if current_page not in direct_pages else ""
+    more_btn = (
+        f'<button type="button" id="tab-more" aria-controls="sidebar" aria-expanded="false"{more_active}>'
+        f'{_tab_svg(TAB_MORE_ICON)}<span class="tab-lbl">More</span></button>'
+    )
+    return '<nav class="tabbar" aria-label="Quick navigation">' + items + more_btn + "</nav>"
+
+
 def _sidebar_html(current_page: str, through: str) -> str:
     groups = []
     for group_name, items in NAV_GROUPS:
@@ -647,6 +755,7 @@ def shell(
 ) -> str:
     stale = state.get("drift", {}).get("model_stale")
     through = esc(state.get("data_through", ""))
+    nav_label = NAV_LABELS.get(page, title)
     badge = '<span class="badge">stale — the last build did not complete</span>' if stale else ""
     extra_js = '<script src="radar-ui.js" defer></script>' if use_ui_js else ""
     h1_html = f'<h1 class="page-h1">{esc(heading)}</h1>' if heading else ""
@@ -659,6 +768,10 @@ def shell(
 <title>{esc(title)} · FX Regime Radar</title>
 <meta name="description" content="Current market regime, 5-day change risk and anomaly readings for {len(all_pairs(state))} markets. {DISCLAIMER}">
 <meta name="theme-color" content="{tk.TOKENS['surface']['nimbus']}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FX Radar">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -670,22 +783,26 @@ def shell(
 {_sidebar_html(page, through)}
 <div class="content">
 <header class="mbar">
-<button type="button" id="nav-toggle" class="mbtn" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+<button type="button" id="nav-toggle" class="mbtn" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+<div class="mbar-title">
 <a class="brand" href="index.html">FX Regime Radar</a>
-<span class="live" style="margin:0 0 0 auto"><span class="dot pulse"></span>{through}</span>
+<span id="mbar-page" class="mbar-page">{esc(nav_label)}</span>
+</div>
+<span class="live mbar-live"><span class="dot pulse"></span>{through}</span>
 </header>
 <main class="wrap" data-through="{through}">
 {_quick_bar_html(page)}
 {h1_html}{sub_html}{badge}
 {body}
 </main>
-<footer class="wrap" style="padding-top:0">
+<footer class="wrap">
 <p><strong>{DISCLAIMER}</strong></p>
 <p>{NO_DIRECTION}</p>
 <p class="mono tx3">data through {through} · built {esc(state.get("generated_at", ""))} · <a href="state.json">state.json</a> · <a href="feed.xml">RSS</a> · <a href="docs/how-the-radar-works.html">how it works</a></p>
 </footer>
 </div>
 </div>
+{_tab_bar_html(page)}
 <script src="app.js" defer></script>
 {extra_js}
 </body>
@@ -830,7 +947,7 @@ def page_ask(state: dict) -> str:
 <h3>Question &amp; answer session</h3>
 <p class="tx2" style="margin:0 0 12px;font-size:14px">Every question is routed deterministically in English, German, or French. Market readings come straight from today's published snapshot; central-bank questions quote official documents from SNB, ECB, Fed, BoE, and BIS with SHA-256 receipts; direction and personal-advice questions are refused by rule.</p>
 <form id="ask-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-<input id="ask-input" type="text" placeholder="Ask about today's summary, EUR/USD regime, an SNB/ECB/Fed/BoE statement, or test a guardrail…" aria-label="Ask a question" style="flex:1;min-width:220px">
+<input id="ask-input" type="text" placeholder="Ask about today's summary, EUR/USD regime, an SNB/ECB/Fed/BoE statement, or test a guardrail…" aria-label="Ask a question" style="flex:1;min-width:min(220px,100%)">
 <button type="button" id="ask-mic" class="btn-sec" aria-pressed="false">Mic</button>
 <button type="submit" class="btn">Ask</button>
 </form>
@@ -889,7 +1006,7 @@ def page_briefing(state: dict) -> str:
     )
     # Photorealistic studio presenter frame built strictly from CSS custom properties (zero hex literals).
     presenter_stage = (
-        '<div id="av-face" class="av-frame">'
+        '<div id="av-face" class="av-frame av-studio">'
         '<svg id="av-ring" class="av-ring" width="236" height="236" viewBox="0 0 236 236" aria-hidden="true">'
         '<circle cx="118" cy="118" r="114" fill="none" stroke="var(--line-hex)" stroke-width="1.5"/>'
         '<circle id="av-ring-arc" cx="118" cy="118" r="114" fill="none" stroke="var(--beacon)" '
@@ -962,7 +1079,7 @@ def page_briefing(state: dict) -> str:
 </div>
 </div>
 <form id="av-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-<input id="av-input" type="text" placeholder="Ask the presenter about any market, summary, comparison, event, CB statement, or ledger…" aria-label="Message the AI presenter" style="flex:1;min-width:200px">
+<input id="av-input" type="text" placeholder="Ask the presenter about any market, summary, comparison, event, CB statement, or ledger…" aria-label="Message the AI presenter" style="flex:1;min-width:min(200px,100%)">
 <button type="submit" class="btn">Send</button>
 </form>
 {_whisper_bar_html("av")}
@@ -1584,24 +1701,60 @@ self.addEventListener("fetch", (e) => {{
 """
 
 
-APP_JS = """// Progressive shell controller: mobile drawer, instant soft-navigation router + hover prefetch,
-// SW registration, and stale-build badge. Every number is baked into HTML at build time; zero CLS.
+APP_JS = """// Progressive shell controller: mobile drawer + swipe-close, bottom tab bar sync,
+// instant soft-navigation router + hover prefetch, SW registration, and stale-build badge.
 (function () {
   "use strict";
 
   var btn = document.getElementById("nav-toggle");
+  var tabMore = document.getElementById("tab-more");
+  var sidebar = document.getElementById("sidebar");
   var backdrop = document.getElementById("nav-backdrop");
+  var mbarPage = document.getElementById("mbar-page");
   function setNav(open) {
     document.body.classList.toggle("nav-open", open);
     if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (tabMore) tabMore.setAttribute("aria-expanded", open ? "true" : "false");
   }
-  if (btn) {
-    btn.addEventListener("click", function () {
-      setNav(!document.body.classList.contains("nav-open"));
-    });
+  function toggleNav() {
+    setNav(!document.body.classList.contains("nav-open"));
   }
+  if (btn) btn.addEventListener("click", toggleNav);
+  if (tabMore) tabMore.addEventListener("click", toggleNav);
   if (backdrop) {
     backdrop.addEventListener("click", function () { setNav(false); });
+  }
+  if (sidebar) {
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var trackingSwipe = false;
+    sidebar.addEventListener(
+      "touchstart",
+      function (e) {
+        if (!document.body.classList.contains("nav-open") || !e.touches || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        trackingSwipe = true;
+      },
+      { passive: true }
+    );
+    sidebar.addEventListener(
+      "touchmove",
+      function (e) {
+        if (!trackingSwipe || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - touchStartX;
+        var dy = e.touches[0].clientY - touchStartY;
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 14) {
+          trackingSwipe = false;
+        } else if (dx < -54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          trackingSwipe = false;
+          setNav(false);
+        }
+      },
+      { passive: true }
+    );
+    sidebar.addEventListener("touchend", function () { trackingSwipe = false; }, { passive: true });
+    sidebar.addEventListener("touchcancel", function () { trackingSwipe = false; }, { passive: true });
   }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") setNav(false);
@@ -1610,11 +1763,13 @@ APP_JS = """// Progressive shell controller: mobile drawer, instant soft-navigat
   // ---- instant client-side soft-navigation + hover prefetch ---------------------------------
   var BASE_DIR = location.pathname.replace(/[^/]*$/, "");
   var SHELL_PAGES = { "index.html": true };
+  var NAV_LABELS = {};
   var sbLinks = document.querySelectorAll("#sidebar nav a");
   for (var i = 0; i < sbLinks.length; i++) {
     var hAttr = sbLinks[i].getAttribute("href") || "";
     if (hAttr && hAttr.indexOf("/") < 0 && hAttr.slice(-5) === ".html") {
       SHELL_PAGES[hAttr] = true;
+      NAV_LABELS[hAttr] = (sbLinks[i].textContent || "").trim();
     }
   }
 
@@ -1673,11 +1828,23 @@ APP_JS = """// Progressive shell controller: mobile drawer, instant soft-navigat
   }
 
   function syncActiveNav(file) {
-    var links = document.querySelectorAll("#sidebar nav a, .qbar a.qchip");
+    var links = document.querySelectorAll("#sidebar nav a, .qbar a.qchip, .tabbar a");
+    var tabMatched = false;
     for (var j = 0; j < links.length; j++) {
       var lh = links[j].getAttribute("href") || "";
-      if (lh === file) links[j].setAttribute("aria-current", "page");
-      else links[j].removeAttribute("aria-current");
+      if (lh === file) {
+        links[j].setAttribute("aria-current", "page");
+        if (links[j].closest && links[j].closest(".tabbar")) tabMatched = true;
+      } else {
+        links[j].removeAttribute("aria-current");
+      }
+    }
+    if (tabMore) {
+      if (tabMatched) tabMore.removeAttribute("data-active");
+      else tabMore.setAttribute("data-active", "true");
+    }
+    if (mbarPage && NAV_LABELS[file]) {
+      mbarPage.textContent = NAV_LABELS[file];
     }
   }
 
@@ -1739,7 +1906,7 @@ APP_JS = """// Progressive shell controller: mobile drawer, instant soft-navigat
       return;
     }
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-    if (!a || !a.closest("#sidebar, .qbar, .mbar, main")) return;
+    if (!a || !a.closest("#sidebar, .qbar, .mbar, .tabbar, main")) return;
     if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     var raw = a.getAttribute("href") || "";
     if (!raw || raw.charAt(0) === "#") return;
@@ -1757,7 +1924,7 @@ APP_JS = """// Progressive shell controller: mobile drawer, instant soft-navigat
 
   function maybePrefetch(el) {
     if (!el || (navigator.connection && navigator.connection.saveData)) return;
-    var a = el.closest ? el.closest("#sidebar nav a[href], .qbar a[href]") : null;
+    var a = el.closest ? el.closest("#sidebar nav a[href], .qbar a[href], .tabbar a[href]") : null;
     if (!a) return;
     var target = resolveShellFile(a.href);
     if (target && !PAGE_CACHE.has(target.file)) {

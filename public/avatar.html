@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ask the radar — AI presenter</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/widget-tokens.css">
@@ -16,9 +16,10 @@
   --disp:'Space Grotesk',var(--sans);
 }
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html,body{height:100%;height:100dvh;overflow-x:clip}
 body{background:var(--nimbus);color:var(--tx1);font-family:var(--sans);font-size:15px;line-height:1.55;
   display:flex;justify-content:center;padding:18px}
+button,input,select,a,.talk,.src{touch-action:manipulation}
 .wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;
   height:100%;min-height:0}
 .card{background:var(--front);border:1px solid var(--line);border-radius:12px;overflow:hidden;
@@ -95,7 +96,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-p
 .talk{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;
   border-radius:999px;border:1px solid var(--line);background:var(--nimbus);color:var(--tx2);
   font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;padding:0 18px}
-.talk:hover{border-color:var(--beacon);color:var(--beacon)}
+.talk:hover,.talk:focus-visible{border-color:var(--beacon);color:var(--beacon)}
+.talk:focus-visible{outline:2px solid var(--beacon);outline-offset:2px}
 .talk[aria-pressed="true"]{border-color:var(--beacon);color:var(--beacon);
   box-shadow:0 0 0 3px rgba(127,209,201,0.16)}
 /* five bars driven by the REAL input spectrum — they are a level meter, not an animation:
@@ -104,11 +106,11 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-p
 .bars i{display:block;width:3px;height:3px;border-radius:2px;background:currentColor;
   transition:height .08s linear}
 .talk .lbl{white-space:nowrap}
-input[type=text]{flex:1;background:var(--nimbus);border:1px solid var(--line);border-radius:8px;
+input[type=text]{flex:1;min-width:0;background:var(--nimbus);border:1px solid var(--line);border-radius:8px;
   color:var(--tx1);font-family:var(--sans);font-size:14px;padding:9px 12px;outline:none}
 input[type=text]:focus{border-color:var(--beacon)}
 button{background:var(--nimbus);border:1px solid var(--line);border-radius:999px;color:var(--tx1);
-  font-family:var(--sans);font-size:14px;font-weight:500;padding:9px 16px;cursor:pointer}
+  font-family:var(--sans);font-size:14px;font-weight:500;padding:9px 16px;min-height:44px;cursor:pointer}
 button:hover{border-color:var(--beacon);color:var(--beacon)}
 button:focus-visible{outline:2px solid var(--beacon);outline-offset:2px}
 button:disabled{color:var(--tx3);cursor:default}
@@ -130,7 +132,37 @@ button.voice[aria-pressed="true"] svg{animation:lp 2.4s ease-in-out infinite}
 .accentrow .fx-hint{color:var(--tx3)}
 .privacy{font-size:11px;color:var(--tx3);padding:0 16px 12px 16px}
 .privacy a{color:var(--beacon);text-decoration:none}
-@media (max-width:400px){body{padding:8px}.stage{aspect-ratio:16/11}.msg{font-size:13.5px}}
+@media (max-width:640px){
+  html,body{height:100dvh;max-height:100dvh;overflow:hidden;overflow-x:clip}
+  body{padding:0}
+  .wrap{max-width:none;height:100dvh;gap:0}
+  .card{height:100dvh;border:0;border-radius:0}
+  .head{padding:10px 12px;gap:6px;flex-wrap:wrap}
+  .head .t{font-size:14.5px}
+  .head-meta{gap:6px}
+  .stage{aspect-ratio:auto;height:clamp(176px,34dvh,244px);max-height:38dvh}
+  .portrait-frame,.ring-svg{width:146px;height:146px}
+  .portrait-clip{width:136px;height:136px}
+  .portrait-img{width:136px;height:auto;aspect-ratio:1/1}
+  .voice-wave{width:140px;height:22px}
+  .caption{padding:6px 12px;font-size:11px}
+  .start{padding:18px 14px;gap:10px;overflow-y:auto}
+  #btn-start{min-height:44px;padding:10px 22px}
+  .log{padding:10px 12px;gap:8px;-webkit-overflow-scrolling:touch}
+  .msg{font-size:14px;max-width:96%}
+  .controls{padding:8px 12px;gap:6px}
+  .talk{min-height:44px;height:44px;font-size:14px;padding:0 14px}
+  .row{gap:6px;align-items:stretch}
+  input[type=text],.accentrow select{font-size:16px;min-height:44px}
+  input[type=text]{padding:10px 12px;min-width:0}
+  button,#btn-send{min-height:44px;padding:9px 14px;flex:0 0 auto}
+  .src{min-height:36px;padding:4px 10px}
+  .accentrow{padding:0 12px 6px;gap:6px}
+  .accentrow select{flex:1;min-width:0;max-width:100%}
+  .accentrow .fx-hint{display:none}
+  .privacy{padding:0 12px calc(10px + env(safe-area-inset-bottom));font-size:10.5px;line-height:1.4}
+}
+@media (max-width:400px){.stage{height:clamp(160px,32dvh,216px)}.msg{font-size:13.5px}}
 
 /* ------------------------------------------------------------------------------------------
    FULL-PAGE CHAT (>= 860px). One page, two layouts: on phones and narrow embeds the compact

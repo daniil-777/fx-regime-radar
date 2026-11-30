@@ -192,45 +192,65 @@ button[kind="secondary"], [data-testid="stBaseButton-secondary"], .stButton > bu
 .fx-state {{ background: color-mix(in srgb, {SURFACE} 82%, {BG}); border: 1px dashed {BORDER}; border-radius: 16px; padding: 18px 20px; color: {MUTED}; font-size: 0.88rem; }}
 .fx-state b {{ color: {TEXT}; }}
 /* ---- responsive: one layout that adapts (no device sniffing) --------------------------- */
+a, button, [role="tab"], .fx-qchip, [data-testid="stPageLink-NavLink"], input, select, textarea {{ touch-action: manipulation; }}
 @media (min-width: 769px) {{ .fx-mobile-hint {{ display: none; }} .fx-mobile-bar {{ margin: 2px 0 4px 0; }} }}
 @media (max-width: 768px) {{
-  .block-container {{ padding: 3.4rem 0.85rem 2rem 0.85rem !important; }}  /* room for the » sidebar button */
-  .fx-quickbar {{ flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }}
+  .stApp {{ overflow-x: clip; }}
+  .block-container {{ padding: calc(3.2rem + env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) calc(2.4rem + env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left)) !important; }}  /* room for the » sidebar button + iOS safe areas */
+  input, select, textarea,
+  [data-baseweb="input"] input,
+  [data-baseweb="textarea"] textarea,
+  [data-baseweb="select"] input,
+  [data-baseweb="select"] [role="combobox"] {{ font-size: 16px !important; }}
+  .fx-quickbar, .fx-qnav {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 10px; max-width: 100%; }}
+  .fx-quickbar::-webkit-scrollbar, .fx-qnav::-webkit-scrollbar {{ display: none; }}
+  [data-testid="stTabs"] [role="tablist"] {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }}
+  [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar {{ display: none; }}
   .fx-qlabel {{ display: none; }}
   .fx-qchip, .fx-qchip:visited {{ min-height: 44px; padding: 8px 14px; flex: 0 0 auto; }}
   .fx-header {{ flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 10px; }}
   .fx-wordmark {{ font-size: 1.12rem; }}
   .fx-sub {{ display: block; margin-left: 0; font-size: 0.82rem; }}
   .fx-right {{ text-align: left; font-size: 0.74rem; }}
-  .fx-kpis {{ grid-template-columns: 1fr 1fr; gap: 8px; }}
+  .fx-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }}
   .fx-kpi {{ padding: 10px 12px; }}
   .fx-kpi-v {{ font-size: 1.15rem; }}
   .fx-card {{ padding: 14px; margin-bottom: 10px; }}
   .fx-pill-lg {{ padding: 5px 12px; font-size: 0.95rem; }}
   .fx-table {{ font-size: 0.8rem; }}
-  .fx-table th, .fx-table td {{ padding: 6px 8px; white-space: nowrap; }}
+  .fx-table th, .fx-table td {{ padding: 7px 9px; white-space: nowrap; }}
+  .fx-table th:first-child, .fx-table td:first-child {{ position: sticky; left: 0; z-index: 1; background: {SURFACE}; box-shadow: 1px 0 0 {LINE}; }}
+  .fx-table thead th:first-child {{ z-index: 2; }}
   .fx-section {{ margin-top: 14px; }}
   .fx-banner {{ padding: 12px 0 8px 0; }}
   .fx-cond {{ font-size: clamp(44px, 14vw, 64px); }}
   .fx-consensus {{ text-align: left; }}
   .fx-votes {{ justify-content: flex-start; }}
   .fx-trust {{ font-size: 0.7rem; gap: 6px; padding: 8px 10px; }}
-  [data-testid="stSidebar"] {{ width: min(86vw, 330px) !important; }}
+  [data-testid="stSidebar"] {{ width: min(86vw, 330px) !important; padding-bottom: env(safe-area-inset-bottom); }}
   [data-testid="stSidebarNav"] a {{ min-height: 44px; }}
-  [data-testid="stTabs"] [role="tab"] {{ min-height: 44px; }}
-  .stButton > button, button[kind="primary"], button[kind="secondary"], [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}  /* touch targets (44px floor, audit SURF-08) */
+  [data-testid="stTabs"] [role="tab"] {{ min-height: 44px; flex: 0 0 auto; white-space: nowrap; }}
+  [data-testid="stPageLink-NavLink"] {{ min-height: 44px; }}
+  .stButton > button, button[kind="primary"], button[kind="secondary"], [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}  /* touch targets (44px floor, audit SURF-08) */
   .st-key-fx_mobile_bar [data-testid="stSegmentedControl"] button {{ min-height: 44px; }}
 }}
 @media (max-width: 1024px) {{
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(3)) > [data-testid="stColumn"] {{ min-width: calc(50% - 8px); }}
-  .fx-kpis {{ grid-template-columns: 1fr 1fr; }}
+  .fx-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 }}
 @media (max-width: 640px) {{
+  .block-container {{ padding: calc(3.1rem + env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) calc(2.4rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left)) !important; }}
+  .fx-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }}
+  .fx-kpi {{ padding: 10px 11px; border-radius: 13px; }}
+  .fx-kpi-v {{ font-size: 1.1rem; }}
+  .fx-card {{ padding: 13px 12px; border-radius: 14px; margin-bottom: 10px; }}
   .st-key-fx_orb {{ display: none; }}   /* the 3-D orb is decorative; phones get the numbers only */
 }}
 @media (max-width: 400px) {{
-  .fx-kpis {{ grid-template-columns: 1fr; }}
   .fx-cond {{ font-size: 40px; }}
+}}
+@media (max-width: 330px) {{
+  .fx-kpis {{ grid-template-columns: 1fr; }}
 }}
 </style>
 """

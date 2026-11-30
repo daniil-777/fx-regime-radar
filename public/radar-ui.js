@@ -91,6 +91,14 @@
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
+  function isCoarsePointer() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        "ontouchstart" in window ||
+        (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0)
+    );
+  }
+
   var JSON_CACHE = new Map();
   var JSON_INFLIGHT = new Map();
   var mountGen = 0;
@@ -115,6 +123,38 @@
       return;
     }
     cleanupFns.push(fn);
+  }
+
+  // Debounced viewport-width watcher (140ms) on resize + orientationchange.
+  // Fires ONLY when window.innerWidth actually changes so iOS Safari address-bar
+  // vertical scroll never triggers wasteful chart redraws. Auto-cleaned on fx:navigate.
+  function onViewportResize(gen, fn) {
+    if (typeof fn !== "function") return function () {};
+    var lastWidth = typeof window !== "undefined" ? window.innerWidth || 0 : 0;
+    var timer = null;
+    function schedule() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        if (gen !== mountGen) return;
+        var curW = typeof window !== "undefined" ? window.innerWidth || 0 : 0;
+        if (curW === lastWidth) return;
+        lastWidth = curW;
+        fn(curW);
+      }, 140);
+    }
+    window.addEventListener("resize", schedule);
+    window.addEventListener("orientationchange", schedule);
+    function dispose() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("orientationchange", schedule);
+    }
+    registerCleanup(gen, dispose);
+    return dispose;
   }
 
   function fetchJSON(path) {
@@ -157,17 +197,80 @@
     }
   }
 
-  function setupCanvas(canvas, heightPx) {
+  function setupCanvas(canvas, heightPx, opts) {
+    opts = opts || {};
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.max(260, Math.round(canvas.parentElement ? canvas.parentElement.clientWidth : 640));
-    var h = heightPx || 320;
-    canvas.style.width = w + "px";
-    canvas.style.height = h + "px";
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    var parentW = 0;
+    if (canvas && canvas.parentElement) {
+      var rawW = Math.round(canvas.parentElement.clientWidth || 0);
+      if (rawW > 0 && typeof getComputedStyle === "function") {
+        try {
+          var cs = getComputedStyle(canvas.parentElement);
+          var pL = parseFloat(cs && cs.paddingLeft) || 0;
+          var pR = parseFloat(cs && cs.paddingRight) || 0;
+          if (rawW - pL - pR >= 100) rawW = Math.round(rawW - pL - pR);
+        } catch (_csErr) {}
+      }
+      parentW = rawW;
+    }
+    var minW = typeof opts.minWidth === "number" ? opts.minWidth : 220;
+    var w;
+    if (parentW > 0) {
+      w = Math.max(minW, parentW);
+      // On narrow viewports, never force wider than the actual container if container is valid (>= 120px)
+      if (parentW < minW && parentW >= 120) w = parentW;
+    } else {
+      var vw = typeof window !== "undefined" && window.innerWidth ? window.innerWidth - 48 : 640;
+      w = Math.max(minW, Math.round(vw));
+    }
+    var baseH = heightPx || 320;
+    var h = baseH;
+    var compact = w < 480;
+    if (compact && !opts.fixedHeight) {
+      if (typeof opts.mobileHeight === "number") {
+        h = opts.mobileHeight;
+      } else if (baseH >= 380) {
+        h = Math.max(260, Math.min(baseH, Math.round(w * 0.92)));
+      } else if (baseH >= 240) {
+        h = Math.max(200, Math.round(baseH * 0.82));
+      } else if (baseH >= 160) {
+        h = Math.max(145, Math.round(baseH * 0.9));
+      }
+    }
+    var targetW = Math.round(w * dpr);
+    var targetH = Math.round(h * dpr);
+    if (canvas.style.width !== w + "px") canvas.style.width = w + "px";
+    if (canvas.style.height !== h + "px") canvas.style.height = h + "px";
+    if (canvas.style.maxWidth !== "100%") canvas.style.maxWidth = "100%";
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
     var ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx: ctx, w: w, h: h };
+    if (ctx && typeof ctx.setTransform === "function") {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return { ctx: ctx, w: w, h: h, compact: compact };
+  }
+
+  function formatAxisDate(dateStr, compact, spanDays) {
+    var s = String(dateStr || "");
+    if (!compact) {
+      return spanDays && spanDays < 180 ? s : s.slice(0, 7);
+    }
+    if (!spanDays || spanDays >= 1400) return s.slice(0, 4);
+    if (spanDays >= 180) return s.slice(2, 7);
+    return s.slice(2, 10);
+  }
+
+  function fmtAxisNum(v, compact) {
+    var abs = Math.abs(v);
+    if (compact) {
+      if (abs >= 10000) return (v / 1000).toFixed(0) + "k";
+      if (abs >= 1000) return (v / 1000).toFixed(1) + "k";
+      if (abs >= 100) return String(Math.round(v));
+      if (abs >= 10) return v.toFixed(1);
+      return v.toFixed(3);
+    }
+    return abs < 100 ? v.toFixed(3) : Math.round(v).toLocaleString("en-US");
   }
 
   function sparkSVG(vals, color, w, h) {
@@ -552,7 +655,7 @@
                     '" style="cursor:pointer' +
                     (code === curPair ? ";border-color:var(--beacon)" : "") +
                     '">' +
-                    '<div class="kv" style="margin-bottom:6px"><strong style="font-size:16px">' +
+                    '<div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:6px"><strong style="font-size:16px">' +
                     esc(m.label) +
                     "</strong>" +
                     regimePill(m.regime) +
@@ -662,7 +765,7 @@
             p.days_in_regime +
             ' of this regime.</p></div><div class="consensus-box"><div class="mono tx3" style="font-size:12px">consensus ' +
             (p.agreement !== null ? p.agreement + "/3" : "—") +
-            '</div><div class="votes-row">' +
+            '</div><div class="votes-row" style="flex-wrap:wrap">' +
             votes +
             '</div></div></div><div class="metrics"><div><span class="mlabel">change risk, 5 day</span><span class="mval">' +
             num(p.change_risk_5d, 2) +
@@ -680,7 +783,7 @@
             encodeURIComponent(curPair) +
             '">Inspect ' +
             esc(p.label) +
-            ' in depth →</a></div></section><div class="trust-strip"><span class="mono">forward test day ' +
+            ' in depth →</a></div></section><div class="trust-strip"><span class="mono" style="overflow-wrap:anywhere">forward test day ' +
             (t.days_live || 0) +
             " · " +
             brierTxt +
@@ -993,6 +1096,19 @@
     var meterFill = document.getElementById(prefix + "-whisper-meter-fill");
     var inputEl = opts.inputEl || null;
     var onSubmit = opts.onSubmit;
+
+    // Prevent long option labels or status lines from pushing flex containers wider than 375px phones.
+    if (modelSel && modelSel.style) {
+      modelSel.style.minWidth = "0";
+      modelSel.style.maxWidth = "100%";
+    }
+    if (langSel && langSel.style) {
+      langSel.style.minWidth = "0";
+      langSel.style.maxWidth = "100%";
+    }
+    if (statusEl && statusEl.style) {
+      statusEl.style.overflowWrap = "anywhere";
+    }
 
     // Restore user voice preferences across Ask <-> Briefing soft navigations.
     if (modelSel && whisperState.prefs.model && WHISPER_MODELS[whisperState.prefs.model]) {
@@ -1728,7 +1844,7 @@
     }
 
     return (
-      '<div class="card qa-card"><div class="mono tx3" style="font-size:11.5px;margin-bottom:6px">Q: ' +
+      '<div class="card qa-card"><div class="mono tx3" style="font-size:11.5px;margin-bottom:6px;overflow-wrap:anywhere">Q: ' +
       esc(question) +
       '</div><div style="font-size:17px;font-weight:500">' +
       esc(verdict) +
@@ -1787,6 +1903,10 @@
         var copyBtn = document.getElementById("ask-copy");
         var archiveEl = document.getElementById("ask-cb-archive");
 
+        if (input && input.style) {
+          input.style.minWidth = "min(160px,100%)";
+        }
+
         function renderLog() {
           if (!history.length) {
             logEl.innerHTML =
@@ -1807,6 +1927,11 @@
           if (history.length > 25) history.pop();
           if (input) input.value = "";
           renderLog();
+          if (logEl && typeof logEl.scrollIntoView === "function") {
+            try {
+              logEl.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
+            } catch (_scErr) {}
+          }
         }
 
         if (form) {
@@ -2032,6 +2157,13 @@
         var voiceMetaEl = document.getElementById("av-voice-meta");
         var statusEl = document.getElementById("av-status");
         var langSelectEl = document.getElementById("av-whisper-lang");
+
+        if (input && input.style) {
+          input.style.minWidth = "min(160px,100%)";
+        }
+        if (waveCanvas && waveCanvas.style) {
+          waveCanvas.style.maxWidth = "100%";
+        }
 
         var speakOn = voiceToggle ? !!voiceToggle.checked : true;
         var isSpeaking = false;
@@ -2460,7 +2592,7 @@
                 var rB = mB.p.change_risk_5d || 0;
                 var lead = rA === rB ? "Both carry the same 5-day change risk today" : (rA > rB ? mA.p.label : mB.p.label) + " carries the higher 5-day change risk today — a reading, not a forecast";
                 var cmp =
-                  '<div class="mini-card"><table><thead><tr><th>market</th><th>regime</th><th class="num">5d risk</th><th class="num">siren</th></tr></thead><tbody>' +
+                  '<div class="mini-card scroll"><table><thead><tr><th>market</th><th>regime</th><th class="num">5d risk</th><th class="num">siren</th></tr></thead><tbody>' +
                   [mA.p, mB.p]
                     .map(function (x) {
                       return (
@@ -2765,9 +2897,11 @@
           };
         }
 
-        function appendMsg(role, text, sources, cardHtml, refused) {
+        function appendMsg(role, text, sources, cardHtml, refused, bringIntoView) {
+          if (!logEl) return;
           var div = document.createElement("div");
           div.className = "av-msg " + role;
+          if (div.style) div.style.overflowWrap = "break-word";
           var html = "<div>" + esc(text) + "</div>";
           if (cardHtml) html += '<div style="margin-top:8px">' + cardHtml + "</div>";
           if (sources && sources.length) {
@@ -2784,18 +2918,31 @@
           }
           div.innerHTML = html;
           logEl.appendChild(div);
-          logEl.scrollTop = logEl.scrollHeight;
+          if (typeof logEl.scrollTo === "function" && !reducedMotion()) {
+            try {
+              logEl.scrollTo({ top: logEl.scrollHeight, behavior: "smooth" });
+            } catch (_scErr) {
+              logEl.scrollTop = logEl.scrollHeight;
+            }
+          } else {
+            logEl.scrollTop = logEl.scrollHeight;
+          }
+          if (bringIntoView && typeof div.scrollIntoView === "function") {
+            try {
+              div.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
+            } catch (_ivErr) {}
+          }
         }
 
         function send(q) {
           var clean = (q || "").trim();
           if (!clean) return;
           activeLangHint = detectSpeechLang(clean);
-          appendMsg("user", clean);
+          appendMsg("user", clean, null, "", false, false);
           if (input) input.value = "";
           var ans = answerAvatar(clean);
           lastBotText = ans.text;
-          appendMsg("bot", ans.text, ans.sources, ans.cardHtml, ans.refused);
+          appendMsg("bot", ans.text, ans.sources, ans.cardHtml, ans.refused, true);
           speakText(ans.text, false);
         }
 
@@ -2925,7 +3072,7 @@
       var th = i * 2.399963;
       base.push([Math.cos(th) * rad, y, Math.sin(th) * rad]);
     }
-    var sz = setupCanvas(canvas, 148);
+    var sz = setupCanvas(canvas, 148, { minWidth: 112, fixedHeight: true });
     var ctx = sz.ctx;
     var cx = sz.w / 2;
     var cy = sz.h / 2;
@@ -2973,22 +3120,34 @@
       if (!reduced) rafId = requestAnimationFrame(draw);
     }
     draw();
-    return function () {
+    var stopFn = function () {
       stopped = true;
       if (rafId) cancelAnimationFrame(rafId);
     };
+    stopFn.resize = function () {
+      if (stopped) return;
+      sz = setupCanvas(canvas, 148, { minWidth: 112, fixedHeight: true });
+      ctx = sz.ctx;
+      cx = sz.w / 2;
+      cy = sz.h / 2;
+      R = Math.min(sz.w, sz.h) * 0.36;
+      if (reduced) draw();
+    };
+    return stopFn;
   }
 
   function drawPriceBandsChart(canvas, dates, closes, runs, opts) {
+    if (!canvas) return;
     var pal = palette();
-    var sz = setupCanvas(canvas, (opts && opts.height) || 340);
+    var sz = setupCanvas(canvas, (opts && opts.height) || 340, opts);
     var ctx = sz.ctx;
     var w = sz.w;
     var h = sz.h;
-    var padL = 58;
-    var padR = 16;
-    var padT = 18;
-    var padB = 34;
+    var compact = sz.compact;
+    var padL = compact ? 44 : 58;
+    var padR = compact ? 10 : 16;
+    var padT = compact ? 16 : 18;
+    var padB = compact ? 26 : 34;
     var pw = w - padL - padR;
     var ph = h - padT - padB;
     ctx.clearRect(0, 0, w, h);
@@ -3037,7 +3196,7 @@
     // Horizontal gridlines & y labels
     ctx.strokeStyle = pal.grid;
     ctx.fillStyle = pal.tx3;
-    ctx.font = "11px " + pal.mono;
+    ctx.font = (compact ? "10px " : "11px ") + pal.mono;
     ctx.textAlign = "right";
     for (var g = 0; g <= 4; g++) {
       var gy = padT + (ph * g) / 4;
@@ -3047,7 +3206,7 @@
       ctx.moveTo(padL, gy);
       ctx.lineTo(w - padR, gy);
       ctx.stroke();
-      ctx.fillText(real < 100 ? real.toFixed(3) : Math.round(real).toLocaleString("en-US"), padL - 6, gy + 4);
+      ctx.fillText(fmtAxisNum(real, compact), padL - 5, gy + 4);
     }
 
     // OOS dashed vertical line
@@ -3064,8 +3223,13 @@
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = pal.tx2;
-        ctx.textAlign = "left";
-        ctx.fillText("out-of-sample →", ox + 5, padT + 12);
+        if (ox > w - padR - (compact ? 46 : 96)) {
+          ctx.textAlign = "right";
+          ctx.fillText(compact ? "← OOS" : "← out-of-sample", ox - 5, padT + 12);
+        } else {
+          ctx.textAlign = "left";
+          ctx.fillText(compact ? "OOS →" : "out-of-sample →", ox + 5, padT + 12);
+        }
       }
     }
 
@@ -3084,8 +3248,9 @@
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = pal.chop;
+        var asLbl = compact ? "as of " + String(opts.asOfDate).slice(2) : "as of " + opts.asOfDate;
         ctx.textAlign = "right";
-        ctx.fillText("as of " + opts.asOfDate, Math.max(padL + 84, ax - 5), padT + 12);
+        ctx.fillText(asLbl, Math.min(w - padR - 2, Math.max(padL + (compact ? 72 : 84), ax - 5)), padT + 12);
       }
     }
 
@@ -3151,11 +3316,13 @@
 
     // X labels
     ctx.fillStyle = pal.tx3;
-    ctx.textAlign = "center";
-    var ticks = 5;
+    ctx.font = (compact ? "10px " : "11px ") + pal.mono;
+    var spanDays = tSpan / 86400000;
+    var ticks = compact ? 2 : 5;
     for (var k = 0; k <= ticks; k++) {
       var idx = Math.round(((dates.length - 1) * k) / ticks);
-      ctx.fillText(dates[idx].slice(0, 7), xOf(times[idx]), h - 10);
+      ctx.textAlign = k === 0 ? "left" : k === ticks ? "right" : "center";
+      ctx.fillText(formatAxisDate(dates[idx], compact, spanDays), xOf(times[idx]), h - (compact ? 8 : 10));
     }
   }
 
@@ -3176,6 +3343,7 @@
         var showMarkers = true;
         var replayTimer = null;
         var stopOrb = null;
+        var redrawPairsChart = null;
         var renderSeq = 0;
 
         function stopActive() {
@@ -3189,7 +3357,14 @@
           }
         }
 
-        registerCleanup(gen, stopActive);
+        registerCleanup(gen, function () {
+          redrawPairsChart = null;
+          stopActive();
+        });
+        onViewportResize(gen, function () {
+          if (typeof redrawPairsChart === "function") redrawPairsChart();
+          if (stopOrb && typeof stopOrb.resize === "function") stopOrb.resize();
+        });
 
         function loadUni(u) {
           return fetchJSON("data/pairs_" + u + ".json");
@@ -3239,7 +3414,7 @@
             var activeSiren = asOfEpisode ? asOfEpisode.anomaly_pct : pOv.anomaly_pct;
 
             var tmBanner = asOfEpisode
-              ? '<div class="alert-row" style="border-color:var(--chop);margin-bottom:14px;justify-content:space-between;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot bg-chop"></span><span><strong class="chop">Time Machine</strong> · causal state as of <span class="mono">' +
+              ? '<div class="alert-row" style="border-color:var(--chop);margin-bottom:14px;justify-content:space-between;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0"><span class="dot bg-chop"></span><span><strong class="chop">Time Machine</strong> · causal state as of <span class="mono">' +
                 esc(asOfEpisode.date) +
                 "</span> (" +
                 esc(asOfEpisode.label) +
@@ -3362,7 +3537,7 @@
               pairBtns +
               "</div></div>" +
               tmBanner +
-              '<div class="two-col"><div class="card"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="width:148px;flex:0 0 148px"><canvas id="pairs-orb" aria-label="Regime orb"></canvas></div><div style="flex:1;min-width:200px"><div class="kv" style="margin-bottom:6px"><strong style="font-size:19px">' +
+              '<div class="two-col"><div class="card"><div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap"><div style="width:148px;max-width:100%;flex:0 0 148px;display:flex;justify-content:center"><canvas id="pairs-orb" aria-label="Regime orb"></canvas></div><div style="flex:1 1 210px;min-width:min(210px,100%)"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:6px"><strong style="font-size:19px">' +
               esc(pOv.label) +
               "</strong>" +
               regimePill(activeRegime) +
@@ -3374,13 +3549,13 @@
               (asOfEpisode ? esc(asOfEpisode.date) : pOv.days_in_regime) +
               '</span></div><div class="kv"><span>20-day move</span><span class="mono">' +
               esc(ret20Txt) +
-              '</span></div><div class="kv"><span>5-day change risk</span><span class="mono">' +
+              '</span></div><div class="kv" style="flex-wrap:wrap;gap:4px 10px"><span>5-day change risk</span><span class="mono">' +
               Math.round((activeRisk || 0) * 100) +
               "% (band " +
               band +
               ')</span></div><div class="kv"><span>consensus</span><span class="mono">' +
               (pOv.agreement !== null ? pOv.agreement + "/3" : "—") +
-              '</span></div><div class="kv"><span>top drivers</span><span class="mono tx2">' +
+              '</span></div><div class="kv" style="flex-wrap:wrap;gap:4px 10px"><span>top drivers</span><span class="mono tx2">' +
               esc((pOv.top_drivers || []).join(", ") || "—") +
               '</span></div></div></div></div><div class="card"><h3>What the numbers say</h3><p class="tx2" style="margin:0;font-size:14.5px;line-height:1.6">' +
               esc((pOv.narration && pOv.narration.text) || "No narration available.") +
@@ -3447,23 +3622,42 @@
               var rDates = pDet.replay.map(function (x) { return x[0]; });
               var rCloses = pDet.replay.map(function (x) { return x[1]; });
               var step = 2;
-              function tickReplay() {
-                var rIdx = pDet.replay[Math.min(step - 1, pDet.replay.length - 1)][2];
+              function drawReplayFrame(curStep) {
+                var clamped = Math.max(2, Math.min(curStep, rDates.length));
+                var rIdx = pDet.replay[Math.min(clamped - 1, pDet.replay.length - 1)][2];
                 drawPriceBandsChart(chartCanvas, rDates, rCloses, pDet.runs, {
                   logScale: pDet.log_scale,
-                  limit: step,
+                  limit: clamped,
                   endDotColor: pal[REGIMES[rIdx]] || pal.calm,
                   markers: showMarkers ? meta.markers : null,
                 });
-                if (stEl) stEl.textContent = "Replaying published causal record: " + rDates[Math.min(step - 1, rDates.length - 1)];
+                if (stEl) stEl.textContent = "Replaying published causal record: " + rDates[Math.min(clamped - 1, rDates.length - 1)];
+              }
+              redrawPairsChart = function () {
+                drawReplayFrame(step > rDates.length ? rDates.length : step);
+              };
+              function tickReplay() {
+                if (gen !== mountGen || mySeq !== renderSeq) {
+                  if (replayTimer) {
+                    clearInterval(replayTimer);
+                    replayTimer = null;
+                  }
+                  return;
+                }
+                drawReplayFrame(step);
                 step++;
                 if (step > rDates.length) {
                   clearInterval(replayTimer);
                   replayTimer = null;
                 }
               }
-              tickReplay();
-              replayTimer = setInterval(tickReplay, 55);
+              if (reducedMotion()) {
+                step = rDates.length;
+                drawReplayFrame(step);
+              } else {
+                tickReplay();
+                replayTimer = setInterval(tickReplay, 55);
+              }
             } else {
               var dArr = pDet.dates;
               var cArr = pDet.closes;
@@ -3491,12 +3685,16 @@
                 dArr = dArr.slice(startIdx);
                 cArr = cArr.slice(startIdx);
               }
-              drawPriceBandsChart(chartCanvas, dArr, cArr, runsToDraw, {
+              var staticOpts = {
                 oosStart: pDet.oos_start,
                 logScale: pDet.log_scale,
                 markers: showMarkers ? meta.markers : null,
                 asOfDate: asOfEpisode ? asOfEpisode.date : null,
-              });
+              };
+              redrawPairsChart = function () {
+                drawPriceBandsChart(chartCanvas, dArr, cArr, runsToDraw, staticOpts);
+              };
+              redrawPairsChart();
             }
 
             root.querySelectorAll("[data-u]").forEach(function (b) {
@@ -3688,14 +3886,14 @@
             '<div><span class="pill"><span class="dot bg-calm"></span><strong class="calm">WAIT</strong></span> — <span class="tx2">Calm or trend regime, low change risk with tight band, no nearby scheduled storm, and model consensus quiet.</span></div>' +
             "</div></div>" +
             '<div class="card"><h3>Inputs the rule saw</h3>' +
-            '<div class="kv"><span>5-day change risk</span><span class="mono">' +
+            '<div class="kv" style="flex-wrap:wrap;gap:4px 10px"><span>5-day change risk</span><span class="mono">' +
             num(inp.change_risk_5d, 3) +
             " (low ≤ " +
             num(thr.low_risk, 2) +
             ", high ≥ " +
             num(thr.high_risk, 2) +
             ")</span></div>" +
-            '<div class="kv" style="margin-top:5px"><span>90% conformal band</span><span class="mono">' +
+            '<div class="kv" style="flex-wrap:wrap;gap:4px 10px;margin-top:5px"><span>90% conformal band</span><span class="mono">' +
             num(inp.risk_lo, 2) +
             "–" +
             num(inp.risk_hi, 2) +
@@ -3704,10 +3902,10 @@
             ", narrow ≤ " +
             num(thr.narrow, 2) +
             ")</span></div>" +
-            '<div class="kv" style="margin-top:5px"><span>model agreement</span><span class="mono">' +
+            '<div class="kv" style="flex-wrap:wrap;gap:4px 10px;margin-top:5px"><span>model agreement</span><span class="mono">' +
             esc(inp.consensus_text || (inp.agreement !== undefined ? inp.agreement + "/3" : "—")) +
             "</span></div>" +
-            '<div class="kv" style="margin-top:5px"><span>next scheduled event</span><span class="mono">' +
+            '<div class="kv" style="flex-wrap:wrap;gap:4px 10px;margin-top:5px"><span>next scheduled event</span><span class="mono">' +
             esc(inp.next_event ? inp.next_event + " in " + inp.days_to_next_event + "d" : "none within window") +
             " (window ≤ " +
             esc(thr.event_window_days || 5) +
@@ -3758,7 +3956,7 @@
             esc(d.light.toUpperCase()) +
             '</span></div><p class="tx2" style="margin:0 0 10px;font-size:14px">' +
             esc(d.light_reason) +
-            '</p><div class="kv"><span>regime</span><span>' +
+            '</p><div class="kv" style="flex-wrap:wrap;gap:6px 10px"><span>regime</span><span>' +
             regimePill(reg) +
             ' <span class="mono">' +
             Math.round((d.regime_prob || 0) * 100) +
@@ -3892,25 +4090,34 @@
         var pal = palette();
 
         function drawStormPanels(canvas, entry) {
-          var sz = setupCanvas(canvas, 440);
+          if (!canvas || !entry) return;
+          var sz = setupCanvas(canvas, 440, { mobileHeight: 368 });
           var ctx = sz.ctx;
           var w = sz.w;
           var h = sz.h;
+          var compact = sz.compact;
           var rows = entry.rows || [];
           if (rows.length < 2) return;
           ctx.clearRect(0, 0, w, h);
-          var padL = 54;
-          var padR = 16;
+          var padL = compact ? 44 : 54;
+          var padR = compact ? 10 : 16;
           var pw = w - padL - padR;
           var n = rows.length;
           function xAt(i) {
             return padL + (i * pw) / (n - 1);
           }
 
+          var topPad = 12;
+          var botPad = compact ? 22 : 24;
+          var gap = compact ? 12 : 15;
+          var avail = h - topPad - botPad - gap * 2;
+          var h0 = Math.round(avail * 0.47);
+          var h1 = Math.round(avail * 0.27);
+          var h2 = avail - h0 - h1;
           var panels = [
-            { y0: 14, h: 175, label: "close" },
-            { y0: 205, h: 98, label: "risk %" },
-            { y0: 318, h: 94, label: "siren" },
+            { y0: topPad, h: h0, label: "close" },
+            { y0: topPad + h0 + gap, h: h1, label: "risk %" },
+            { y0: topPad + h0 + gap + h1 + gap, h: h2, label: "siren" },
           ];
 
           // Regime tints across all 3 panels
@@ -3934,8 +4141,8 @@
               ctx.setLineDash([2, 3]);
               ctx.strokeStyle = pal.tx2;
               ctx.beginPath();
-              ctx.moveTo(xAt(eIdx), 10);
-              ctx.lineTo(xAt(eIdx), 414);
+              ctx.moveTo(xAt(eIdx), topPad - 2);
+              ctx.lineTo(xAt(eIdx), panels[2].y0 + panels[2].h + 2);
               ctx.stroke();
               ctx.restore();
             }
@@ -4016,20 +4223,31 @@
 
           // Labels
           ctx.fillStyle = pal.tx3;
-          ctx.font = "11px " + pal.mono;
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
           ctx.textAlign = "right";
-          ctx.fillText(cMax.toFixed(3), padL - 6, panels[0].y0 + 12);
-          ctx.fillText(cMin.toFixed(3), padL - 6, panels[0].y0 + panels[0].h - 4);
-          ctx.fillText("100%", padL - 6, panels[1].y0 + 10);
-          ctx.fillText("0%", padL - 6, panels[1].y0 + panels[1].h);
-          ctx.fillText("100", padL - 6, panels[2].y0 + 10);
-          ctx.fillText("0", padL - 6, panels[2].y0 + panels[2].h);
-          ctx.textAlign = "center";
-          for (var t = 0; t <= 4; t++) {
-            var ti = Math.round(((n - 1) * t) / 4);
-            ctx.fillText(rows[ti].date, xAt(ti), h - 6);
+          ctx.fillText(fmtAxisNum(cMax, compact), padL - 5, panels[0].y0 + 11);
+          ctx.fillText(fmtAxisNum(cMin, compact), padL - 5, panels[0].y0 + panels[0].h - 4);
+          ctx.fillText("100%", padL - 5, panels[1].y0 + 10);
+          ctx.fillText("0%", padL - 5, panels[1].y0 + panels[1].h);
+          ctx.fillText("100", padL - 5, panels[2].y0 + 10);
+          ctx.fillText("0", padL - 5, panels[2].y0 + panels[2].h);
+          ctx.textAlign = "left";
+          panels.forEach(function (pn) {
+            ctx.fillText(pn.label, padL + 4, pn.y0 + 10);
+          });
+          var spanDays = Math.max(1, (Date.parse(rows[n - 1].date) - Date.parse(rows[0].date)) / 86400000);
+          var ticks = compact ? 2 : 4;
+          for (var t = 0; t <= ticks; t++) {
+            var ti = Math.round(((n - 1) * t) / ticks);
+            ctx.textAlign = t === 0 ? "left" : t === ticks ? "right" : "center";
+            ctx.fillText(formatAxisDate(rows[ti].date, compact, spanDays), xAt(ti), h - 6);
           }
         }
+
+        onViewportResize(gen, function () {
+          var c = document.getElementById("storm-canvas");
+          if (c && data.storms[cur]) drawStormPanels(c, data.storms[cur]);
+        });
 
         function render() {
           var e = data.storms[cur];
@@ -4097,7 +4315,7 @@
             '<div class="card"><h3>First crisis day</h3><div class="mono crisis" style="font-size:20px">' + esc(st.first_crisis || "none") + '</div><div class="tx3 mono" style="font-size:12px">' + (st.n_crisis_days || 0) + " of " + (st.n_days || 0) + " days</div></div>" +
             '<div class="card"><h3>Alarm → flip</h3><div class="mono" style="font-size:20px">' + esc(lag) + '</div><div class="tx3" style="font-size:12px">trading days</div></div>' +
             '<div class="card"><h3>Peak siren</h3><div class="mono crisis" style="font-size:20px">' + Math.round(st.peak_siren_pct || 0) + '</div><div class="tx3 mono" style="font-size:12px">' + esc(st.peak_siren || "—") + " · " + (st.n_loud_days || 0) + " days ≥ 98</div></div>" +
-            '</div><div class="card"><div class="kv" style="margin-bottom:8px"><strong>' +
+            '</div><div class="card"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:8px"><strong>' +
             esc(e.pair) +
             " — " +
             esc(e.title) +
@@ -4138,53 +4356,67 @@
         if (covCanvas && data.coverage && data.coverage.frozen_test && data.coverage.frozen_test.rolling) {
           var pts = data.coverage.frozen_test.rolling;
           if (pts.length >= 2) {
-            var pal = palette();
-            var sz = setupCanvas(covCanvas, 220);
-            var ctx = sz.ctx;
-            var w = sz.w;
-            var h = sz.h;
-            var padL = 46;
-            var padR = 14;
-            var padT = 16;
-            var padB = 28;
-            var pw = w - padL - padR;
-            var ph = h - padT - padB;
-            function yAt(v) {
-              return padT + ph * (1 - (Math.max(0.7, Math.min(1.0, v)) - 0.7) / 0.3);
-            }
-            ctx.strokeStyle = pal.grid;
-            ctx.fillStyle = pal.tx3;
-            ctx.font = "11px " + pal.mono;
-            ctx.textAlign = "right";
-            [0.7, 0.8, 0.9, 1.0].forEach(function (lv) {
-              var y = yAt(lv);
+            function drawProofCoverage() {
+              var canvasNow = document.getElementById("proof-cov-canvas") || covCanvas;
+              if (!canvasNow) return;
+              var pal = palette();
+              var sz = setupCanvas(canvasNow, 220, { mobileHeight: 190 });
+              var ctx = sz.ctx;
+              var w = sz.w;
+              var h = sz.h;
+              var compact = sz.compact;
+              ctx.clearRect(0, 0, w, h);
+              var padL = compact ? 42 : 46;
+              var padR = compact ? 10 : 14;
+              var padT = 16;
+              var padB = compact ? 24 : 28;
+              var pw = w - padL - padR;
+              var ph = h - padT - padB;
+              function yAt(v) {
+                return padT + ph * (1 - (Math.max(0.7, Math.min(1.0, v)) - 0.7) / 0.3);
+              }
+              ctx.strokeStyle = pal.grid;
+              ctx.fillStyle = pal.tx3;
+              ctx.font = (compact ? "10px " : "11px ") + pal.mono;
+              ctx.textAlign = "right";
+              [0.7, 0.8, 0.9, 1.0].forEach(function (lv) {
+                var y = yAt(lv);
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(w - padR, y);
+                ctx.stroke();
+                ctx.fillText(Math.round(lv * 100) + "%", padL - 5, y + 4);
+              });
+              ctx.save();
+              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = pal.tx2;
               ctx.beginPath();
-              ctx.moveTo(padL, y);
-              ctx.lineTo(w - padR, y);
+              ctx.moveTo(padL, yAt(0.9));
+              ctx.lineTo(w - padR, yAt(0.9));
               ctx.stroke();
-              ctx.fillText(Math.round(lv * 100) + "%", padL - 6, y + 4);
-            });
-            ctx.save();
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = pal.tx2;
-            ctx.beginPath();
-            ctx.moveTo(padL, yAt(0.9));
-            ctx.lineTo(w - padR, yAt(0.9));
-            ctx.stroke();
-            ctx.restore();
-            ctx.strokeStyle = pal.trend;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            pts.forEach(function (pt, idx) {
-              var x = padL + (idx * pw) / (pts.length - 1);
-              var y = yAt(pt[1]);
-              if (idx === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            });
-            ctx.stroke();
-            ctx.textAlign = "center";
-            ctx.fillText(pts[0][0].slice(0, 7), padL + 20, h - 8);
-            ctx.fillText(pts[pts.length - 1][0].slice(0, 7), w - padR - 20, h - 8);
+              ctx.restore();
+              ctx.strokeStyle = pal.trend;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              pts.forEach(function (pt, idx) {
+                var x = padL + (idx * pw) / (pts.length - 1);
+                var y = yAt(pt[1]);
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              });
+              ctx.stroke();
+              var spanDays = Math.max(1, (Date.parse(pts[pts.length - 1][0]) - Date.parse(pts[0][0])) / 86400000);
+              var ticks = compact ? 2 : 4;
+              ctx.fillStyle = pal.tx3;
+              for (var k = 0; k <= ticks; k++) {
+                var ti = Math.round(((pts.length - 1) * k) / ticks);
+                var tx = padL + (ti * pw) / (pts.length - 1);
+                ctx.textAlign = k === 0 ? "left" : k === ticks ? "right" : "center";
+                ctx.fillText(formatAxisDate(pts[ti][0], compact, spanDays), tx, h - 7);
+              }
+            }
+            drawProofCoverage();
+            onViewportResize(gen, drawProofCoverage);
           }
         }
 
@@ -4615,11 +4847,11 @@
                 .map(function (r) { return "<li>" + esc(r) + "</li>"; })
                 .join("");
               return (
-                '<div class="card"><div class="kv"><strong>' +
+                '<div class="card"><div class="kv" style="flex-wrap:wrap;gap:6px 10px"><strong>' +
                 esc(m.label) +
                 "</strong>" +
                 regimePill(m.regime) +
-                '</div><div style="display:flex;align-items:center;gap:14px;margin-top:8px">' +
+                '</div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px">' +
                 gaugeSVG(m.stability, m.stability_word) +
                 '<div class="tx2" style="font-size:12.5px"><div>conf ' +
                 Math.round(m.regime_prob * 100) +
@@ -4673,12 +4905,12 @@
             '"></label><label>Normal annualised vol target<input id="adv-vol" type="number" min="0.01" max="0.50" step="0.01" value="' +
             targetVol.toFixed(2) +
             '"></label></div><div class="scroll"><table><thead><tr><th>market</th><th class="num">realised vol</th><th class="num">budget</th><th class="num">leverage</th><th class="num">notional (full)</th><th class="num">notional now</th></tr></thead><tbody id="adv-size-body"></tbody></table></div></div>' +
-            '<h2>Ask the Advisor (grounded in this snapshot)</h2><div class="card"><form id="adv-qa-form" style="display:flex;gap:8px;flex-wrap:wrap"><input id="adv-qa-in" type="text" placeholder="e.g. how stable is the market? what does chop mean?" style="flex:1;min-width:220px"><button type="submit" class="btn">Ask</button></form>' +
+            '<h2>Ask the Advisor (grounded in this snapshot)</h2><div class="card"><form id="adv-qa-form" style="display:flex;gap:8px;flex-wrap:wrap"><input id="adv-qa-in" type="text" placeholder="e.g. how stable is the market? what does chop mean?" style="flex:1 1 180px;min-width:min(180px,100%)"><button type="submit" class="btn">Ask</button></form>' +
             (glossaryChips ? '<div class="chip-row" style="margin-top:10px">' + glossaryChips + "</div>" : "") +
             '<div id="adv-qa-out" class="tx2" style="margin-top:12px;font-size:14px"></div></div>' +
             '<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:500">Inspect raw Advisor JSON snapshot (' +
             esc(snap.as_of || "") +
-            ')</summary><pre class="mono tx2" style="margin:12px 0 0;font-size:11.5px;max-height:320px;overflow:auto;white-space:pre-wrap">' +
+            ')</summary><pre class="mono tx2" style="margin:12px 0 0;font-size:11.5px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">' +
             esc(JSON.stringify(snap, null, 2)) +
             "</pre></details>";
 
@@ -4722,11 +4954,23 @@
   // 9 & 10. 3D INTERACTIVE CANVAS (REGIME SPACE & PROBABILITY SPACE)
   // =========================================================================
   function mountOrbit3D(canvas, getPoints, drawExtra) {
-    var yaw = 0.65;
-    var pitch = 0.35;
+    if (!canvas) {
+      return { redraw: function () {}, resize: function () {}, reset: function () {}, destroy: function () {} };
+    }
+    var INIT_YAW = 0.65;
+    var INIT_PITCH = 0.35;
+    var yaw = INIT_YAW;
+    var pitch = INIT_PITCH;
     var dragging = false;
+    var activePointerId = null;
     var lastX = 0;
     var lastY = 0;
+    var startX = 0;
+    var startY = 0;
+    var movedPx = 0;
+    var lastTapTime = 0;
+    var lastTapX = 0;
+    var lastTapY = 0;
     var sz = setupCanvas(canvas, 420);
     var ctx = sz.ctx;
 
@@ -4782,42 +5026,117 @@
         if (pt.label) {
           ctx.globalAlpha = 0.95;
           ctx.fillStyle = pal.tx1;
-          ctx.font = "11px " + pal.mono;
-          ctx.fillText(pt.label, pt.sx + 7, pt.sy + 4);
+          ctx.font = (sz.compact ? "10px " : "11px ") + pal.mono;
+          if (pt.sx > sz.w - 64) {
+            ctx.textAlign = "right";
+            ctx.fillText(pt.label, pt.sx - 7, pt.sy + 4);
+          } else {
+            ctx.textAlign = "left";
+            ctx.fillText(pt.label, pt.sx + 7, pt.sy + 4);
+          }
         }
       });
+      ctx.textAlign = "left";
       ctx.globalAlpha = 1;
     }
 
+    function resetView() {
+      yaw = INIT_YAW;
+      pitch = INIT_PITCH;
+      draw();
+    }
+
+    function resize() {
+      sz = setupCanvas(canvas, 420);
+      ctx = sz.ctx;
+      draw();
+    }
+
     canvas.style.cursor = "grab";
+    canvas.style.touchAction = "none";
+    canvas.style.userSelect = "none";
+    canvas.style.webkitUserSelect = "none";
+
     function onPointerDown(e) {
+      if (activePointerId !== null && e.pointerId != null && e.pointerId !== activePointerId) return;
+      if (e.pointerType === "touch" && typeof e.preventDefault === "function") {
+        e.preventDefault();
+      }
       dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      activePointerId = e.pointerId != null ? e.pointerId : "mouse";
+      lastX = e.clientX || 0;
+      lastY = e.clientY || 0;
+      startX = lastX;
+      startY = lastY;
+      movedPx = 0;
       canvas.style.cursor = "grabbing";
+      if (e.pointerId != null && typeof canvas.setPointerCapture === "function") {
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_capErr) {}
+      }
     }
     function onPointerMove(e) {
       if (!dragging) return;
-      yaw += (e.clientX - lastX) * 0.008;
-      pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - lastY) * 0.008));
-      lastX = e.clientX;
-      lastY = e.clientY;
+      if (activePointerId !== null && e.pointerId != null && e.pointerId !== activePointerId) return;
+      var cx = e.clientX || 0;
+      var cy = e.clientY || 0;
+      var dx = cx - lastX;
+      var dy = cy - lastY;
+      var sens = e.pointerType === "touch" ? 0.01 : 0.008;
+      movedPx += Math.abs(dx) + Math.abs(dy);
+      yaw += dx * sens;
+      pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * sens));
+      lastX = cx;
+      lastY = cy;
       draw();
     }
-    function onPointerUp() {
+    function endPointer(e, allowTap) {
+      if (!dragging) return;
+      if (e && e.pointerId != null && activePointerId !== null && e.pointerId !== activePointerId) return;
+      if (e && e.pointerId != null && typeof canvas.releasePointerCapture === "function") {
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch (_relErr) {}
+      }
       dragging = false;
+      activePointerId = null;
       canvas.style.cursor = "grab";
+      if (allowTap && movedPx < 10) {
+        var now = Date.now();
+        var dist = Math.sqrt(Math.pow(startX - lastTapX, 2) + Math.pow(startY - lastTapY, 2));
+        if (lastTapTime && now - lastTapTime <= 320 && dist <= 28) {
+          lastTapTime = 0;
+          resetView();
+        } else {
+          lastTapTime = now;
+          lastTapX = startX;
+          lastTapY = startY;
+        }
+      } else {
+        lastTapTime = 0;
+      }
+    }
+    function onPointerUp(e) {
+      endPointer(e, true);
+    }
+    function onPointerCancel(e) {
+      endPointer(e, false);
     }
     canvas.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     draw();
     return {
       redraw: draw,
+      resize: resize,
+      reset: resetView,
       destroy: function () {
         canvas.removeEventListener("pointerdown", onPointerDown);
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerCancel);
       },
     };
   }
@@ -4838,6 +5157,7 @@
         var animStep = 60;
         var animTimer = null;
         var orbitHandle = null;
+        var redrawDensity = null;
 
         function stopAnim() {
           if (animTimer) {
@@ -4854,19 +5174,27 @@
             orbitHandle = null;
           }
         }
-        registerCleanup(gen, destroyOrbit);
+        registerCleanup(gen, function () {
+          redrawDensity = null;
+          destroyOrbit();
+        });
+        onViewportResize(gen, function () {
+          if (orbitHandle) orbitHandle.resize();
+          if (typeof redrawDensity === "function") redrawDensity();
+        });
 
         function drawDensity2D(canvas, histArr, activeTrail, centroids, pal) {
           if (!canvas) return;
-          var sz = setupCanvas(canvas, 280);
+          var sz = setupCanvas(canvas, 280, { mobileHeight: 235 });
           var ctx = sz.ctx;
           var w = sz.w;
           var h = sz.h;
+          var compact = sz.compact;
           ctx.clearRect(0, 0, w, h);
-          var padL = 52;
-          var padR = 18;
+          var padL = compact ? 44 : 52;
+          var padR = compact ? 10 : 18;
           var padT = 16;
-          var padB = 34;
+          var padB = compact ? 26 : 34;
           var pw = w - padL - padR;
           var ph = h - padT - padB;
           var comb = histArr.concat(activeTrail);
@@ -4885,8 +5213,9 @@
           // Grid
           ctx.strokeStyle = pal.grid;
           ctx.fillStyle = pal.tx3;
-          ctx.font = "11px " + pal.mono;
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
           ctx.textAlign = "right";
+          var yDec = compact && ySpan >= 6 ? 0 : 1;
           for (var g = 0; g <= 4; g++) {
             var gy = padT + (ph * g) / 4;
             var yv = yMax - (ySpan * g) / 4;
@@ -4894,7 +5223,7 @@
             ctx.moveTo(padL, gy);
             ctx.lineTo(w - padR, gy);
             ctx.stroke();
-            ctx.fillText((yv >= 0 ? "+" : "") + yv.toFixed(1) + "%", padL - 6, gy + 4);
+            ctx.fillText((yv >= 0 ? "+" : "") + yv.toFixed(yDec) + "%", padL - 5, gy + 4);
           }
           // Zero momentum reference line
           if (yMin < 0 && yMax > 0) {
@@ -4937,8 +5266,13 @@
               ctx.lineWidth = 1.2;
               ctx.stroke();
               ctx.fillStyle = pal.tx1;
-              ctx.textAlign = "left";
-              ctx.fillText(r.toUpperCase(), cx + 8, cy + 4);
+              if (cx > w - padR - 52) {
+                ctx.textAlign = "right";
+                ctx.fillText(r.toUpperCase(), cx - 8, cy + 4);
+              } else {
+                ctx.textAlign = "left";
+                ctx.fillText(r.toUpperCase(), cx + 8, cy + 4);
+              }
             });
           }
 
@@ -4967,11 +5301,13 @@
 
           // X axis ticks (annualised vol %)
           ctx.fillStyle = pal.tx3;
-          ctx.textAlign = "center";
-          for (var k = 0; k <= 4; k++) {
-            var lx = xMin + (xSpan * k) / 4;
-            var vx = padL + (pw * k) / 4;
-            ctx.fillText(Math.pow(10, lx).toFixed(1) + "%", vx, h - 10);
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
+          var xTicks = compact ? 2 : 4;
+          for (var k = 0; k <= xTicks; k++) {
+            var lx = xMin + (xSpan * k) / xTicks;
+            var vx = padL + (pw * k) / xTicks;
+            ctx.textAlign = k === 0 ? "left" : k === xTicks ? "right" : "center";
+            ctx.fillText(Math.pow(10, lx).toFixed(1) + "%", vx, h - (compact ? 8 : 10));
           }
         }
 
@@ -5049,6 +5385,8 @@
             })
             .join("");
 
+          var orbitHint = isCoarsePointer() ? "Touch & drag to orbit" : "Drag to orbit";
+
           root.innerHTML =
             '<div class="ctrl-row"><div class="seg-group">' +
             btns +
@@ -5059,12 +5397,15 @@
             '</div><div class="seg-group">' +
             lbBtns +
             '</div><button type="button" id="rs-play" class="btn-sec">▶ Play trail</button>' +
+            '<button type="button" id="rs-reset-view" class="btn-sec">Reset view</button>' +
             '<label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer"><input id="rs-ghosts" type="checkbox"' +
             (showGhosts ? " checked" : "") +
             ' style="width:auto;min-height:auto"><span>Other pairs today</span></label></div>' +
-            '<div class="card"><div class="kv" style="margin-bottom:8px"><strong>A · 3D State-space portrait · ' +
+            '<div class="card"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:8px"><strong>A · 3D State-space portrait · ' +
             esc(p.label) +
-            '</strong><span id="rs-anim-lbl" class="mono tx3" style="font-size:12px">Drag to orbit · X=log(vol) · Y=1m momentum · Z=' +
+            '</strong><span id="rs-anim-lbl" class="mono tx3" style="font-size:12px">' +
+            esc(orbitHint) +
+            " · X=log(vol) · Y=1m momentum · Z=" +
             esc(zLabels[zIdx]) +
             " · ◆ centroids</span></div><canvas id=\"rs-canvas\"></canvas></div>" +
             '<div class="kpi-row" style="margin-top:14px">' +
@@ -5074,7 +5415,7 @@
             '<div class="card"><h3>Nearest centroid</h3>' +
             (nearest ? regimePill(nearest.regime) + '<div class="tx3 mono" style="font-size:12px;margin-top:6px">Euclidean dist ' + num(nearest.dist, 2) + "</div>" : '<div class="mono tx3">—</div>') +
             '</div><div class="card"><h3>Siren</h3><div class="mono" style="font-size:22px">' + Math.round(td.siren || 0) + '/100</div><div class="tx3 mono" style="font-size:12px">' + esc(td.date) + "</div></div></div>" +
-            '<div class="card" style="margin-top:16px"><div class="kv" style="margin-bottom:8px"><strong>B · 2D Regime density landscape (log vol × 1m momentum)</strong><span class="mono tx3" style="font-size:11.5px">◆ regime centroids · bright line = ' +
+            '<div class="card" style="margin-top:16px"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:8px"><strong>B · 2D Regime density landscape (log vol × 1m momentum)</strong><span class="mono tx3" style="font-size:11.5px">◆ regime centroids · bright line = ' +
             trailLen +
             "d trail</span></div><canvas id=\"rs-density\"></canvas></div>";
 
@@ -5149,8 +5490,17 @@
             }
           );
 
-          drawDensity2D(document.getElementById("rs-density"), histFiltered, fullTrail, p.centroids, pal);
+          redrawDensity = function () {
+            drawDensity2D(document.getElementById("rs-density"), histFiltered, fullTrail, p.centroids, pal);
+          };
+          redrawDensity();
 
+          var resetViewBtn = document.getElementById("rs-reset-view");
+          if (resetViewBtn) {
+            resetViewBtn.addEventListener("click", function () {
+              if (orbitHandle) orbitHandle.reset();
+            });
+          }
           var playBtn = document.getElementById("rs-play");
           var animLbl = document.getElementById("rs-anim-lbl");
           if (playBtn) {
@@ -5245,6 +5595,10 @@
           }
         }
         registerCleanup(gen, destroyOrbits);
+        onViewportResize(gen, function () {
+          if (tetraOrbit) tetraOrbit.resize();
+          if (pcaOrbit) pcaOrbit.resize();
+        });
         // Regular tetrahedron vertices for [calm, trend, chop, crisis]
         var V = [
           [0, 0.95, 0],
@@ -5277,6 +5631,8 @@
                 p.pca_meta.explained.map(function (v) { return Math.round(v * 100) + "%"; }).join(", ")
               : "";
 
+          var orbitHint = isCoarsePointer() ? "Touch & drag to orbit" : "Drag to orbit";
+
           root.innerHTML =
             '<div class="ctrl-row"><div class="seg-group">' +
             btns +
@@ -5284,13 +5640,17 @@
             (colorBy === "time" ? " active" : "") +
             '" data-ps-c="time">Colour by time</button><button type="button" class="seg' +
             (colorBy === "siren" ? " active" : "") +
-            '" data-ps-c="siren">Colour by siren</button></div></div><div class="two-col"><div class="card"><div class="kv" style="margin-bottom:6px"><strong>A · Regime tetrahedron · ' +
+            '" data-ps-c="siren">Colour by siren</button></div></div><div class="two-col"><div class="card"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:6px"><strong>A · Regime tetrahedron · ' +
             esc(p.label) +
-            '</strong><span class="mono tx3" style="font-size:11.5px">Drag to orbit</span></div><canvas id="ps-tetra"></canvas><div class="tx2" style="font-size:12.5px;margin-top:8px">Latest (' +
+            '</strong><span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono tx3" style="font-size:11.5px">' +
+            esc(orbitHint) +
+            '</span><button type="button" id="ps-tetra-reset" class="btn-sec">Reset view</button></span></div><canvas id="ps-tetra"></canvas><div class="tx2" style="font-size:12.5px;margin-top:8px">Latest (' +
             esc(td.date) +
             "): " +
             probsLine +
-            '</div><div class="tx3" style="font-size:12px;margin-top:6px"><strong>Reading the simplex:</strong> corners = high confidence in one regime · edges = transition zone between two states · centre = high HMM entropy (model uncertainty).</div></div><div class="card"><div class="kv" style="margin-bottom:6px"><strong>B · Train-only PCA market landscape</strong><span class="mono tx3" style="font-size:11.5px">Drag to orbit · bright line = 60d trajectory</span></div><canvas id="ps-pca"></canvas><div class="tx3 mono" style="font-size:12px;margin-top:8px">' +
+            '</div><div class="tx3" style="font-size:12px;margin-top:6px"><strong>Reading the simplex:</strong> corners = high confidence in one regime · edges = transition zone between two states · centre = high HMM entropy (model uncertainty).</div></div><div class="card"><div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-bottom:6px"><strong>B · Train-only PCA market landscape</strong><span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono tx3" style="font-size:11.5px">' +
+            esc(orbitHint) +
+            ' · 60d path</span><button type="button" id="ps-pca-reset" class="btn-sec">Reset view</button></span></div><canvas id="ps-pca"></canvas><div class="tx3 mono" style="font-size:12px;margin-top:8px">' +
             expTxt +
             '</div><div class="tx3" style="font-size:12px;margin-top:6px"><strong>Reading the PCA landscape:</strong> axes are frozen on train data only (zero look-ahead); the bright 60-day path connects consecutive trading days up to today\'s ringed dot.</div></div></div>';
 
@@ -5386,6 +5746,18 @@
             );
           }
 
+          var tetraReset = document.getElementById("ps-tetra-reset");
+          if (tetraReset) {
+            tetraReset.addEventListener("click", function () {
+              if (tetraOrbit) tetraOrbit.reset();
+            });
+          }
+          var pcaReset = document.getElementById("ps-pca-reset");
+          if (pcaReset) {
+            pcaReset.addEventListener("click", function () {
+              if (pcaOrbit) pcaOrbit.reset();
+            });
+          }
           root.querySelectorAll("[data-ps-p]").forEach(function (b) {
             b.addEventListener("click", function () {
               curPair = b.getAttribute("data-ps-p");
@@ -5419,24 +5791,26 @@
         var pal = palette();
 
         function drawRibbon(canvas, ser) {
-          var sz = setupCanvas(canvas, 130);
+          if (!canvas || !ser || !ser.dates || ser.dates.length < 2) return;
+          var sz = setupCanvas(canvas, 140, { fixedHeight: true });
           var ctx = sz.ctx;
           var w = sz.w;
           var h = sz.h;
+          var compact = sz.compact;
           ctx.clearRect(0, 0, w, h);
-          var padL = 120;
-          var padR = 14;
+          var padL = compact ? 52 : 120;
+          var padR = compact ? 10 : 14;
           var pw = w - padL - padR;
           var tMin = Date.parse(ser.dates[0]);
           var tMax = Date.parse(ser.dates[ser.dates.length - 1]);
           var span = tMax - tMin || 1;
           var models = ["hmm", "jump", "gmm"].filter(function (m) { return ser.models[m]; });
-          ctx.font = "12px " + pal.ui;
+          ctx.font = (compact ? "11px " : "12px ") + pal.ui;
           models.forEach(function (m, idx) {
-            var y = 14 + idx * 36;
+            var y = 10 + idx * 34;
             ctx.fillStyle = pal.tx2;
             ctx.textAlign = "right";
-            ctx.fillText(m.toUpperCase(), padL - 10, y + 17);
+            ctx.fillText(m.toUpperCase(), padL - 8, y + 16);
             ser.models[m].forEach(function (run) {
               var x0 = padL + ((Math.max(tMin, Date.parse(run[0])) - tMin) / span) * pw;
               var x1 = padL + ((Math.min(tMax, Date.parse(run[1])) - tMin) / span) * pw;
@@ -5444,7 +5818,29 @@
               ctx.fillRect(x0, y, Math.max(1, x1 - x0), 22);
             });
           });
+          ctx.fillStyle = pal.tx3;
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
+          var spanDays = span / 86400000;
+          var ticks = compact ? 2 : 4;
+          for (var k = 0; k <= ticks; k++) {
+            var di = Math.round(((ser.dates.length - 1) * k) / ticks);
+            var tx = padL + ((Date.parse(ser.dates[di]) - tMin) / span) * pw;
+            ctx.textAlign = k === 0 ? "left" : k === ticks ? "right" : "center";
+            ctx.fillText(formatAxisDate(ser.dates[di], compact, spanDays), tx, h - 7);
+          }
         }
+
+        function redrawModelCharts() {
+          var meta = data.meta || {};
+          var ser = data.series && data.series[curPair];
+          if (!ser) return;
+          drawPriceBandsChart(document.getElementById("ml-chart"), ser.dates, ser.closes, ser.models[curModel], {
+            oosStart: meta.oos_start,
+            height: 310,
+          });
+          drawRibbon(document.getElementById("ml-ribbon"), ser);
+        }
+        onViewportResize(gen, redrawModelCharts);
 
         function render() {
           var meta = data.meta || {};
@@ -5541,11 +5937,7 @@
             fcRows +
             "</tbody></table></div></div>";
 
-          drawPriceBandsChart(document.getElementById("ml-chart"), ser.dates, ser.closes, ser.models[curModel], {
-            oosStart: meta.oos_start,
-            height: 310,
-          });
-          drawRibbon(document.getElementById("ml-ribbon"), ser);
+          redrawModelCharts();
 
           root.querySelectorAll("[data-ml-m]").forEach(function (b) {
             b.addEventListener("click", function () {
@@ -5581,15 +5973,17 @@
         var LINE = { S1_trend: pal.trend, S2_meanrev: pal.chop, S3_regime_gate: pal.calm, BLEND: pal.tx1 };
 
         function drawMultiLine(canvas, dates, seriesMap, opts) {
-          var sz = setupCanvas(canvas, (opts && opts.height) || 260);
+          if (!canvas || !dates || dates.length < 2) return;
+          var sz = setupCanvas(canvas, (opts && opts.height) || 260, opts);
           var ctx = sz.ctx;
           var w = sz.w;
           var h = sz.h;
+          var compact = sz.compact;
           ctx.clearRect(0, 0, w, h);
-          var padL = 54;
-          var padR = 14;
+          var padL = compact ? 42 : 54;
+          var padR = compact ? 10 : 14;
           var padT = 16;
-          var padB = 28;
+          var padB = compact ? 24 : 28;
           var pw = w - padL - padR;
           var ph = h - padT - padB;
           var allV = [];
@@ -5608,7 +6002,7 @@
 
           ctx.strokeStyle = pal.grid;
           ctx.fillStyle = pal.tx3;
-          ctx.font = "11px " + pal.mono;
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
           ctx.textAlign = "right";
           for (var g = 0; g <= 4; g++) {
             var gy = padT + (ph * g) / 4;
@@ -5617,9 +6011,12 @@
             ctx.moveTo(padL, gy);
             ctx.lineTo(w - padR, gy);
             ctx.stroke();
-            ctx.fillText(opts && opts.pct ? Math.round(v * 100) + "%" : v.toFixed(2), padL - 6, gy + 4);
+            var yLbl = opts && opts.pct ? Math.round(v * 100) + "%" : v.toFixed(compact && Math.abs(v) >= 10 ? 1 : 2);
+            ctx.fillText(yLbl, padL - 5, gy + 4);
           }
 
+          var lastLabelRight = -Infinity;
+          var vRow = 0;
           (opts && opts.vlines ? opts.vlines : []).forEach(function (vl) {
             var ts = Date.parse(vl.date);
             if (ts > tMin && ts < tMax) {
@@ -5633,8 +6030,20 @@
               ctx.stroke();
               ctx.restore();
               ctx.fillStyle = pal.tx2;
-              ctx.textAlign = "left";
-              ctx.fillText(vl.label, vx + 4, padT + 12);
+              var lbl = compact && vl.shortLabel ? vl.shortLabel : vl.label;
+              var estW = lbl.length * (compact ? 6.2 : 6.8);
+              if (vx < lastLabelRight + 6) vRow = (vRow + 1) % 2;
+              else vRow = 0;
+              var ly = padT + 11 + vRow * 12;
+              if (vx + estW + 6 > w - padR) {
+                ctx.textAlign = "right";
+                ctx.fillText(lbl, vx - 4, ly);
+                lastLabelRight = vx;
+              } else {
+                ctx.textAlign = "left";
+                ctx.fillText(lbl, vx + 4, ly);
+                lastLabelRight = vx + estW + 4;
+              }
             }
           });
 
@@ -5653,12 +6062,29 @@
           });
 
           ctx.fillStyle = pal.tx3;
-          ctx.textAlign = "center";
-          for (var k = 0; k <= 4; k++) {
-            var i = Math.round(((dates.length - 1) * k) / 4);
-            ctx.fillText(dates[i].slice(0, 7), xAt(i), h - 8);
+          ctx.font = (compact ? "10px " : "11px ") + pal.mono;
+          var spanDays = tSpan / 86400000;
+          var ticks = compact ? 2 : 4;
+          for (var k = 0; k <= ticks; k++) {
+            var i = Math.round(((dates.length - 1) * k) / ticks);
+            ctx.textAlign = k === 0 ? "left" : k === ticks ? "right" : "center";
+            ctx.fillText(formatAxisDate(dates[i], compact, spanDays), xAt(i), h - 7);
           }
         }
+
+        function redrawStrategyCharts() {
+          var u = data.universes[curUni];
+          if (!u) return;
+          drawMultiLine(document.getElementById("sl-eq"), u.dates, u.equity, {
+            height: 270,
+            vlines: [
+              { date: u.val_start, label: "val →", shortLabel: "val →" },
+              { date: u.test_start, label: "test (frozen) →", shortLabel: "test →" },
+            ],
+          });
+          drawMultiLine(document.getElementById("sl-dd"), u.dates, u.drawdown, { height: 170, pct: true });
+        }
+        onViewportResize(gen, redrawStrategyCharts);
 
         function render() {
           var u = data.universes[curUni];
@@ -5811,16 +6237,16 @@
 
           var legend = NAMES.map(function (n) {
             return '<span class="mono" style="font-size:11.5px;color:' + esc(LINE[n]) + '">━ ' + esc(n) + "</span>";
-          }).join(" &nbsp; ");
+          }).join("");
 
           root.innerHTML =
             '<div class="seg-group" style="margin-bottom:14px">' +
             uBtns +
             '</div><div class="card" style="border-color:var(--chop);margin-bottom:16px"><strong class="chop">Research demonstration on daily data — not a live trading system.</strong><p class="tx2" style="margin:4px 0 0;font-size:13.5px">Every number is net of volatility-scaled costs with the lag law enforced inside the engine. Gross and net always appear side by side.</p></div>' +
-            '<div class="card"><div class="kv" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><strong>Net equity (equal weight)</strong><div>' +
+            '<div class="card"><div class="kv" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><strong>Net equity (equal weight)</strong><div style="display:flex;gap:6px 12px;flex-wrap:wrap">' +
             legend +
             '</div></div><canvas id="sl-eq"></canvas><h3 style="margin-top:16px">Drawdowns</h3><canvas id="sl-dd"></canvas></div>' +
-            '<div class="card scroll" style="margin-top:16px"><div class="kv" style="margin-bottom:10px"><h3>Metrics — ' +
+            '<div class="card scroll" style="margin-top:16px"><div class="kv" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><h3>Metrics — ' +
             esc(curSplit) +
             '</h3><div class="seg-group">' +
             sBtns +
@@ -5847,14 +6273,7 @@
               ? '<p class="tx2" style="margin-top:12px;font-size:13.5px">' + esc(u.stress.verdicts.costs) + "</p>"
               : "");
 
-          drawMultiLine(document.getElementById("sl-eq"), u.dates, u.equity, {
-            height: 270,
-            vlines: [
-              { date: u.val_start, label: "val →" },
-              { date: u.test_start, label: "test (frozen) →" },
-            ],
-          });
-          drawMultiLine(document.getElementById("sl-dd"), u.dates, u.drawdown, { height: 170, pct: true });
+          redrawStrategyCharts();
 
           root.querySelectorAll("[data-sl-u]").forEach(function (b) {
             b.addEventListener("click", function () {
@@ -6064,9 +6483,9 @@
             .join("");
 
           root.innerHTML =
-            '<div class="card" style="margin-bottom:16px"><form id="arc-nick-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="flex:1;min-width:200px">Nickname (local browser storage only)<input id="arc-nick-in" type="text" maxlength="24" value="' +
+            '<div class="card" style="margin-bottom:16px"><form id="arc-nick-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1 1 180px;min-width:min(180px,100%)">Nickname (local browser storage only)<input id="arc-nick-in" type="text" maxlength="24" value="' +
             esc(nick) +
-            '" placeholder="e.g. observer"></label><button type="submit" class="btn" style="margin-top:18px">Set nickname</button></form></div>' +
+            '" placeholder="e.g. observer"></label><button type="submit" class="btn">Set nickname</button></form></div>' +
             callCards +
             '<h2>Storm gallery — verified episodes, unlocked by reading</h2><div class="grid">' +
             gallery +
@@ -6191,7 +6610,7 @@
             esc(r.title) +
             '</p><p class="tx2" style="margin:0 0 8px">' +
             esc(r.summary) +
-            '</p><div style="font-size:13px"><a href="feed.xml">RSS feed (feed.xml) ↗</a></div></div><div class="card">' +
+            '</p><div style="font-size:13px"><a href="feed.xml">RSS feed (feed.xml) ↗</a></div></div><div class="card" style="overflow-wrap:break-word">' +
             renderSimpleMarkdown(r.markdown) +
             "</div>";
           root.querySelectorAll("[data-wk]").forEach(function (b) {

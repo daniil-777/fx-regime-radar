@@ -308,7 +308,7 @@ def test_cold_import_fxradar_fast_and_zero_heavy_ml_imports() -> None:
         "heavy = {'hmmlearn', 'xgboost', 'torch', 'transformers', 'anthropic'}\n"
         "loaded = sorted(heavy.intersection(sys.modules))\n"
         "assert not loaded, f'eager heavy imports: {loaded}'\n"
-        "assert fxradar.__version__ == '2.46.0'\n"
+        "assert fxradar.__version__ == '2.47.0'\n"
         "assert elapsed_ms < 15.0, f'cold import took {elapsed_ms:.2f}ms'\n"
     )
     # Warm filesystem page cache once, then assert cold process import < 15ms

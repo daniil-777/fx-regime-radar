@@ -1,21 +1,57 @@
-// Progressive shell controller: mobile drawer, instant soft-navigation router + hover prefetch,
-// SW registration, and stale-build badge. Every number is baked into HTML at build time; zero CLS.
+// Progressive shell controller: mobile drawer + swipe-close, bottom tab bar sync,
+// instant soft-navigation router + hover prefetch, SW registration, and stale-build badge.
 (function () {
   "use strict";
 
   var btn = document.getElementById("nav-toggle");
+  var tabMore = document.getElementById("tab-more");
+  var sidebar = document.getElementById("sidebar");
   var backdrop = document.getElementById("nav-backdrop");
+  var mbarPage = document.getElementById("mbar-page");
   function setNav(open) {
     document.body.classList.toggle("nav-open", open);
     if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (tabMore) tabMore.setAttribute("aria-expanded", open ? "true" : "false");
   }
-  if (btn) {
-    btn.addEventListener("click", function () {
-      setNav(!document.body.classList.contains("nav-open"));
-    });
+  function toggleNav() {
+    setNav(!document.body.classList.contains("nav-open"));
   }
+  if (btn) btn.addEventListener("click", toggleNav);
+  if (tabMore) tabMore.addEventListener("click", toggleNav);
   if (backdrop) {
     backdrop.addEventListener("click", function () { setNav(false); });
+  }
+  if (sidebar) {
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var trackingSwipe = false;
+    sidebar.addEventListener(
+      "touchstart",
+      function (e) {
+        if (!document.body.classList.contains("nav-open") || !e.touches || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        trackingSwipe = true;
+      },
+      { passive: true }
+    );
+    sidebar.addEventListener(
+      "touchmove",
+      function (e) {
+        if (!trackingSwipe || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - touchStartX;
+        var dy = e.touches[0].clientY - touchStartY;
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 14) {
+          trackingSwipe = false;
+        } else if (dx < -54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          trackingSwipe = false;
+          setNav(false);
+        }
+      },
+      { passive: true }
+    );
+    sidebar.addEventListener("touchend", function () { trackingSwipe = false; }, { passive: true });
+    sidebar.addEventListener("touchcancel", function () { trackingSwipe = false; }, { passive: true });
   }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") setNav(false);
@@ -24,11 +60,13 @@
   // ---- instant client-side soft-navigation + hover prefetch ---------------------------------
   var BASE_DIR = location.pathname.replace(/[^/]*$/, "");
   var SHELL_PAGES = { "index.html": true };
+  var NAV_LABELS = {};
   var sbLinks = document.querySelectorAll("#sidebar nav a");
   for (var i = 0; i < sbLinks.length; i++) {
     var hAttr = sbLinks[i].getAttribute("href") || "";
     if (hAttr && hAttr.indexOf("/") < 0 && hAttr.slice(-5) === ".html") {
       SHELL_PAGES[hAttr] = true;
+      NAV_LABELS[hAttr] = (sbLinks[i].textContent || "").trim();
     }
   }
 
@@ -87,11 +125,23 @@
   }
 
   function syncActiveNav(file) {
-    var links = document.querySelectorAll("#sidebar nav a, .qbar a.qchip");
+    var links = document.querySelectorAll("#sidebar nav a, .qbar a.qchip, .tabbar a");
+    var tabMatched = false;
     for (var j = 0; j < links.length; j++) {
       var lh = links[j].getAttribute("href") || "";
-      if (lh === file) links[j].setAttribute("aria-current", "page");
-      else links[j].removeAttribute("aria-current");
+      if (lh === file) {
+        links[j].setAttribute("aria-current", "page");
+        if (links[j].closest && links[j].closest(".tabbar")) tabMatched = true;
+      } else {
+        links[j].removeAttribute("aria-current");
+      }
+    }
+    if (tabMore) {
+      if (tabMatched) tabMore.removeAttribute("data-active");
+      else tabMore.setAttribute("data-active", "true");
+    }
+    if (mbarPage && NAV_LABELS[file]) {
+      mbarPage.textContent = NAV_LABELS[file];
     }
   }
 
@@ -153,7 +203,7 @@
       return;
     }
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-    if (!a || !a.closest("#sidebar, .qbar, .mbar, main")) return;
+    if (!a || !a.closest("#sidebar, .qbar, .mbar, .tabbar, main")) return;
     if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     var raw = a.getAttribute("href") || "";
     if (!raw || raw.charAt(0) === "#") return;
@@ -171,7 +221,7 @@
 
   function maybePrefetch(el) {
     if (!el || (navigator.connection && navigator.connection.saveData)) return;
-    var a = el.closest ? el.closest("#sidebar nav a[href], .qbar a[href]") : null;
+    var a = el.closest ? el.closest("#sidebar nav a[href], .qbar a[href], .tabbar a[href]") : null;
     if (!a) return;
     var target = resolveShellFile(a.href);
     if (target && !PAGE_CACHE.has(target.file)) {
