@@ -2,6 +2,25 @@
 
 All notable changes to FX Regime Radar. Versions follow the phase plan in USAGE.md.
 
+## [2.46.0] - 2026-11-30
+
+Upgraded the Anam.ai live video presenter to `cara-4.1-express` (Mia studio persona, verified Cara voice, Cara-4 Director Notes, native 1152×768 framing) and pinned `@anam-ai/js-sdk@4.29.3` with privacy-by-default audio (`disableInputAudio: true`), full WebRTC lifecycle & studio fallback recovery, and made **Live Video Presenter (Anam)** the default active tab on both GitHub Pages (`briefing.html`) and Streamlit (`app/views/briefing.py`) alongside one-click **Instant Studio Chat + Local Whisper**.
+
+### Added
+- **Anam `cara-4.1-express` OpenAPI Session Payload (`rust/fxradar-serve/src/avatar.rs`, `rust/fxradar-serve/src/bin/serve.rs`, `deploy/fly/presenter.toml`)**:
+  - Upgraded defaults to verified GA `cara-4.1-express`, studio-lit female presenter Mia (`edf6fdcb-acab-44b8-b974-ded72665ee26`), and live-proven Cara voice (`6bfbe25a-979d-40f3-a92b-5394170af54b`), supporting both `FXRADAR_ANAM_*` and `FXRADAR_AVATAR_ANAM_*` environment overrides and configuring `deploy/fly/presenter.toml`.
+  - Built `build_anam_session_payload()` with `llmId: "CUSTOMER_CLIENT_V1"`, `skipGreeting: true`, `maxSessionLengthSeconds: 600`, Cara-4-gated `directorNotes` (`customStylePrompt`, `customIdlingStylePrompt`, `expressivity: 0.45`) and `sessionOptions` (`videoQuality: "high"`, `videoWidth: 1152`, `videoHeight: 768` for `cara-4*` only), returning `"avatar_model"` in `/avatar/session-token` responses and logging sanitized upstream status codes without exposing secrets.
+- **Pinned `@anam-ai/js-sdk@4.29.3` Lifecycle & Recovery (`rust/fxradar-serve/static/avatar.html`)**:
+  - Pinned `https://esm.sh/@anam-ai/js-sdk@4.29.3` with `{ disableInputAudio: true, metrics: { disableClientMetrics: true } }` so browser speech recognition stays the sole ear with zero blocking mic popup on video start.
+  - Wired `VIDEO_PLAY_STARTED`, `AUDIO_STREAM_STARTED`, `TALK_STREAM_INTERRUPTED`, `MESSAGE_DELIVERY_FAILED`, and `CONNECTION_CLOSED` before `streamToVideoElement("video")`, smoothly revealing `<video>` with the live model badge and recovering cleanly to `/presenter.webp` + female browser TTS if a stream ever disconnects or pauses.
+
+### Changed
+- **Live Video Presenter Front-and-Center (`scripts/build_static.py`, `scripts/radar_ui.js`, `app/views/briefing.py`)**:
+  - Made **Live Video Presenter (Anam)** the default active tab on GitHub Pages `briefing.html` (and first tab in Streamlit `app/views/briefing.py` when `avatar_url` is configured) with an Apple-framed studio viewport (`min-height: 700px; height: min(76vh, 780px)` / `760px`), `Anam · Cara-4.1 Express` model badge, `allow="microphone; autoplay; camera; clipboard-write"`, immediate mount on visit, leak-free `fx:navigate` iframe teardown, and one-click switching to **Instant Studio Chat + Local Whisper**.
+  - Aligned version parity assertions across `src/fxradar/__init__.py`, `pyproject.toml`, `rust/fxradar-serve/Cargo.toml`, and `tests/` (`test_smoke.py`, `test_library_api.py`, `test_pr_hardening_core.py`, `test_surfaces_v2.py`) to `2.46.0`.
+
+Gate: `ruff`/`black`/`lint-ui`/`lint-vocabulary` (785 strings + 17 public HTML pages clean), `make static` + `make budgets` (184/184 passed, Overview cold load `55,856 B`, `briefing.html` `39,472 B`, 2 `@keyframes`), `pytest` targeted + version-parity suite green, `deploy/smoke_pages.py` (16/16 views render), Rust `cargo fmt`/`cargo clippy --all-targets -- -D warnings`/`cargo test` (156/156 passed), and Node syntax + VM `briefing.html`/`avatar.html` checks green.
+
 ## [2.45.0] - 2026-11-30
 
 Free photorealistic female studio presenter across GitHub Pages (`briefing.html`), Streamlit (`app/views/briefing.py`), and the hosted Rust presenter (`/avatar` + `/presenter.webp`), with live voice-activity ring & acoustic waveform animation, automatic natural female browser TTS selection (EN/DE/FR), transparent Live Presenter Stream fallback when external Anam video credits are paused (`HTTP 402`), and EU AI Act disclosure on every briefing surface.

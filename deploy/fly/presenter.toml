@@ -9,6 +9,10 @@ primary_region = "fra"
   PORT = "8080"
   FXRADAR_AVATAR = "on"
   FXRADAR_AVATAR_VENDOR = "anam"
+  # Verified Anam.ai GA model & studio persona (all plans; overrides via FXRADAR_ANAM_* or FXRADAR_AVATAR_ANAM_*).
+  FXRADAR_ANAM_AVATAR_MODEL = "cara-4.1-express"
+  FXRADAR_ANAM_AVATAR_ID = "edf6fdcb-acab-44b8-b974-ded72665ee26"
+  FXRADAR_ANAM_VOICE_ID = "6bfbe25a-979d-40f3-a92b-5394170af54b"
   # Owner decision 2026-10-02: public visitors may start sessions without an API key. Caps below
   # live in an ephemeral sqlite file; the vendor dashboards' spend limits are the real backstop.
   FXRADAR_AVATAR_DEV = "1"

@@ -220,6 +220,8 @@ def test_briefing_view_renders_grounded_chat_snb_and_guardrail() -> None:
     md_initial = "\n".join(m.value for m in at.markdown)
     assert DISCLAIMER in md_initial
     assert "FX Radar Presenter" in md_initial
+    assert "Anam · Cara-4.1 Express" in md_initial
+    assert 'allow="microphone; autoplay; camera; clipboard-write"' in md_initial
 
     # Click "Daily summary" prompt
     sum_btn = next(b for b in at.button if b.label == "Daily summary")

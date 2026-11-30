@@ -53,7 +53,7 @@ def test_import_fxradar_speed_and_zero_heavy_dependencies() -> None:
         check=True,
     )
     data = json.loads(proc.stdout.strip())
-    assert data["version"] == "2.43.0"
+    assert data["version"] == "2.46.0"
     assert data["leaked"] == [], f"eagerly imported forbidden modules: {data['leaked']}"
     assert data["ms"] < 50.0, f"`import fxradar` took {data['ms']}ms (budget <50ms)"
 
@@ -67,7 +67,7 @@ def test_py_typed_and_three_way_version_parity() -> None:
         (ROOT / "rust" / "fxradar-serve" / "Cargo.toml").read_text(encoding="utf-8")
     )
 
-    assert fxradar.__version__ == "2.43.0"
+    assert fxradar.__version__ == "2.46.0"
     assert pyproject["project"]["version"] == fxradar.__version__
     assert cargo["package"]["version"] == fxradar.__version__
 
@@ -224,14 +224,14 @@ def test_cli_all_six_subcommands_json_and_human(
     rc = cli.main(["status", "--data-dir", data_dir, "--json"])
     assert rc == 0
     status_json = json.loads(capsys.readouterr().out)
-    assert status_json["version"] == "2.43.0"
+    assert status_json["version"] == "2.46.0"
     assert status_json["data_through"] != "unknown"
     assert len(status_json["pairs"]) >= 3
     assert status_json["ledger"]["chain_ok"] is True
 
     rc = cli.main(["status", "--data-dir", data_dir])
     assert rc == 0
-    assert "FX Regime Radar v2.43.0" in capsys.readouterr().out
+    assert "FX Regime Radar v2.46.0" in capsys.readouterr().out
 
     # 2. `mood` (--json with --as-of and plain)
     rc = cli.main(["--json", "mood", "--data-dir", data_dir, "--as-of", "2026-11-26"])
@@ -353,7 +353,7 @@ def test_python_m_fxradar_entrypoint(capsys: pytest.CaptureFixture[str]) -> None
         timeout=10,
         check=True,
     )
-    assert proc.stdout.strip() == "fxradar 2.43.0"
+    assert proc.stdout.strip() == "fxradar 2.46.0"
 
     # Verify new Wave 5 `news search` and extended `docs search` diagnostics in CLI
     rc = cli.main(

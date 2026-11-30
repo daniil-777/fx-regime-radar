@@ -72,6 +72,25 @@ def test_avatar_widget_defines_its_voice_contract() -> None:
         assert symbol in js, f"the widget lost {symbol!r} — voice conversation depends on it"
 
 
+def test_avatar_widget_pins_verified_anam_sdk_and_lifecycle_hooks() -> None:
+    """Guard the verified Anam SDK 4.29.3 pin, privacy-by-default audio config, and fallback recovery."""
+    js = _inline_js(ROOT / "rust/fxradar-serve/static/avatar.html")
+    for contract in (
+        "https://esm.sh/@anam-ai/js-sdk@4.29.3",
+        "disableInputAudio:true",
+        "disableClientMetrics:true",
+        "VIDEO_PLAY_STARTED",
+        "AUDIO_STREAM_STARTED",
+        "CONNECTION_CLOSED",
+        "TALK_STREAM_INTERRUPTED",
+        "MESSAGE_DELIVERY_FAILED",
+        "function recoverStudioFallback(",
+        "function revealVideo(",
+        "speakTurn:0",
+    ):
+        assert contract in js, f"avatar.html missing verified Anam contract {contract!r}"
+
+
 @pytest.mark.parametrize("path", [p for p in MODULES if p.exists()], ids=lambda p: p.name)
 def test_es_modules_parse(path: Path, tmp_path: Path) -> None:
     """cards.js is an ES module; `node --check` needs the .mjs extension to parse `export`."""

@@ -24,13 +24,15 @@ body{background:var(--nimbus);color:var(--tx1);font-family:var(--sans);font-size
 .card{background:var(--front);border:1px solid var(--line);border-radius:12px;overflow:hidden;
   display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
 #session{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
-.head{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .head .t{font-family:var(--disp);font-weight:500;letter-spacing:0.03em}
+.head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .head .s{font-family:var(--mono);font-size:11px;color:var(--tx3)}
+.head .s.live{color:var(--beacon)}
 /* the face: vendor <video> when connected, else the presenter disc (regime colour, one pulse) */
 .stage{position:relative;aspect-ratio:4/3;max-height:56vh;background:var(--nimbus);
-  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;display:none}
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;background:var(--nimbus);display:none}
 .disc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .portrait-frame{position:relative;width:236px;height:236px;display:grid;place-items:center}
 .portrait-clip{width:220px;height:220px;border-radius:50%;overflow:hidden;background:var(--front);
@@ -116,8 +118,10 @@ button.voice[aria-pressed="true"]{border-color:var(--beacon);color:var(--beacon)
   box-shadow:0 0 0 3px rgba(127,209,201,0.18)}
 button.voice[aria-pressed="true"] svg{animation:lp 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){button.voice[aria-pressed="true"] svg{animation:none}}
-.start{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 16px;text-align:center}
-.start p{color:var(--tx2);font-size:13.5px;max-width:400px}
+.start{display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 16px;text-align:center}
+.start p{color:var(--tx2);font-size:13.5px;max-width:420px}
+#btn-start{border-color:var(--beacon);color:var(--beacon);padding:10px 22px}
+#btn-start:hover{background:var(--beacon);color:var(--nimbus)}
 .accentrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 16px 8px 16px;
   font-size:11px;color:var(--tx3)}
 .accentrow select{background:var(--nimbus);border:1px solid var(--line);border-radius:8px;
@@ -188,7 +192,10 @@ button.voice[aria-pressed="true"] svg{animation:lp 2.4s ease-in-out infinite}
 <body>
 <div class="wrap">
   <div class="card">
-    <div class="head"><span class="t">Ask the radar</span><span class="s" id="through">—</span></div>
+    <div class="head">
+      <span class="t">Ask the radar</span>
+      <span class="head-meta"><span class="s" id="model-badge"></span><span class="s" id="through">—</span></span>
+    </div>
     <div class="stage">
       <video id="video" autoplay playsinline></video>
       <div class="disc" id="disc">
@@ -262,7 +269,9 @@ button.voice[aria-pressed="true"] svg{animation:lp 2.4s ease-in-out infinite}
    endpoint returns vendor credentials and the vendor SDK attaches its WebRTC stream to <video>
    (adapter below; the SDK script is added at deploy time, never in this repo). */
 const $=id=>document.getElementById(id);
-const state={token:null,session:null,speaking:false,greeted:false,tts:"browser",open:false,advice:false,vendorClient:null};
+const ANAM_SDK_URL="https://esm.sh/@anam-ai/js-sdk@4.29.3";
+const state={token:null,session:null,speaking:false,greeted:false,tts:"browser",open:false,advice:false,
+  vendorClient:null,vendorMute:false,speakTurn:0,avatarModel:"",lastSpokenText:"",closing:false,fallbackNotified:false};
 const REGIME_COLORS={calm:"var(--calm)",trend:"var(--trend)",chop:"var(--chop)",crisis:"var(--crisis)"};
 /* The eight primitives arrive as a module; everything else here stays a classic script so the
    voice state machine keeps its globals. A board that fails to load must never break an answer:
@@ -489,13 +498,43 @@ async function elevenSpeak(text){
     state.speaking=true;setStatus("speaking");a.play().catch(done);
   });
 }
+function setModelBadge(text,isLive){
+  const el=$("model-badge");if(!el)return;
+  el.textContent=text||"";
+  el.className="s"+(isLive?" live":"");
+}
+function revealVideo(){
+  const v=$("video");if(!v)return;
+  v.style.display="block";
+  if($("disc"))$("disc").style.display="none";
+  setModelBadge("live video · "+(state.avatarModel||"cara-4.1-express"),true);
+}
+function recoverStudioFallback(notice){
+  const v=$("video");
+  if(v){
+    v.style.display="none";
+    try{v.pause();}catch(_){}
+    try{v.srcObject=null;}catch(_){}
+  }
+  const unlock=document.getElementById("sound-unlock");
+  if(unlock)unlock.remove();
+  if($("disc"))$("disc").style.display="flex";
+  state.vendorClient=null;state.vendorMute=false;state.speaking=false;
+  setModelBadge("studio presenter",false);
+  setStatus(state.conversation?"listening":"ready");
+  if(notice&&!state.fallbackNotified){
+    state.fallbackNotified=true;
+    addMsg("avatar",notice);
+  }
+}
 function interruptSpeech(){  // barge-in: the user always outranks the presenter
   try{const c=state.vendorClient;if(c&&c.interruptPersona)c.interruptPersona();}catch(_){}
   try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(_){}
   try{if(state.audioEl)state.audioEl.pause();}catch(_){}
-  state.speaking=false;setStatus("listening");
+  state.speaking=false;setStatus(state.conversation?"listening":"ready");
 }
 async function speak(text){
+  state.lastSpokenText=text;
   if(state.vendorClient&&!state.vendorMute){  // the photoreal face speaks with the vendor's own voice
     try{state.speaking=true;setStatus("speaking");await state.vendorClient.talk(text);
       // talk() resolves when the command is SENT; she speaks after. Hold the speaking state on an
@@ -505,8 +544,9 @@ async function speak(text){
       await new Promise(r=>{const iv=setInterval(()=>{
         if(!state.speaking||state.speakTurn!==turn||performance.now()-t0>est){clearInterval(iv);r();}},150);});
       if(state.speakTurn!==turn)return;   // a newer turn owns the status line now
-      state.speaking=false;setStatus("listening");return;}
-    catch(e){console.warn("vendor talk failed, falling back to audio:",e);state.speaking=false;}
+      state.speaking=false;setStatus(state.conversation?"listening":"ready");return;}
+    catch(e){console.warn("vendor talk failed, falling back to audio:",e);state.speaking=false;
+      if(!state.vendorClient)recoverStudioFallback();}
   }
   if(state.tts==="elevenlabs"){
     try{return await elevenSpeak(text);}catch(_){/* fall back to the browser voice */}
@@ -516,7 +556,7 @@ async function speak(text){
 function soundUnlock(){  // the browser blocked audio autoplay: one explicit tap enables her voice
   if(document.getElementById("sound-unlock"))return;
   const b=document.createElement("button");b.id="sound-unlock";b.textContent="Enable sound";
-  b.style.cssText="margin:10px auto;display:block;background:var(--beacon);color:var(--nimbus);border:0;border-radius:8px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer";
+  b.style.cssText="position:relative;z-index:2;margin:10px auto;display:block;background:var(--beacon);color:var(--nimbus);border:0;border-radius:8px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer";
   b.onclick=()=>{const v=$("video");v.muted=false;v.volume=1;v.play().catch(()=>{});b.remove();};
   $("video").parentElement.appendChild(b);
 }
@@ -527,6 +567,7 @@ async function api(path,opts){
 }
 async function startSession(){
   $("btn-start").disabled=true;setStatus("connecting");
+  state.fallbackNotified=false;state.closing=false;state.vendorMute=false;
   try{
     const tok=await api("/avatar/session-token",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({vendor:null})});
@@ -534,22 +575,45 @@ async function startSession(){
     // tok.brain_token authenticates OUR brain/tts calls (they are different systems).
     state.token=tok.brain_token||tok.token;state.session=tok.session_id||String(Date.now());
     state.tts=tok.tts||"browser";state.open=!!tok.open;
+    state.avatarModel=tok.avatar_model||"";
     if(tok.vendor==="anam"&&tok.token){
-      try{  // photoreal face: Anam SDK, llmId=CUSTOMER_CLIENT_V1 — the persona speaks ONLY what
-        // OUR gated brain returns via talk(); her mic transcript is routed through ask() below.
-        const mod=await import("https://esm.sh/@anam-ai/js-sdk@latest");
-        const client=(mod.createClient||mod.default?.createClient)(tok.token);
+      try{  // photoreal face: Anam SDK 4.29.3, llmId=CUSTOMER_CLIENT_V1, disableInputAudio=true —
+        // browser speech recognition is our ear, so no intrusive mic prompt blocks video start.
+        const mod=await import(ANAM_SDK_URL);
+        const createClient=mod.createClient||mod.default?.createClient;
+        const client=createClient(tok.token,{disableInputAudio:true,metrics:{disableClientMetrics:true}});
         const Ev=mod.AnamEvent||mod.default?.AnamEvent;
-        let readyRes;state.vendorReady=new Promise(r=>{readyRes=r;setTimeout(r,8000);});
-        if(Ev&&client.addListener){  // listeners BEFORE streaming starts, or early events are lost
-          client.addListener(Ev.SESSION_READY,()=>readyRes());
-          client.addListener(Ev.CONNECTION_ESTABLISHED,()=>setTimeout(readyRes,600));
-          client.addListener(Ev.MIC_PERMISSION_DENIED,()=>{state.micDenied=true;
+        let readyRes,audioRes;
+        let readyDone=false,audioDone=false;
+        const markReady=()=>{if(readyDone)return;readyDone=true;readyRes();};
+        const markAudio=ok=>{if(audioDone)return;audioDone=true;audioRes(ok);};
+        state.vendorReady=new Promise(r=>{readyRes=r;setTimeout(markReady,7000);});
+        const audioEventPromise=new Promise(r=>{audioRes=r;});
+        const on=(ev,fn)=>{if(ev&&client.addListener)client.addListener(ev,fn);};
+        if(Ev){  // register every lifecycle listener BEFORE streaming starts so early events never miss
+          on(Ev.SESSION_READY,()=>markReady());
+          on(Ev.CONNECTION_ESTABLISHED,()=>setTimeout(markReady,450));
+          on(Ev.VIDEO_PLAY_STARTED,()=>{revealVideo();markReady();});
+          on(Ev.AUDIO_STREAM_STARTED,()=>markAudio(true));
+          on(Ev.TALK_STREAM_INTERRUPTED,()=>{
+            state.speaking=false;setStatus(state.conversation?"listening":"ready");});
+          on(Ev.MESSAGE_DELIVERY_FAILED,()=>{
+            if(state.speaking&&state.lastSpokenText&&!state.closing){
+              state.speaking=false;
+              const fallbackText=state.lastSpokenText;
+              browserSpeak(fallbackText).catch(()=>{});
+            }
+          });
+          on(Ev.CONNECTION_CLOSED,()=>{
+            if(state.closing||!state.vendorClient)return;
+            recoverStudioFallback("Live video stream ended \u2014 continuing with the studio presenter and browser voice. All grounded answers and voice controls remain active.");
+          });
+          on(Ev.MIC_PERMISSION_DENIED,()=>{state.micDenied=true;
             addMsg("avatar","The browser blocked the microphone for this page. Click the mic icon in the address bar, allow the microphone, then reload and start again \u2014 typing always works.");});
-          client.addListener(Ev.USER_SPEECH_STARTED,()=>{if(state.conversation){interruptSpeech();setStatus("hearing you\u2026");}});
-          client.addListener(Ev.USER_SPEECH_ENDED,()=>{if(state.conversation)setStatus("thinking");});
+          on(Ev.USER_SPEECH_STARTED,()=>{if(state.conversation){interruptSpeech();setStatus("hearing you\u2026");}});
+          on(Ev.USER_SPEECH_ENDED,()=>{if(state.conversation)setStatus("thinking");});
           let seen=0;
-          client.addListener(Ev.MESSAGE_HISTORY_UPDATED,(messages)=>{
+          on(Ev.MESSAGE_HISTORY_UPDATED,(messages)=>{
             const users=(messages||[]).filter(m=>m.role==="user");
             if(users.length>seen){seen=users.length;
               const q=users[users.length-1].content;
@@ -557,32 +621,40 @@ async function startSession(){
             }
           });
         }
+        const v=$("video");
+        v.muted=false;v.volume=1;  // her voice arrives on this element's audio track
+        v.addEventListener("playing",revealVideo,{once:true});
         await client.streamToVideoElement("video");
         state.vendorClient=client;
         setVendorMic(false);  // privacy by default: her ears open only with the mic button
-        const v=$("video");v.muted=false;v.volume=1;  // her voice arrives on this element's audio track
-        state.audioReady=(async()=>{  // talk() before the audio track lands = a greeting nobody hears
-          for(let i=0;i<60;i++){
-            const n=v.srcObject?v.srcObject.getAudioTracks().length:0;
-            if(n>0)return true;
-            await new Promise(r=>setTimeout(r,200));
-          }
-          return false;
-        })();
-        v.style.display="block";$("disc").style.display="none";
+        state.audioReady=Promise.race([
+          audioEventPromise,
+          (async()=>{  // fallback poll if AUDIO_STREAM_STARTED is unavailable or already fired
+            for(let i=0;i<40;i++){
+              const n=v.srcObject?v.srcObject.getAudioTracks().length:0;
+              if(n>0){markAudio(true);return true;}
+              await new Promise(r=>setTimeout(r,200));
+            }
+            return false;
+          })(),
+        ]);
+        if(v.readyState>=2)revealVideo();
+        else setModelBadge("connecting · "+(state.avatarModel||"cara-4.1-express"),true);
         const pl=v.play();if(pl&&pl.catch)pl.catch(()=>soundUnlock());
       }catch(e){console.warn("anam attach failed, using the studio presenter:",e);
         const errStr=String(e&&e.message||e);
         const billing=/billing|overdue|payment|sign up for a plan|402|subscription|quota|credit/i.test(errStr);
         const busy=/concurrency|unknown error/i.test(errStr);
-        addMsg("avatar",billing
+        recoverStudioFallback(billing
           ?"Live video streaming is paused right now \u2014 continuing with the studio presenter and browser voice. All grounded answers and voice features work normally."
           :busy
           ?"The live video studio allows one active stream at a time and another is still running \u2014 close any other radar tab (or wait about a minute), then reload and press Start again. Until then you have the studio presenter and browser voice."
           :"The live video stream could not start right now \u2014 continuing with the studio presenter and browser voice.");
       }
     }else if(tok.vendor&&tok.vendor!=="local"&&window.FXAvatarVendor){
-      await window.FXAvatarVendor.attach(tok,$("video"));$("video").style.display="block";$("disc").style.display="none";
+      await window.FXAvatarVendor.attach(tok,$("video"));revealVideo();
+    }else{
+      setModelBadge("studio presenter",false);
     }
     if(tok.advice){document.querySelector(".caption").textContent="AI presenter · decision support — software-generated, not a licensed adviser";}
     else if(state.open){document.querySelector(".caption").textContent="AI presenter · open conversation · risk information, not investment advice";}
@@ -688,12 +760,12 @@ async function ask(question,fromVendor){
       :'<span class="ref">'+r.gate+"</span>";
     const node=addMsg("avatar",r.text,r.source+" · "+gate+" · "+ms+" ms");
     renderBoard(node,r.board,r.text);  // not awaited: she starts speaking while the cards paint
-    node.dataset.question=q;node.dataset.answer=r.text||"";
+    node.dataset.question=question;node.dataset.answer=r.text||"";
     renderSources(node,r.board);       // provenance travels with the answer, not in a side channel
     state.thinking=false;
     if(!drainPending())await speak(r.text);   // a queued turn outranks finishing this answer
   }catch(e){stopWait();state.thinking=false;setStatus("error");
-    addMsg("avatar","I could not reach the brain endpoint ("+e.message+"). If this session has been open a while, the 30-minute token may have expired — reload the page and start again.");
+    addMsg("avatar","I could not reach the presenter service ("+e.message+"). If this session has been open a while, the 30-minute session may have expired — reload the page and start again.");
     drainPending();}
 }
 function drainPending(){
@@ -802,7 +874,7 @@ function micDiagnostic(){  // 12 s with the mic on and nothing recognised: say w
 }
 function startLocalConversation(assist){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){if(!assist)addMsg("avatar","This browser has no speech recognition — type instead, or use the photoreal vendor mode where the presenter hears you directly.");return false;}
+  if(!SR){if(!assist)addMsg("avatar","This browser has no speech recognition \u2014 use desktop Chrome or Edge for live voice, or type your question below.");return false;}
   localRec=new SR();localRec.lang=voiceLang();localRec.interimResults=true;
   localRec.continuous=true;localRec.maxAlternatives=5;
   localRec.onresult=e=>{const res=e.results[e.results.length-1];
@@ -840,10 +912,10 @@ function toggleConversation(on){
     startLevelMeter();micDiagnostic();}
   else{stopLevelMeter();clearTimeout(state.micTimer);clearTimeout(state.silenceTimer);
     if(turnText())flushTurn();}  // stopping mid-thought asks the question rather than losing it
-  if(state.vendorClient&&!state.vendorMute){setVendorMic(on);
-    // the vendor transcribes NOTHING in BYO-brain mode (llmId CUSTOMER_CLIENT_V1): its ASR is off
-    // by design so our gated brain is the only voice. Browser recognition is therefore the ear.
-    if(on){startLocalConversation(true);}
+  if(state.vendorClient&&!state.vendorMute){
+    // the vendor transcribes NOTHING in BYO-brain mode (llmId CUSTOMER_CLIENT_V1, disableInputAudio=true):
+    // its ASR is off by design so our gated brain is the only voice. Browser recognition is therefore the ear.
+    if(on){if(!startLocalConversation(false))return toggleConversation(false);}
     else if(localRec){try{localRec.stop();}catch(_){} localRec=null;}}
   else if(on){if(!startLocalConversation(false))return toggleConversation(false);}
   else if(localRec){try{localRec.stop();}catch(_){} localRec=null;}
@@ -869,7 +941,7 @@ function voiceLang(){
 $("btn-voice").onclick=()=>toggleConversation(!state.conversation);
 $("status").onclick=()=>{if(state.speaking)interruptSpeech();};
 /* one-session vendor plans: free the slot the moment this page goes away */
-addEventListener("pagehide",()=>{try{state.vendorClient&&state.vendorClient.stopStreaming();}catch(_){}});
+addEventListener("pagehide",()=>{state.closing=true;try{state.vendorClient&&state.vendorClient.stopStreaming();}catch(_){}});
 /* ---- studio portrait animation: live waveform + subtle speaking motion when using the free
    studio presenter. Prefers-reduced-motion is honoured, and the whole group is replaced by the
    vendor's video stream whenever one is attached. */

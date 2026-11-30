@@ -50,6 +50,15 @@ Educational tool. Not investment advice.";
 // config
 // ---------------------------------------------------------------------------------------------
 
+/// Newest production Anam avatar model (GA Oct 2026, all plans; native 1152x768 + Director Notes).
+pub const DEFAULT_ANAM_AVATAR_MODEL: &str = "cara-4.1-express";
+/// Anam's official studio-lit female presenter ("Mia", studio), compatible with cara-4.1-express.
+pub const DEFAULT_ANAM_AVATAR_ID: &str = "edf6fdcb-acab-44b8-b974-ded72665ee26";
+/// Anam's verified Cara voice (proven live on this org and documented with cara-4.1-express).
+pub const DEFAULT_ANAM_VOICE_ID: &str = "6bfbe25a-979d-40f3-a92b-5394170af54b";
+/// Cap single live Anam WebRTC sessions to 10 minutes to protect monthly streaming budgets.
+const ANAM_MAX_SESSION_SECS: u64 = 600;
+
 /// Runtime configuration for the avatar layer, wired from env in `bin/serve.rs`.
 #[derive(Clone, Debug)]
 pub struct AvatarCfg {
@@ -69,11 +78,11 @@ pub struct AvatarCfg {
     pub anam_key: Option<String>,
     /// HEYGEN_API_KEY (vendor "heygen"). Unset → 503 "heygen not configured".
     pub heygen_key: Option<String>,
-    /// FXRADAR_AVATAR_ANAM_AVATAR_ID — the persona's face (default: Anam's licensed stock "Cara").
+    /// FXRADAR_ANAM_AVATAR_ID (or FXRADAR_AVATAR_ANAM_AVATAR_ID) — default: Mia (studio).
     pub anam_avatar_id: String,
-    /// FXRADAR_AVATAR_ANAM_AVATAR_MODEL (default "cara-4").
+    /// FXRADAR_ANAM_AVATAR_MODEL (or FXRADAR_AVATAR_ANAM_AVATAR_MODEL) — default "cara-4.1-express".
     pub anam_avatar_model: String,
-    /// FXRADAR_AVATAR_ANAM_VOICE_ID — the persona's voice (default: the stock Cara voice).
+    /// FXRADAR_ANAM_VOICE_ID (or FXRADAR_AVATAR_ANAM_VOICE_ID) — default: verified Cara voice.
     pub anam_voice_id: String,
     /// Path to the versioned system prompt file (default prompts/avatar_system_v1.txt).
     pub system_prompt_path: PathBuf,
@@ -108,9 +117,9 @@ impl Default for AvatarCfg {
             enabled: false,
             brain_token: None,
             vendor_default: "local".into(),
-            anam_avatar_id: "30fa96d0-26c4-4e55-94a0-517025942e18".into(),
-            anam_avatar_model: "cara-4".into(),
-            anam_voice_id: "6bfbe25a-979d-40f3-a92b-5394170af54b".into(),
+            anam_avatar_id: DEFAULT_ANAM_AVATAR_ID.into(),
+            anam_avatar_model: DEFAULT_ANAM_AVATAR_MODEL.into(),
+            anam_voice_id: DEFAULT_ANAM_VOICE_ID.into(),
             max_sessions_month: 300,
             max_minutes_month: 600.0,
             anthropic_key: None,
@@ -126,6 +135,53 @@ impl Default for AvatarCfg {
             advice: false,
         }
     }
+}
+
+/// Build the verified `POST /v1/auth/session-token` body for Anam.ai.
+///
+/// Uses `llmId = CUSTOMER_CLIENT_V1` with `skipGreeting = true` so ONLY our gated `/avatar/brain`
+/// and `/avatar/greeting` speak. Adds Cara-4 Director Notes and native 1152x768 framing only when
+/// `anam_avatar_model` is a `cara-4*` family model (explicit 1152x768 returns HTTP 400 on `cara-3`).
+/// Never sets `voiceGenerationOptions` (HTTP 400 on built-in ElevenLabs v4 Turbo voices) or
+/// `regionPolicy: "strict"` (enterprise-only).
+pub fn build_anam_session_payload(cfg: &AvatarCfg) -> Value {
+    let is_cara4 = cfg.anam_avatar_model.starts_with("cara-4");
+    let mut persona = json!({
+        "name": "Radar presenter",
+        "avatarId": cfg.anam_avatar_id,
+        "avatarModel": cfg.anam_avatar_model,
+        "voiceId": cfg.anam_voice_id,
+        "llmId": "CUSTOMER_CLIENT_V1",
+        "skipGreeting": true,
+        "maxSessionLengthSeconds": ANAM_MAX_SESSION_SECS,
+    });
+    if is_cara4 {
+        if let Some(obj) = persona.as_object_mut() {
+            obj.insert(
+                "directorNotes".into(),
+                json!({
+                    "customStylePrompt": "Calm, composed broadcast presenter. Steady eye contact, measured head movement, neutral authoritative demeanor.",
+                    "customIdlingStylePrompt": "Listen attentively with composed posture, relaxed gaze, and subtle natural motion.",
+                    "expressivity": 0.45,
+                }),
+            );
+        }
+    }
+    let session_options = if is_cara4 {
+        json!({
+            "videoQuality": "high",
+            "videoWidth": 1152,
+            "videoHeight": 768,
+        })
+    } else {
+        json!({
+            "videoQuality": "high",
+        })
+    };
+    json!({
+        "personaConfig": persona,
+        "sessionOptions": session_options,
+    })
 }
 
 /// Default system prompt file per mode: v2 (conversational) in open mode, v1 otherwise. An
@@ -3064,33 +3120,52 @@ pub async fn session_token(
             })
         }
         "anam" => {
-            // Anam BYO-LLM session-token flow, VERIFIED LIVE 2026-08-20 against api.anam.ai:
-            // llmId = CUSTOMER_CLIENT_V1 disables Anam's own brain, so the persona speaks ONLY
-            // what our gated /avatar/brain produces via the SDK's talk() — the whole point.
-            // avatar/voice are the vendor's licensed stock persona (Cara) unless overridden.
+            // Anam BYO-LLM session-token flow (verified against OpenAPI + live api.anam.ai):
+            // llmId = CUSTOMER_CLIENT_V1 with skipGreeting = true disables Anam's own brain and
+            // auto-greeting so the persona speaks ONLY what our gated /avatar/brain and
+            // /avatar/greeting produce via the SDK's talk().
             let key = st.avatar.anam_key.as_deref().ok_or_else(|| {
                 ApiError(
                     StatusCode::SERVICE_UNAVAILABLE,
                     "anam not configured".into(),
                 )
             })?;
+            let payload = build_anam_session_payload(&st.avatar);
             let resp = http_client()
                 .post("https://api.anam.ai/v1/auth/session-token")
                 .header("Authorization", format!("Bearer {key}"))
                 .timeout(Duration::from_secs(10))
-                .json(&json!({"personaConfig": {
-                    "name": "Radar presenter",
-                    "avatarId": st.avatar.anam_avatar_id,
-                    "avatarModel": st.avatar.anam_avatar_model,
-                    "voiceId": st.avatar.anam_voice_id,
-                    "llmId": "CUSTOMER_CLIENT_V1"}}))
+                .json(&payload)
                 .send()
                 .await
                 .map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("anam: {e}")))?;
             let status = resp.status();
             let v: Value = resp.json().await.unwrap_or(Value::Null);
             if !status.is_success() {
-                return Err(ApiError(StatusCode::BAD_GATEWAY, format!("anam {status}")));
+                let err_code = v
+                    .get("code")
+                    .or_else(|| v.get("error"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("upstream_error");
+                let safe_code: String = err_code
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+                    .take(48)
+                    .collect();
+                warn!(
+                    status = %status,
+                    code = %safe_code,
+                    model = %st.avatar.anam_avatar_model,
+                    "anam session-token upstream error"
+                );
+                return Err(ApiError(
+                    StatusCode::BAD_GATEWAY,
+                    if safe_code.is_empty() {
+                        format!("anam {status}")
+                    } else {
+                        format!("anam {status} ({safe_code})")
+                    },
+                ));
             }
             let token = v
                 .get("sessionToken")
@@ -3103,8 +3178,14 @@ pub async fn session_token(
             let brain_token = st
                 .store
                 .create_avatar_session(&session_id, SESSION_TTL_SECS)?;
-            json!({"vendor": "anam", "token": token, "brain_token": brain_token,
-                   "session_id": session_id, "disclaimer": DISCLAIMER})
+            json!({
+                "vendor": "anam",
+                "avatar_model": st.avatar.anam_avatar_model,
+                "token": token,
+                "brain_token": brain_token,
+                "session_id": session_id,
+                "disclaimer": DISCLAIMER,
+            })
         }
         _ => {
             // HeyGen streaming token flow. UNVERIFIED without a live HEYGEN_API_KEY.
@@ -3701,5 +3782,58 @@ mod tests {
             assert!(resp.0.text.contains(expected_sub), "{}", resp.0.text);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn anam_defaults_and_session_payload_match_cara41_openapi_contract() {
+        let cfg = AvatarCfg::default();
+        assert_eq!(cfg.anam_avatar_model, "cara-4.1-express");
+        assert_eq!(cfg.anam_avatar_id, "edf6fdcb-acab-44b8-b974-ded72665ee26");
+        assert_eq!(cfg.anam_voice_id, "6bfbe25a-979d-40f3-a92b-5394170af54b");
+
+        let body = build_anam_session_payload(&cfg);
+        let persona = &body["personaConfig"];
+        assert_eq!(persona["avatarModel"], "cara-4.1-express");
+        assert_eq!(persona["avatarId"], DEFAULT_ANAM_AVATAR_ID);
+        assert_eq!(persona["voiceId"], DEFAULT_ANAM_VOICE_ID);
+        assert_eq!(persona["llmId"], "CUSTOMER_CLIENT_V1");
+        assert_eq!(persona["skipGreeting"], true);
+        assert_eq!(persona["maxSessionLengthSeconds"], 600);
+        // Director Notes enabled on cara-4* without presetStyle or voiceGenerationOptions
+        assert!(persona["directorNotes"]["customStylePrompt"]
+            .as_str()
+            .unwrap()
+            .contains("broadcast presenter"));
+        assert!(persona["directorNotes"]["customIdlingStylePrompt"]
+            .as_str()
+            .unwrap()
+            .contains("Listen attentively"));
+        assert_eq!(persona["directorNotes"]["expressivity"], 0.45);
+        assert!(persona["directorNotes"].get("presetStyle").is_none());
+        assert!(persona.get("voiceGenerationOptions").is_none());
+        // Native 1152x768 landscape + high video quality without enterprise regionPolicy
+        let opts = &body["sessionOptions"];
+        assert_eq!(opts["videoQuality"], "high");
+        assert_eq!(opts["videoWidth"], 1152);
+        assert_eq!(opts["videoHeight"], 768);
+        assert!(opts.get("regionPolicy").is_none());
+    }
+
+    #[test]
+    fn anam_session_payload_omits_cara4_only_fields_for_cara3() {
+        let cfg = AvatarCfg {
+            anam_avatar_model: "cara-3".into(),
+            ..AvatarCfg::default()
+        };
+        let body = build_anam_session_payload(&cfg);
+        let persona = &body["personaConfig"];
+        assert_eq!(persona["avatarModel"], "cara-3");
+        assert_eq!(persona["llmId"], "CUSTOMER_CLIENT_V1");
+        assert_eq!(persona["skipGreeting"], true);
+        assert!(persona.get("directorNotes").is_none());
+        let opts = &body["sessionOptions"];
+        assert_eq!(opts["videoQuality"], "high");
+        assert!(opts.get("videoWidth").is_none());
+        assert!(opts.get("videoHeight").is_none());
     }
 }

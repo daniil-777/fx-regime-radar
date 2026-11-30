@@ -116,6 +116,9 @@ _INST_RES = [
 ]
 
 
+DEFAULT_PRESENTER_URL = "https://fx-regime-radar-presenter.fly.dev/avatar"
+
+
 @st.cache_data(ttl=30, show_spinner=False)
 def _local_presenter() -> str:
     """Dev convenience: if no FXRADAR_AVATAR_URL is set, look for a presenter on localhost:8080."""
@@ -128,6 +131,17 @@ def _local_presenter() -> str:
     except Exception:  # noqa: BLE001
         pass
     return ""
+
+
+def _resolve_presenter_url() -> str:
+    """Resolve the Live Video Presenter URL: explicit env > localhost dev > hosted Fly presenter."""
+    raw = os.environ.get("FXRADAR_AVATAR_URL")
+    if raw is not None:
+        cleaned = raw.strip()
+        if cleaned.lower() in {"", "off", "none", "false", "0"}:
+            return ""
+        return cleaned
+    return _local_presenter() or DEFAULT_PRESENTER_URL
 
 
 @st.cache_data(show_spinner=False)
@@ -648,7 +662,7 @@ def _msg_bubble_html(msg: dict) -> str:
 def _render_page() -> None:
     ui.sidebar(DISCLAIMER)
 
-    avatar_url = os.environ.get("FXRADAR_AVATAR_URL", "") or _local_presenter()
+    avatar_url = _resolve_presenter_url()
 
     ctx_path = config.DATA_DIR / "avatar_context.json"
     ctx = _load_json_cached(str(ctx_path), ctx_path.stat().st_mtime) if ctx_path.exists() else {}
@@ -664,7 +678,7 @@ def _render_page() -> None:
 
     st.markdown(
         '<div class="fx-header"><div><span class="fx-wordmark">Briefing</span>'
-        '<span class="fx-sub">grounded avatar chat with local Whisper voice &amp; live AI presenter</span>'
+        '<span class="fx-sub">live AI video presenter (Anam) &amp; instant studio chat with local Whisper</span>'
         "</div></div>",
         unsafe_allow_html=True,
     )
@@ -702,9 +716,14 @@ def _render_page() -> None:
     if "briefing_last_bot_text" not in st.session_state:
         st.session_state["briefing_last_bot_text"] = default_greeting
 
-    tab_grounded, tab_live = st.tabs(
-        ["Grounded Avatar Chat (instant + local Whisper)", "Live Presenter Stream"]
-    )
+    if avatar_url:
+        tab_live, tab_grounded = st.tabs(
+            ["Live Video Presenter (Anam)", "Instant Studio Chat + Local Whisper"]
+        )
+    else:
+        tab_grounded, tab_live = st.tabs(
+            ["Instant Studio Chat + Local Whisper", "Live Video Presenter (Anam)"]
+        )
 
     with tab_grounded:
         col_stage, col_chat = st.columns([1.05, 2.15], gap="medium")
@@ -817,6 +836,43 @@ def _render_page() -> None:
             )
 
     with tab_live:
+        if avatar_url:
+            safe_url = html.escape(avatar_url, quote=True)
+            st.markdown(
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;'
+                f'flex-wrap:wrap;margin-bottom:10px;">'
+                f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
+                f'<span class="fx-disp" style="font-size:1.05rem;color:{ui.TEXT};">Live Video Presenter</span>'
+                f'<span style="font-family:{ui.FONT_MONO};font-size:0.72rem;color:{ui.ACCENT};'
+                f"background:{ui.alpha(ui.ACCENT, 0.14)};border:1px solid {ui.alpha(ui.ACCENT, 0.35)};"
+                f'border-radius:999px;padding:3px 10px;">Anam · Cara-4.1 Express</span></div>'
+                f'<a href="{safe_url}" target="_blank" rel="noopener" '
+                f'style="font-size:0.82rem;color:{ui.ACCENT};">Open full-screen studio ↗</a></div>',
+                unsafe_allow_html=True,
+            )
+            # Hand-rolled iframe so microphone, autoplay, camera, and clipboard permissions pass through cleanly.
+            st.markdown(
+                f'<iframe src="{safe_url}" style="width:100%;height:760px;border:1px solid {ui.LINE};'
+                f'border-radius:16px;background:{ui.BG};" '
+                'allow="microphone; autoplay; camera; clipboard-write" '
+                'title="FX Regime Radar Live Video Presenter"></iframe>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                f'<div class="fx-dim" style="font-size:0.74rem;margin-top:6px;">Served from '
+                f'<span class="fx-num">{safe_url}</span> over WebRTC (BYO gated brain); the microphone '
+                "streams only while voice conversation is active. Switch to Instant Studio Chat + "
+                "Local Whisper anytime for on-device answers and offline speech.</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            ui.state(
+                "The live Rust/WebRTC presenter container is disabled in this deployment.",
+                "Instant Studio Chat + Local Whisper (first tab) is active right now with on-device voice.",
+                "Locally: run `make avatar` in a second terminal and reload this page. Deployed: set "
+                "FXRADAR_AVATAR=on on the presenter service and unset FXRADAR_AVATAR_URL=off. Setup: docs/AVATAR.md.",
+            )
+
         ui.card(
             '<div style="font-size:0.9rem;line-height:1.6">A computer-generated presenter that answers '
             "questions about the radar — the current regimes, the change risk and its band, the siren, the "
@@ -825,35 +881,11 @@ def _render_page() -> None:
             "direction-word lint and a numeric-grounding check (a number not in today’s pack cannot be "
             "said). It never discusses price direction, never gives advice, and introduces itself as an AI "
             "in its first sentence.</div>"
-            '<div class="fx-dim" style="font-size:0.78rem;margin-top:8px">Live WebRTC studio video '
-            "streams automatically whenever external video credits are active; otherwise the hosted "
-            "presenter uses the free photorealistic studio presenter and browser voice. Switch to "
-            "Grounded Avatar Chat anytime for instant on-device answers and local Whisper voice.</div>",
+            '<div class="fx-dim" style="font-size:0.78rem;margin-top:8px">Live photorealistic Anam WebRTC '
+            "video streams automatically when credits are active; if a session ever disconnects or pauses, "
+            "it recovers smoothly to the on-device studio presenter and browser voice.</div>",
             title="What this is — and what it will never say",
         )
-
-        if avatar_url:
-            safe_url = html.escape(avatar_url, quote=True)
-            # Hand-rolled iframe so microphone permission passes through cleanly.
-            st.markdown(
-                f'<iframe src="{safe_url}" style="width:100%;height:820px;border:0;border-radius:12px" '
-                'allow="microphone; autoplay" title="AI presenter"></iframe>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                f'<div class="fx-dim" style="font-size:0.74rem">Served from <span class="fx-num">{safe_url}</span> '
-                "over WebRTC; the microphone streams only while the voice conversation is on. "
-                f'<a href="{safe_url}" target="_blank" rel="noopener">Open the full-screen conversation ↗</a> '
-                "— the same presenter, with the whole window for answers and cards.</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            ui.state(
-                "The live Rust/WebRTC presenter container is not connected in this deployment.",
-                "Grounded Avatar Chat (first tab) is active right now with instant local Whisper voice.",
-                "Locally: run `make avatar` in a second terminal and reload this page. Deployed: set "
-                "FXRADAR_AVATAR=on on the presenter service and FXRADAR_AVATAR_URL here. Setup: docs/AVATAR.md.",
-            )
 
     ui.footer(
         DISCLAIMER,

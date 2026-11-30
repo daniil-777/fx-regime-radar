@@ -143,6 +143,14 @@ def test_overview_ask_and_briefing_expose_summary_qa_and_avatar_chat(state: dict
     assert 'id="av-voice"' in br_html
     assert 'id="av-mic"' in br_html
     assert 'id="av-mode-live"' in br_html
+    assert 'id="av-mode-live" class="seg active"' in br_html
+    assert "Anam · Cara-4.1 Express" in br_html
+    assert 'allow="microphone; autoplay; camera; clipboard-write"' in br_html
+    assert 'id="av-pane-live" role="tabpanel"' in br_html
+    assert (
+        'id="av-pane-grounded" role="tabpanel" aria-labelledby="av-mode-grounded" style="display:none"'
+        in br_html
+    )
     assert (
         "You are interacting with an AI presenter. Educational tool. Not investment advice."
         in br_html

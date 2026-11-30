@@ -1897,11 +1897,128 @@
   function initBriefing(gen) {
     var root = document.getElementById("briefing-app");
     if (!root) return;
+    var modeGroundedBtn = document.getElementById("av-mode-grounded");
+    var modeLiveBtn = document.getElementById("av-mode-live");
+    var backGroundedBtn = document.getElementById("av-back-grounded");
+    var liveReloadBtn = document.getElementById("av-live-reload");
+    var liveOverlayEl = document.getElementById("av-live-overlay");
+    var liveNoteEl = document.getElementById("av-live-note");
+    var paneGrounded = document.getElementById("av-pane-grounded");
+    var paneLive = document.getElementById("av-pane-live");
+    var liveFrame = document.getElementById("av-live-frame");
+    var liveOverlayTimer = null;
+    var resolvedPresenterUrl =
+      (liveFrame && liveFrame.getAttribute("data-src")) ||
+      "https://fx-regime-radar-presenter.fly.dev/avatar";
+    var stopLocalSpeech = null;
+
+    function loadLiveStream(forceReload) {
+      if (!liveFrame) return;
+      var currentSrc = liveFrame.getAttribute("src") || "";
+      if (currentSrc && currentSrc !== "about:blank" && !forceReload) return;
+      if (liveOverlayEl) liveOverlayEl.classList.remove("is-hidden");
+      if (liveNoteEl) {
+        liveNoteEl.textContent =
+          "The live studio wakes on demand (a few seconds on cold start). Photorealistic WebRTC video streams automatically when active; otherwise the studio portrait takes over with browser speech.";
+      }
+      if (liveOverlayTimer) clearTimeout(liveOverlayTimer);
+      liveOverlayTimer = setTimeout(function () {
+        liveOverlayTimer = null;
+        if (
+          gen === mountGen &&
+          liveNoteEl &&
+          liveOverlayEl &&
+          !liveOverlayEl.classList.contains("is-hidden")
+        ) {
+          liveNoteEl.textContent =
+            "The live video studio is still waking up — switch to Instant Studio Chat + Local Whisper for immediate answers, or wait a few seconds.";
+        }
+      }, 6500);
+      liveFrame.setAttribute(
+        "src",
+        forceReload
+          ? resolvedPresenterUrl + (resolvedPresenterUrl.indexOf("?") === -1 ? "?t=" : "&t=") + Date.now()
+          : resolvedPresenterUrl
+      );
+    }
+
+    function setPresenterMode(mode) {
+      var isLive = mode === "live";
+      if (modeLiveBtn) {
+        modeLiveBtn.classList.toggle("active", isLive);
+        modeLiveBtn.setAttribute("aria-selected", isLive ? "true" : "false");
+      }
+      if (modeGroundedBtn) {
+        modeGroundedBtn.classList.toggle("active", !isLive);
+        modeGroundedBtn.setAttribute("aria-selected", !isLive ? "true" : "false");
+      }
+      if (paneLive) paneLive.style.display = isLive ? "block" : "none";
+      if (paneGrounded) paneGrounded.style.display = isLive ? "none" : "block";
+      if (isLive) {
+        if (stopLocalSpeech) stopLocalSpeech();
+        loadLiveStream(false);
+      }
+    }
+
+    if (liveFrame) {
+      liveFrame.addEventListener("load", function () {
+        if (gen !== mountGen) return;
+        var srcNow = liveFrame.getAttribute("src") || "";
+        if (!srcNow || srcNow === "about:blank") return;
+        if (liveOverlayTimer) {
+          clearTimeout(liveOverlayTimer);
+          liveOverlayTimer = null;
+        }
+        if (liveOverlayEl) liveOverlayEl.classList.add("is-hidden");
+      });
+    }
+    if (modeLiveBtn) {
+      modeLiveBtn.addEventListener("click", function () {
+        setPresenterMode("live");
+      });
+    }
+    if (modeGroundedBtn) {
+      modeGroundedBtn.addEventListener("click", function () {
+        setPresenterMode("grounded");
+      });
+    }
+    if (backGroundedBtn) {
+      backGroundedBtn.addEventListener("click", function () {
+        setPresenterMode("grounded");
+      });
+    }
+    if (liveReloadBtn) {
+      liveReloadBtn.addEventListener("click", function () {
+        loadLiveStream(true);
+      });
+    }
+
+    registerCleanup(gen, function () {
+      if (liveOverlayTimer) {
+        clearTimeout(liveOverlayTimer);
+        liveOverlayTimer = null;
+      }
+      if (liveFrame) {
+        var activeSrc = liveFrame.getAttribute("src") || "";
+        if (activeSrc && activeSrc !== "about:blank") {
+          try {
+            liveFrame.setAttribute("src", "about:blank");
+          } catch (_fErr) {}
+        }
+      }
+    });
+
+    // Wake and mount the Live Video Presenter immediately by default so visitors experience it at once.
+    setPresenterMode("live");
+
     Promise.all([fetchJSON("data/ask.json"), fetchJSON("data/overview.json")])
       .then(function (res) {
         if (gen !== mountGen) return;
         var askData = res[0];
         var ovData = res[1];
+        if (askData && askData.presenter_url) {
+          resolvedPresenterUrl = askData.presenter_url;
+        }
         var logEl = document.getElementById("av-log");
         var form = document.getElementById("av-form");
         var input = document.getElementById("av-input");
@@ -1915,15 +2032,6 @@
         var voiceMetaEl = document.getElementById("av-voice-meta");
         var statusEl = document.getElementById("av-status");
         var langSelectEl = document.getElementById("av-whisper-lang");
-        var modeGroundedBtn = document.getElementById("av-mode-grounded");
-        var modeLiveBtn = document.getElementById("av-mode-live");
-        var backGroundedBtn = document.getElementById("av-back-grounded");
-        var liveReloadBtn = document.getElementById("av-live-reload");
-        var liveOverlayEl = document.getElementById("av-live-overlay");
-        var liveNoteEl = document.getElementById("av-live-note");
-        var paneGrounded = document.getElementById("av-pane-grounded");
-        var paneLive = document.getElementById("av-pane-live");
-        var liveFrame = document.getElementById("av-live-frame");
 
         var speakOn = voiceToggle ? !!voiceToggle.checked : true;
         var isSpeaking = false;
@@ -1932,7 +2040,6 @@
         var ringAngle = -90;
         var animRaf = 0;
         var speakTimer = null;
-        var liveOverlayTimer = null;
         var cleanupWhisper = null;
         var lastBotText = askData.greeting || "Hello — I am FX Regime Radar's AI presenter.";
         var activeLangHint = "en";
@@ -2235,10 +2342,6 @@
           if (speakTimer) {
             clearTimeout(speakTimer);
             speakTimer = null;
-          }
-          if (liveOverlayTimer) {
-            clearTimeout(liveOverlayTimer);
-            liveOverlayTimer = null;
           }
           if (portraitEl) portraitEl.style.transform = "";
           if ("speechSynthesis" in window) {
@@ -2787,60 +2890,14 @@
             onSubmit: send,
           });
         }
-        function loadLiveStream(forceReload) {
-          if (!liveFrame) return;
-          var targetUrl = askData.presenter_url || "https://fx-regime-radar-presenter.fly.dev/avatar";
-          if (liveFrame.getAttribute("src") && !forceReload) return;
-          if (liveOverlayEl) liveOverlayEl.classList.remove("is-hidden");
-          if (liveNoteEl) {
-            liveNoteEl.textContent =
-              "The hosted presenter wakes on demand (a few seconds on cold start). Live video streams automatically when active; otherwise the studio presenter takes over with browser speech.";
+        stopLocalSpeech = function () {
+          if ("speechSynthesis" in window) {
+            try {
+              window.speechSynthesis.cancel();
+            } catch (_sErr) {}
           }
-          if (liveOverlayTimer) clearTimeout(liveOverlayTimer);
-          liveOverlayTimer = setTimeout(function () {
-            liveOverlayTimer = null;
-            if (gen === mountGen && liveNoteEl && liveOverlayEl && !liveOverlayEl.classList.contains("is-hidden")) {
-              liveNoteEl.textContent =
-                "The hosted presenter container is still waking up — switch back to the Free Studio Presenter tab for instant answers, or wait a few seconds.";
-            }
-          }, 6500);
-          liveFrame.setAttribute("src", forceReload ? targetUrl + "?t=" + Date.now() : targetUrl);
-        }
-        if (liveFrame) {
-          liveFrame.addEventListener("load", function () {
-            if (gen !== mountGen) return;
-            if (liveOverlayTimer) {
-              clearTimeout(liveOverlayTimer);
-              liveOverlayTimer = null;
-            }
-            if (liveOverlayEl) liveOverlayEl.classList.add("is-hidden");
-          });
-        }
-        if (modeGroundedBtn && modeLiveBtn && paneGrounded && paneLive) {
-          modeGroundedBtn.addEventListener("click", function () {
-            modeGroundedBtn.classList.add("active");
-            modeLiveBtn.classList.remove("active");
-            paneGrounded.style.display = "block";
-            paneLive.style.display = "none";
-          });
-          modeLiveBtn.addEventListener("click", function () {
-            modeLiveBtn.classList.add("active");
-            modeGroundedBtn.classList.remove("active");
-            paneGrounded.style.display = "none";
-            paneLive.style.display = "block";
-            loadLiveStream(false);
-          });
-        }
-        if (backGroundedBtn && modeGroundedBtn) {
-          backGroundedBtn.addEventListener("click", function () {
-            modeGroundedBtn.click();
-          });
-        }
-        if (liveReloadBtn) {
-          liveReloadBtn.addEventListener("click", function () {
-            loadLiveStream(true);
-          });
-        }
+          setSpeaking(false);
+        };
       })
       .catch(function () {});
   }

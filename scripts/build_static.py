@@ -347,8 +347,11 @@ border-bottom-right-radius:5px;align-self:flex-end}}
 background:color-mix(in srgb,var(--front) 86%,var(--nimbus));box-shadow:var(--shadow-soft);
 border-radius:12px;font-size:12.5px;color:var(--tx2);margin-bottom:16px}}
 .live-frame-wrap{{position:relative;border-radius:18px;overflow:hidden;background:var(--nimbus);
-box-shadow:var(--shadow-soft);min-height:560px}}
-.live-frame{{display:block;width:100%;height:560px;border:0;background:transparent}}
+border:1px solid var(--line);box-shadow:var(--shadow-lift);min-height:700px;height:min(76vh,780px)}}
+.live-frame{{display:block;width:100%;height:100%;min-height:700px;border:0;background:transparent}}
+.live-badge{{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--r-pill);
+font:400 11px/1.3 var(--mono);color:var(--beacon);background:color-mix(in srgb,var(--beacon) 12%,var(--front));
+border:1px solid color-mix(in srgb,var(--beacon) 32%,transparent)}}
 .live-overlay{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
 justify-content:center;gap:12px;padding:24px;text-align:center;
 background:color-mix(in srgb,var(--front) 94%,var(--nimbus));transition:opacity .22s var(--ease)}}
@@ -381,6 +384,7 @@ footer p{{margin:0 0 6px}}
   .btn,.btn-sec{{min-height:44px}}
   .whisper-bar select{{width:100%;min-height:44px}}
   .av-shell{{grid-template-columns:1fr}}
+  .live-frame-wrap,.live-frame{{min-height:620px;height:min(78vh,680px)}}
 }}
 @media (prefers-reduced-motion:reduce){{
   *{{animation:none!important;transition:none!important}}
@@ -904,13 +908,35 @@ def page_briefing(state: dict) -> str:
 <div class="av-disclose"><span class="dot"></span><span>{esc(disclosure)}</span></div>
 <div class="ctrl-row">
 <div class="seg-group" role="tablist" aria-label="Presenter mode">
-<button type="button" id="av-mode-grounded" class="seg active">Grounded Avatar Chat (instant)</button>
-<button type="button" id="av-mode-live" class="seg">Live Presenter Stream</button>
+<button type="button" id="av-mode-live" class="seg active" role="tab" aria-selected="true" aria-controls="av-pane-live">Live Video Presenter (Anam)</button>
+<button type="button" id="av-mode-grounded" class="seg" role="tab" aria-selected="false" aria-controls="av-pane-grounded">Instant Studio Chat + Local Whisper</button>
 </div>
-<a href="{esc(PRESENTER_URL)}" target="_blank" rel="noopener" style="font-size:13px;margin-left:auto">Open live presenter in new tab ↗</a>
+<a href="{esc(PRESENTER_URL)}" target="_blank" rel="noopener" style="font-size:13px;margin-left:auto">Open full-screen studio ↗</a>
 </div>
 
-<div id="av-pane-grounded">
+<div id="av-pane-live" role="tabpanel" aria-labelledby="av-mode-live">
+<div class="card">
+<div class="ctrl-row" style="margin-bottom:10px">
+<h3 style="margin:0">Live Video Presenter</h3>
+<span class="live-badge">Anam · Cara-4.1 Express</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">
+<button type="button" id="av-back-grounded" class="btn-sec">Instant Studio Chat + Local Whisper</button>
+<button type="button" id="av-live-reload" class="btn-sec">Reload stream</button>
+</div>
+</div>
+<p class="tx2" style="margin:0 0 12px;font-size:13.5px">Real-time photorealistic WebRTC video grounded strictly in today's published FX Regime Radar numbers. Press Start session inside the studio to connect, or switch to Instant Studio Chat + Local Whisper anytime for on-device voice and offline answers.</p>
+<div class="live-frame-wrap">
+<div id="av-live-overlay" class="live-overlay">
+<img src="presenter.webp" width="96" height="96" alt="FX Regime Radar studio presenter preview" decoding="async">
+<div style="font-family:var(--disp);font-weight:500;font-size:15.5px">Connecting to live video studio…</div>
+<p id="av-live-note" class="tx2" style="margin:0;max-width:46ch;font-size:13px">The live studio wakes on demand (a few seconds on cold start). Photorealistic WebRTC video streams automatically when active; otherwise the studio portrait takes over with browser speech.</p>
+</div>
+<iframe id="av-live-frame" class="live-frame" data-src="{esc(PRESENTER_URL)}" title="FX Regime Radar Live Video Presenter" allow="microphone; autoplay; camera; clipboard-write"></iframe>
+</div>
+</div>
+</div>
+
+<div id="av-pane-grounded" role="tabpanel" aria-labelledby="av-mode-grounded" style="display:none">
 <div class="av-shell">
 <div class="av-stage">
 {presenter_stage}
@@ -944,35 +970,14 @@ def page_briefing(state: dict) -> str:
 </div>
 </div>
 </div>
-
-<div id="av-pane-live" style="display:none">
-<div class="card">
-<div class="ctrl-row" style="margin-bottom:12px">
-<h3 style="margin:0">Hosted Live Presenter Stream</h3>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">
-<button type="button" id="av-back-grounded" class="btn-sec">Back to Free Studio Presenter</button>
-<button type="button" id="av-live-reload" class="btn-sec">Reload stream</button>
-</div>
-</div>
-<p class="tx2" style="margin:0 0 12px;font-size:13.5px">Connects to the hosted Fly.io presenter service. Live WebRTC studio video streams automatically whenever external video credits are active; otherwise it uses the free photorealistic studio presenter and browser voice. Switch back to Grounded Avatar Chat anytime for instant on-device answers and local Whisper voice.</p>
-<div class="live-frame-wrap">
-<div id="av-live-overlay" class="live-overlay">
-<img src="presenter.webp" width="96" height="96" alt="FX Regime Radar studio presenter preview" decoding="async">
-<div style="font-family:var(--disp);font-weight:500;font-size:15.5px">Connecting to hosted presenter…</div>
-<p id="av-live-note" class="tx2" style="margin:0;max-width:44ch;font-size:13px">The hosted presenter wakes on demand (a few seconds on cold start). Live video streams automatically when active; otherwise the studio presenter takes over with browser speech.</p>
-</div>
-<iframe id="av-live-frame" class="live-frame" title="FX Regime Radar Live Presenter" allow="microphone; autoplay" loading="lazy"></iframe>
-</div>
-</div>
-</div>
 </div>"""
     return shell(
         "briefing.html",
-        "Briefing · Avatar Chat",
+        "Briefing · Live AI Presenter",
         state,
         body,
-        heading="Briefing — interactive avatar chat",
-        subtitle="Converse by text or voice with an AI presenter strictly grounded in today's published artifacts.",
+        heading="Briefing — live AI presenter",
+        subtitle="Speak or type with a live photorealistic video presenter strictly grounded in today's published artifacts, or switch to instant on-device studio chat.",
         page_id="briefing",
     )
 
