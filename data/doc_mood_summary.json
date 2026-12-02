@@ -1,11 +1,11 @@
 {
- "as_of": "2026-11-27",
+ "as_of": "2026-12-01",
  "composite": {
   "active_banks": 4,
   "aggregate_tone": 0.0,
   "bank_surprises": {
    "BOE": 0.0,
-   "ECB": -0.25,
+   "ECB": 0.0,
    "FOMC": 0.0,
    "SNB": 0.001397
   },
@@ -15,17 +15,17 @@
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-11-27",
-  "mean_abs_surprise": 0.06284916104644832,
-  "mood_index": 38.0171825058434,
+  "date": "2026-12-01",
+  "mean_abs_surprise": 0.0003491619839483084,
+  "mood_index": 38.01418449473299,
   "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.329804418702544,
-  "uncertainty_pulse": 0.21723603453265775
+  "regime_shift_pressure": 0.2502505796964514,
+  "uncertainty_pulse": 0.22299205398535857
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
   "level": "low",
-  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.33.",
+  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25.",
   "policy_dispersion": 0.0,
   "tone_spread": 0.0,
   "widest_pair": [
@@ -33,7 +33,7 @@
    "BOE"
   ]
  },
- "generated_at_utc": "2026-11-30T18:33:42Z",
+ "generated_at_utc": "2026-12-02T01:26:52Z",
  "institutions": [
   {
    "artifact_path": "data/docs/FOMC_2026-11-25_d3fe6f8b.json",
@@ -61,28 +61,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/ECB_2026-11-27_162b4dd0.json",
-   "doc_id": "ECB_2026-11-27_162b4dd0",
+   "artifact_path": "data/docs/ECB_2026-12-01_64f76c6d.json",
+   "doc_id": "ECB_2026-12-01_64f76c6d",
    "doc_type": "press_release",
    "domain": "ecb.europa.eu",
-   "effective_date": "2026-11-27",
+   "effective_date": "2026-12-01",
    "institution": "ECB",
    "institution_name": "European Central Bank",
    "policy_horizons": [],
-   "published_at": "2026-11-27T15:00:00+01:00",
-   "quote_sha256": "162b4dd0a0f94e134e5f52725ad69d680a7ca207ba13bba74e71056d89afb711",
+   "published_at": "2026-12-01T09:00:00+01:00",
+   "quote_sha256": "64f76c6d79b61d96463aa8af00345d350f65a2b48dac476e54cc4eacb0dd0ef1",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "162b4dd0a0f94e134e5f52725ad69d680a7ca207ba13bba74e71056d89afb711",
+   "sha256": "64f76c6d79b61d96463aa8af00345d350f65a2b48dac476e54cc4eacb0dd0ef1",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "ECB (2026-11-27): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
-   "surprise": -0.25,
+   "summary_line": "ECB (2026-12-01): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.ecb.europa.eu//press/govcdec/otherdec/2026/html/ecb.gc261127~13ecadc0f2.en.html",
-   "verbatim_quote": "Decisions taken by the Governing Council of the ECB (in addition to decisions setting interest rates)",
+   "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261201~8bea2e3164.en.html",
+   "verbatim_quote": "Piero Cipollone: Interview with The Banker",
    "vote_split": null
   },
   {
@@ -111,28 +111,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BOE_2026-11-26_af478ac8.json",
-   "doc_id": "BOE_2026-11-26_af478ac8",
-   "doc_type": "press_release",
+   "artifact_path": "data/docs/BOE_2026-12-01_55d8a46f.json",
+   "doc_id": "BOE_2026-12-01_55d8a46f",
+   "doc_type": "speech",
    "domain": "bankofengland.co.uk",
-   "effective_date": "2026-11-26",
+   "effective_date": "2026-12-01",
    "institution": "BOE",
    "institution_name": "Bank of England",
    "policy_horizons": [],
-   "published_at": "2026-11-26T15:00:00+00:00",
-   "quote_sha256": "af478ac8526b0a90642ac93c1be159d2520e2548839af01d73e03bf223fb23a0",
+   "published_at": "2026-12-01T13:00:00+00:00",
+   "quote_sha256": "55d8a46f3d129d87cd333360d3481acc40b2adb1f8e8d68172a624a98c1a5e9a",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "af478ac8526b0a90642ac93c1be159d2520e2548839af01d73e03bf223fb23a0",
+   "sha256": "55d8a46f3d129d87cd333360d3481acc40b2adb1f8e8d68172a624a98c1a5e9a",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "BOE (2026-11-26): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "summary_line": "BOE (2026-12-01): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
    "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.bankofengland.co.uk/news/2024/march/payment-systems-memorandum-of-understanding",
-   "verbatim_quote": "Bank of England, PRA, FCA and PSR review Memorandum of Understanding in relation to payment systems in the UK",
+   "url": "https://www.bankofengland.co.uk/speech/2026/december/sarah-breeden-speech-at-the-society-of-professional-economists-annual-conference",
+   "verbatim_quote": "Given at the Society of Professional Economists Annual Conference",
    "vote_split": null
   },
   {
@@ -261,47 +261,47 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/RIKSBANK_2026-11-10_d77379e6.json",
-   "doc_id": "RIKSBANK_2026-11-10_d77379e6",
-   "doc_type": "minutes",
+   "artifact_path": "data/docs/RIKSBANK_2026-11-30_cac150d5.json",
+   "doc_id": "RIKSBANK_2026-11-30_cac150d5",
+   "doc_type": "press_release",
    "domain": "riksbank.se",
-   "effective_date": "2026-11-10",
+   "effective_date": "2026-11-30",
    "institution": "RIKSBANK",
    "institution_name": "Sveriges Riksbank",
    "policy_horizons": [],
-   "published_at": "2026-11-10T09:30:53+01:00",
-   "quote_sha256": "d77379e65f7dacc1cb1456d016fae33bb18bae34092bd4387a2a85eaf9c71f36",
+   "published_at": "2026-11-30T09:30:18+01:00",
+   "quote_sha256": "f05dd3fa625a00fe1ee67519d6257c47c6552dc3ff7e8c4bbe96d69497f79a69",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "d77379e65f7dacc1cb1456d016fae33bb18bae34092bd4387a2a85eaf9c71f36",
-   "stance_label": "neutral",
+   "sha256": "cac150d57f618803ea817f29eedeb5790173b685ca1bf8723ce1582cbfb58f2f",
+   "stance_label": "hawkish",
    "stress_score": 0.0,
-   "summary_line": "RIKSBANK (2026-11-10): neutral stance at +0.00, uncertainty 0.000.",
+   "summary_line": "RIKSBANK (2026-11-30): hawkish stance at +1.00, uncertainty 0.047.",
    "surprise": null,
-   "tone": 0.0,
-   "uncertainty": 0.0,
-   "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/minutes-of-the-monetary-policy-meeting-on-3-november-2026/",
-   "verbatim_quote": "Minutes of the monetary policy meeting on 3 November 2026",
+   "tone": 0.9999999575000018,
+   "uncertainty": 0.047058823529411764,
+   "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/elevated-risks-to-financial-stability--important-to-strengthen-resilience-and-preparedness/",
+   "verbatim_quote": "Geopolitical tensions, the rapid development of advanced AI models and cyber threats, as well as rising and volatile long-term market interest rates over the year, mean that the risks to the financial system remain elevated.",
    "vote_split": null
   }
  ],
- "n_documents": 302,
+ "n_documents": 310,
  "provenance": [
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-11-27"
+    "date": "2026-12-01"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T18:33:42Z",
+   "retrieved_at": "2026-12-02T01:26:52Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,7 +311,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -323,10 +323,10 @@
     "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:28+00:00",
+   "retrieved_at": "2026-12-01T13:12:51+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,22 +336,22 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/ECB_2026-11-27_162b4dd0.json",
-    "doc_id": "ECB_2026-11-27_162b4dd0",
+    "artifact": "data/docs/ECB_2026-12-01_64f76c6d.json",
+    "doc_id": "ECB_2026-12-01_64f76c6d",
     "institution": "ECB",
-    "passage_sha256": "162b4dd0a0f94e134e5f52725ad69d680a7ca207ba13bba74e71056d89afb711",
-    "sha256": "162b4dd0a0f94e134e5f52725ad69d680a7ca207ba13bba74e71056d89afb711",
-    "url": "https://www.ecb.europa.eu//press/govcdec/otherdec/2026/html/ecb.gc261127~13ecadc0f2.en.html"
+    "passage_sha256": "64f76c6d79b61d96463aa8af00345d350f65a2b48dac476e54cc4eacb0dd0ef1",
+    "sha256": "64f76c6d79b61d96463aa8af00345d350f65a2b48dac476e54cc4eacb0dd0ef1",
+    "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261201~8bea2e3164.en.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:28+00:00",
+   "retrieved_at": "2026-12-01T13:12:51+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,7 +361,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -373,10 +373,10 @@
     "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261124_2"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:30+00:00",
+   "retrieved_at": "2026-12-01T13:12:52+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,22 +386,22 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BOE_2026-11-26_af478ac8.json",
-    "doc_id": "BOE_2026-11-26_af478ac8",
+    "artifact": "data/docs/BOE_2026-12-01_55d8a46f.json",
+    "doc_id": "BOE_2026-12-01_55d8a46f",
     "institution": "BOE",
-    "passage_sha256": "af478ac8526b0a90642ac93c1be159d2520e2548839af01d73e03bf223fb23a0",
-    "sha256": "af478ac8526b0a90642ac93c1be159d2520e2548839af01d73e03bf223fb23a0",
-    "url": "https://www.bankofengland.co.uk/news/2024/march/payment-systems-memorandum-of-understanding"
+    "passage_sha256": "55d8a46f3d129d87cd333360d3481acc40b2adb1f8e8d68172a624a98c1a5e9a",
+    "sha256": "55d8a46f3d129d87cd333360d3481acc40b2adb1f8e8d68172a624a98c1a5e9a",
+    "url": "https://www.bankofengland.co.uk/speech/2026/december/sarah-breeden-speech-at-the-society-of-professional-economists-annual-conference"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:30+00:00",
+   "retrieved_at": "2026-12-01T13:12:53+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,7 +411,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -423,10 +423,10 @@
     "url": "https://www.bea.gov/news/2026/personal-income-and-outlays-october-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:36+00:00",
+   "retrieved_at": "2026-12-01T13:12:56+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/speeches/20261126-advancing-future-finance-foundation-scale"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:34+00:00",
+   "retrieved_at": "2026-12-01T13:12:55+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -473,10 +473,10 @@
     "url": "https://www.bankofcanada.ca/2026/11/bank-of-canada-governor-tiff-macklem-to-step-down-in-june-2027/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:31+00:00",
+   "retrieved_at": "2026-12-01T13:12:53+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,7 +486,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -498,10 +498,10 @@
     "url": "https://www.rba.gov.au/media-releases/2026/mr-26-31.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:32+00:00",
+   "retrieved_at": "2026-12-01T13:12:54+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,7 +511,7 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -523,10 +523,10 @@
     "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/11/payments-system-modernisation-crucial-for-global-connection"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:33+00:00",
+   "retrieved_at": "2026-12-01T13:12:54+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,22 +536,22 @@
    }
   },
   {
-   "as_of": "2026-11-27",
+   "as_of": "2026-12-01",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/RIKSBANK_2026-11-10_d77379e6.json",
-    "doc_id": "RIKSBANK_2026-11-10_d77379e6",
+    "artifact": "data/docs/RIKSBANK_2026-11-30_cac150d5.json",
+    "doc_id": "RIKSBANK_2026-11-30_cac150d5",
     "institution": "RIKSBANK",
-    "passage_sha256": "d77379e65f7dacc1cb1456d016fae33bb18bae34092bd4387a2a85eaf9c71f36",
-    "sha256": "d77379e65f7dacc1cb1456d016fae33bb18bae34092bd4387a2a85eaf9c71f36",
-    "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/minutes-of-the-monetary-policy-meeting-on-3-november-2026/"
+    "passage_sha256": "f05dd3fa625a00fe1ee67519d6257c47c6552dc3ff7e8c4bbe96d69497f79a69",
+    "sha256": "cac150d57f618803ea817f29eedeb5790173b685ca1bf8723ce1582cbfb58f2f",
+    "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/elevated-risks-to-financial-stability--important-to-strengthen-resilience-and-preparedness/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-11-30T05:17:33+00:00",
+   "retrieved_at": "2026-12-01T13:12:54+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-11-27",
+    "context": "2026-12-01",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-11-27, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (302 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.33. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-01, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (310 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
 }
