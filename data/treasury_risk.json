@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-02T01:26:50Z",
- "as_of": "2026-12-01",
+ "generated_at_utc": "2026-12-03T06:25:46Z",
+ "as_of": "2026-12-02",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9911307908519824,
-   "days_in_regime": 155,
+   "regime_prob": 0.99035417175162,
+   "days_in_regime": 156,
    "table": {
     "calm": {
      "n": 766,
@@ -68,21 +68,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: change risk 13% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: change risk 28% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.12526121476775415,
+    "change_risk_5d": 0.28439232018436206,
     "risk_lo": 0.0,
-    "risk_hi": 0.6181089468046315,
+    "risk_hi": 0.7772400522212395,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 3,
+    "days_to_next_event": 2,
     "next_event": "NFP"
    }
   },
   "GBPUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9989278885010879,
-   "days_in_regime": 6,
+   "regime_prob": 0.99919531533536,
+   "days_in_regime": 7,
    "table": {
     "calm": {
      "n": 486,
@@ -128,19 +128,19 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.034142867355290214,
+    "change_risk_5d": 0.06319832117138678,
     "risk_lo": 0.0,
-    "risk_hi": 0.8164340845831465,
+    "risk_hi": 0.845489538399243,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 3,
+    "days_to_next_event": 2,
     "next_event": "NFP"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.9999769227132519,
-   "days_in_regime": 200,
+   "regime_prob": 0.9999677230400305,
+   "days_in_regime": 201,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: NFP is 3 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: NFP is 2 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.040999930668549706,
+    "change_risk_5d": 0.05539333733857183,
     "risk_lo": 0.0,
-    "risk_hi": 0.533847662705427,
+    "risk_hi": 0.5482410693754493,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 3,
+    "days_to_next_event": 2,
     "next_event": "NFP"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0882933139801025,
-  "USDCHF": 0.8414300084114075,
-  "GBPUSD": 1.3041210174560547,
-  "EURCHF": 0.9157226523363562,
-  "GBPCHF": 1.0973265586875414,
-  "EURGBP": 0.8345033163433202
+  "EURUSD": 1.0858471393585205,
+  "USDCHF": 0.8470399975776672,
+  "GBPUSD": 1.3015241622924805,
+  "EURCHF": 0.9197559582919581,
+  "GBPCHF": 1.102443023275498,
+  "EURGBP": 0.8342888828478832
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

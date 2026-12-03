@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-02T01:26:49Z",
+ "generated_at_utc": "2026-12-03T06:25:46Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-17",
- "through": "2026-12-01",
- "days_recorded": 75,
- "n_forecasts": 225,
- "n_resolved": 213,
+ "through": "2026-12-02",
+ "days_recorded": 76,
+ "n_forecasts": 228,
+ "n_resolved": 216,
  "n_pending": 12,
- "n_all_segments": 447,
+ "n_all_segments": 453,
  "threshold": 0.22,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.7222222222222221,
+  "pr_auc": 0.7222222222222222,
   "precision": 0.3125,
   "recall": 1.0,
-  "brier": 0.017978540931960555,
-  "n": 213,
-  "pos_rate": 0.023474178403755867,
-  "base_rate_brier": 0.044421194415653786
+  "brier": 0.017757865188972155,
+  "n": 216,
+  "pos_rate": 0.023148148148148147,
+  "base_rate_brier": 0.04420607725488284
  },
  "status": "live",
  "frozen_test": {
@@ -34,34 +34,34 @@
   "threshold": 0.22
  },
  "added_today": 6,
- "resolved_today": 12,
+ "resolved_today": 6,
  "scoreboard": [
   {
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-17",
-   "through": "2026-12-01",
-   "n_forecasts": 225,
-   "n_resolved": 213,
-   "brier": 0.017978540931960555,
-   "pr_auc": 0.7222222222222221,
+   "through": "2026-12-02",
+   "n_forecasts": 228,
+   "n_resolved": 216,
+   "brier": 0.01775786518897216,
+   "pr_auc": 0.7222222222222222,
    "precision": 0.3125,
    "recall": 1.0,
-   "base_rate_brier": 0.044421194415653786
+   "base_rate_brier": 0.04420607725488284
   },
   {
    "model_version": "challenger=1.0.0",
    "family": "challenger",
    "since": "2026-08-18",
-   "through": "2026-12-01",
-   "n_forecasts": 222,
-   "n_resolved": 210,
-   "brier": 0.023873411949696062,
-   "pr_auc": 0.5633333333333334,
+   "through": "2026-12-02",
+   "n_forecasts": 225,
+   "n_resolved": 213,
+   "brier": 0.023624465241922236,
+   "pr_auc": 0.5633333333333332,
    "precision": 0.29411764705882354,
    "recall": 1.0,
-   "base_rate_brier": 0.04464245778101818
+   "base_rate_brier": 0.04442119441565378
   }
  ],
- "head_hash": "034d8ecb63c96cee10ae2a6114a61b18861ff4e3ff49ab3ab2b060f2eb450fed"
+ "head_hash": "be66504c2494e92d2044cccdb47bbf7eaeb72d1c0f38d1efd43ae8be4952796e"
 }
