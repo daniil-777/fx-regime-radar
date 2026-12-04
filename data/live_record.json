@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-03T06:25:46Z",
+ "generated_at_utc": "2026-12-04T14:26:29Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-17",
- "through": "2026-12-02",
- "days_recorded": 76,
- "n_forecasts": 228,
- "n_resolved": 216,
+ "through": "2026-12-03",
+ "days_recorded": 77,
+ "n_forecasts": 231,
+ "n_resolved": 219,
  "n_pending": 12,
- "n_all_segments": 453,
+ "n_all_segments": 459,
  "threshold": 0.22,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.7222222222222222,
+  "pr_auc": 0.7222222222222221,
   "precision": 0.3125,
   "recall": 1.0,
-  "brier": 0.017757865188972155,
-  "n": 216,
-  "pos_rate": 0.023148148148148147,
-  "base_rate_brier": 0.04420607725488284
+  "brier": 0.01753964142562757,
+  "n": 219,
+  "pos_rate": 0.0228310502283105,
+  "base_rate_brier": 0.04399685371495493
  },
  "status": "live",
  "frozen_test": {
@@ -40,28 +40,28 @@
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-17",
-   "through": "2026-12-02",
-   "n_forecasts": 228,
-   "n_resolved": 216,
-   "brier": 0.01775786518897216,
-   "pr_auc": 0.7222222222222222,
+   "through": "2026-12-03",
+   "n_forecasts": 231,
+   "n_resolved": 219,
+   "brier": 0.017539641425627573,
+   "pr_auc": 0.7222222222222221,
    "precision": 0.3125,
    "recall": 1.0,
-   "base_rate_brier": 0.04420607725488284
+   "base_rate_brier": 0.04399685371495493
   },
   {
    "model_version": "challenger=1.0.0",
    "family": "challenger",
    "since": "2026-08-18",
-   "through": "2026-12-02",
-   "n_forecasts": 225,
-   "n_resolved": 213,
-   "brier": 0.023624465241922236,
+   "through": "2026-12-03",
+   "n_forecasts": 228,
+   "n_resolved": 216,
+   "brier": 0.0233983747202042,
    "pr_auc": 0.5633333333333332,
    "precision": 0.29411764705882354,
    "recall": 1.0,
-   "base_rate_brier": 0.04442119441565378
+   "base_rate_brier": 0.04420607725488284
   }
  ],
- "head_hash": "be66504c2494e92d2044cccdb47bbf7eaeb72d1c0f38d1efd43ae8be4952796e"
+ "head_hash": "cd3bfe7aab948939596e1eb93ffb1ddfe4b01fcf1e7612f35011e2da4714f1e5"
 }
