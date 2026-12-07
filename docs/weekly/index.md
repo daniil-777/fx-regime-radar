@@ -2,6 +2,7 @@
 
 One free page every Monday, generated from the published artifacts. Subscribe via RSS: ../feed.xml. Educational tool. Not investment advice.
 
+- [2026-12-07](2026-12-07.md) — EUR/USD calm · USD/CHF calm · GBP/USD chop
 - [2026-11-30](2026-11-30.md) — EUR/USD calm · USD/CHF calm · GBP/USD chop
 - [2026-11-23](2026-11-23.md) — EUR/USD calm · USD/CHF calm · GBP/USD calm
 - [2026-11-16](2026-11-16.md) — EUR/USD calm · USD/CHF calm · GBP/USD calm
