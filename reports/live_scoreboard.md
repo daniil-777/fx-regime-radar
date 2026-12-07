@@ -7,5 +7,5 @@ Frozen test (2019+, scored once): PR-AUC 0.548 · Brier 0.102 (base rate 0.136) 
 
 | model version | family | since | through | forecasts | resolved | Brier ↓ | base-rate Brier | PR-AUC ↑ | precision | recall |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `hmm=0.4.0|fc=1.1.0|siren=1.2.0` | champion | 2026-08-17 | 2026-12-03 | 231 | 219 | 0.018 | 0.044 | 0.722 | 0.31 | 1.00 |
-| `challenger=1.0.0` | challenger | 2026-08-18 | 2026-12-03 | 228 | 216 | 0.023 | 0.044 | 0.563 | 0.29 | 1.00 |
+| `hmm=0.4.0|fc=1.1.0|siren=1.2.0` | champion | 2026-08-17 | 2026-12-04 | 234 | 222 | 0.017 | 0.044 | 0.722 | 0.31 | 1.00 |
+| `challenger=1.0.0` | challenger | 2026-08-18 | 2026-12-04 | 231 | 219 | 0.023 | 0.044 | 0.563 | 0.29 | 1.00 |

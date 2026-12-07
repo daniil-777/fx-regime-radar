@@ -1,212 +1,212 @@
 {
   "EURUSD": {
-    "text": "EUR/USD is in a calm regime (calm) with 99% confidence, now on day 157 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by how unsure the regime model is, the three-month volatility backdrop and how long the current regime has lasted. Nothing looks unusual today compared with calm history (anomaly percentile 86).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "EUR/USD is in a calm regime (calm) with 99% confidence, now on day 158 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by how unsure the regime model is, the three-month volatility backdrop and how long the current regime has lasted. Today looks somewhat unusual compared with calm history (anomaly percentile 92); the closest historical match is 2016-10-25.",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "EURUSD",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
-      "regime_prob": 0.993,
-      "days_in_regime": 157,
-      "change_risk_5d": 0.218,
+      "regime_prob": 0.991,
+      "days_in_regime": 158,
+      "change_risk_5d": 0.223,
       "top_drivers": [
         "hmm_entropy",
         "vol_60",
         "days_in_regime"
       ],
-      "anomaly_pct": 85.8,
-      "nearest_neighbor_date": "2007-05-22",
-      "ret_5d_pct": -1.15
+      "anomaly_pct": 92.2,
+      "nearest_neighbor_date": "2016-10-25",
+      "ret_5d_pct": -1.45
     }
   },
   "USDJPY": {
-    "text": "USD/JPY is in a calm regime (calm) with 100% confidence, now on day 43 of this regime. The model puts the chance of a regime change within five trading days at 4%, which is low, driven mainly by how unsure the regime model is, recent volatility and the three-month volatility backdrop. Nothing looks unusual today compared with calm history (anomaly percentile 9).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "USD/JPY is in a calm regime (calm) with 100% confidence, now on day 44 of this regime. The model puts the chance of a regime change within five trading days at 2%, which is low, driven mainly by how unsure the regime model is, recent volatility and the three-month volatility backdrop. Nothing looks unusual today compared with calm history (anomaly percentile 20).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "USDJPY",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 43,
-      "change_risk_5d": 0.041,
+      "days_in_regime": 44,
+      "change_risk_5d": 0.019,
       "top_drivers": [
         "hmm_entropy",
         "vol_20",
         "vol_60"
       ],
-      "anomaly_pct": 9.3,
-      "nearest_neighbor_date": "2007-06-07",
-      "ret_5d_pct": 0.86
+      "anomaly_pct": 20.2,
+      "nearest_neighbor_date": "2006-12-26",
+      "ret_5d_pct": 1.04
     }
   },
   "GBPUSD": {
-    "text": "GBP/USD is in a choppy regime (chop) with 100% confidence, now on day 8 of this regime. The model puts the chance of a regime change within five trading days at 7%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 75).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "GBP/USD is in a choppy regime (chop) with 100% confidence, now on day 9 of this regime. The model puts the chance of a regime change within five trading days at 9%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 77).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "GBPUSD",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "chop",
       "regime_prob": 0.999,
-      "days_in_regime": 8,
-      "change_risk_5d": 0.067,
+      "days_in_regime": 9,
+      "change_risk_5d": 0.093,
       "top_drivers": [
         "hmm_entropy",
         "vol_60",
         "vol_trend"
       ],
-      "anomaly_pct": 75.3,
-      "nearest_neighbor_date": "2005-06-03",
-      "ret_5d_pct": -0.73
+      "anomaly_pct": 77.2,
+      "nearest_neighbor_date": "2013-01-29",
+      "ret_5d_pct": -1.08
     }
   },
   "USDCAD": {
-    "text": "USD/CAD is in a calm regime (calm) with 100% confidence, now on day 201 of this regime. The model puts the chance of a regime change within five trading days at 6%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 59).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "USD/CAD is in a calm regime (calm) with 100% confidence, now on day 202 of this regime. The model puts the chance of a regime change within five trading days at 6%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 33).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "USDCAD",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 201,
+      "days_in_regime": 202,
       "change_risk_5d": 0.061,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
         "vol_trend"
       ],
-      "anomaly_pct": 58.7,
-      "nearest_neighbor_date": "2014-08-22",
-      "ret_5d_pct": 0.12
+      "anomaly_pct": 32.8,
+      "nearest_neighbor_date": "2012-10-15",
+      "ret_5d_pct": 0.2
     }
   },
   "AUDUSD": {
-    "text": "AUD/USD is in a choppy regime (chop) with 100% confidence, now on day 10 of this regime. The model puts the chance of a regime change within five trading days at 7%, which is low, driven mainly by how unsure the regime model is, this being the Australian dollar and the three-month volatility backdrop. Today looks somewhat unusual compared with calm history (anomaly percentile 92); the closest historical match is 2006-10-02.",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "AUD/USD is in a choppy regime (chop) with 100% confidence, now on day 11 of this regime. The model puts the chance of a regime change within five trading days at 11%, which is low, driven mainly by the three-month volatility backdrop, how unsure the regime model is and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 76).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "AUDUSD",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "chop",
-      "regime_prob": 1.0,
-      "days_in_regime": 10,
-      "change_risk_5d": 0.067,
+      "regime_prob": 0.997,
+      "days_in_regime": 11,
+      "change_risk_5d": 0.108,
       "top_drivers": [
+        "vol_60",
         "hmm_entropy",
-        "pair_AUDUSD",
-        "vol_60"
+        "vol_trend"
       ],
-      "anomaly_pct": 91.8,
-      "nearest_neighbor_date": "2006-10-02",
-      "ret_5d_pct": 0.12
+      "anomaly_pct": 76.0,
+      "nearest_neighbor_date": "2012-10-15",
+      "ret_5d_pct": -0.23
     }
   },
   "USDCHF": {
-    "text": "USD/CHF is in a calm regime (calm) with 100% confidence, now on day 202 of this regime. The model puts the chance of a regime change within five trading days at 5%, which is low, driven mainly by how unsure the regime model is, this being the Swiss franc and how long the current regime has lasted. Nothing looks unusual today compared with calm history (anomaly percentile 87).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "USD/CHF is in a calm regime (calm) with 100% confidence, now on day 203 of this regime. The model puts the chance of a regime change within five trading days at 4%, which is low, driven mainly by how unsure the regime model is, this being the Swiss franc and one-month momentum. Nothing looks unusual today compared with calm history (anomaly percentile 87).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "USDCHF",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 202,
-      "change_risk_5d": 0.047,
+      "days_in_regime": 203,
+      "change_risk_5d": 0.039,
       "top_drivers": [
         "hmm_entropy",
         "pair_USDCHF",
-        "days_in_regime"
+        "mom_20"
       ],
-      "anomaly_pct": 87.4,
-      "nearest_neighbor_date": "2014-01-09",
-      "ret_5d_pct": 2.06
+      "anomaly_pct": 87.1,
+      "nearest_neighbor_date": "2007-01-09",
+      "ret_5d_pct": 2.2
     }
   },
   "NZDUSD": {
-    "text": "NZD/USD is in a calm regime (calm) with 100% confidence, now on day 113 of this regime. The model puts the chance of a regime change within five trading days at 12%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 86).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "NZD/USD is in a calm regime (calm) with 100% confidence, now on day 114 of this regime. The model puts the chance of a regime change within five trading days at 11%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 80).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "NZDUSD",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
-      "regime_prob": 0.999,
-      "days_in_regime": 113,
-      "change_risk_5d": 0.117,
+      "regime_prob": 0.998,
+      "days_in_regime": 114,
+      "change_risk_5d": 0.109,
       "top_drivers": [
         "hmm_entropy",
         "vol_60",
         "vol_trend"
       ],
-      "anomaly_pct": 85.8,
-      "nearest_neighbor_date": "2014-09-16",
-      "ret_5d_pct": -1.0
+      "anomaly_pct": 80.3,
+      "nearest_neighbor_date": "2014-09-11",
+      "ret_5d_pct": -1.49
     }
   },
   "EURGBP": {
-    "text": "EUR/GBP is in a calm regime (calm) with 100% confidence, now on day 402 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by how unsure the regime model is, how long the current regime has lasted and how much the dollar is moving everything at once. Nothing looks unusual today compared with calm history (anomaly percentile 30).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "EUR/GBP is in a calm regime (calm) with 100% confidence, now on day 403 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by how unsure the regime model is, how long the current regime has lasted and how much the dollar is moving everything at once. Nothing looks unusual today compared with calm history (anomaly percentile 35).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "EURGBP",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 402,
+      "days_in_regime": 403,
       "change_risk_5d": 0.219,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
         "corr_20"
       ],
-      "anomaly_pct": 30.2,
-      "nearest_neighbor_date": "2006-11-30",
-      "ret_5d_pct": -0.43
+      "anomaly_pct": 35.0,
+      "nearest_neighbor_date": "2006-12-05",
+      "ret_5d_pct": -0.36
     }
   },
   "EURJPY": {
-    "text": "EUR/JPY is in a calm regime (calm) with 100% confidence, now on day 42 of this regime. The model puts the chance of a regime change within five trading days at 17%, which is low, driven mainly by the three-month volatility backdrop, how unsure the regime model is and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 8).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "EUR/JPY is in a calm regime (calm) with 100% confidence, now on day 43 of this regime. The model puts the chance of a regime change within five trading days at 5%, which is low, driven mainly by how unsure the regime model is, recent volatility and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 2).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "EURJPY",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
-      "regime_prob": 0.996,
-      "days_in_regime": 42,
-      "change_risk_5d": 0.166,
+      "regime_prob": 1.0,
+      "days_in_regime": 43,
+      "change_risk_5d": 0.048,
       "top_drivers": [
-        "vol_60",
         "hmm_entropy",
+        "vol_20",
         "vol_trend"
       ],
-      "anomaly_pct": 7.5,
+      "anomaly_pct": 2.4,
       "nearest_neighbor_date": "2005-04-11",
-      "ret_5d_pct": -0.29
+      "ret_5d_pct": -0.4
     }
   },
   "USDSEK": {
-    "text": "USD/SEK is in a calm regime (calm) with 100% confidence, now on day 148 of this regime. The model puts the chance of a regime change within five trading days at 4%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and one-month momentum. Nothing looks unusual today compared with calm history (anomaly percentile 80).",
-    "generated_at": "2026-12-04T14:27:24Z",
+    "text": "USD/SEK is in a calm regime (calm) with 100% confidence, now on day 149 of this regime. The model puts the chance of a regime change within five trading days at 3%, which is low, driven mainly by how unsure the regime model is, the three-month volatility backdrop and one-month momentum. Nothing looks unusual today compared with calm history (anomaly percentile 78).",
+    "generated_at": "2026-12-07T18:40:36Z",
     "source": "template",
     "stats": {
       "pair": "USDSEK",
-      "date": "2026-12-03",
+      "date": "2026-12-04",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 148,
-      "change_risk_5d": 0.037,
+      "days_in_regime": 149,
+      "change_risk_5d": 0.034,
       "top_drivers": [
         "hmm_entropy",
         "vol_60",
         "mom_20"
       ],
-      "anomaly_pct": 80.1,
-      "nearest_neighbor_date": "2005-04-07",
-      "ret_5d_pct": 0.82
+      "anomaly_pct": 77.5,
+      "nearest_neighbor_date": "2005-04-05",
+      "ret_5d_pct": 1.48
     }
   }
 }

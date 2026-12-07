@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-04T14:27:51Z",
- "data_through": "2026-12-03",
+ "generated_at_utc": "2026-12-07T18:41:08Z",
+ "data_through": "2026-12-06",
  "window_days": 60,
  "train_end": "2020-12-31",
  "thresholds": {
@@ -10,105 +10,105 @@
  },
  "features": {
   "ret_1d": {
-   "psi": 0.4437,
-   "status": "watch",
+   "psi": 0.2941,
+   "status": "stable",
    "textbook": "drifted",
    "train_p75": 0.3965,
    "train_p95": 0.9913,
-   "ks": 0.1938
+   "ks": 0.1804
   },
   "vol_20": {
-   "psi": 3.3364,
+   "psi": 2.3939,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 4.1091,
    "train_p95": 5.8663,
-   "ks": 0.4722
+   "ks": 0.4393
   },
   "vol_60": {
-   "psi": 4.3399,
+   "psi": 4.2682,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 6.1136,
    "train_p95": 7.1872,
-   "ks": 0.562
+   "ks": 0.5476
   },
   "vol_ratio": {
-   "psi": 0.0503,
+   "psi": 0.114,
    "status": "stable",
-   "textbook": "stable",
+   "textbook": "watch",
    "train_p75": 1.0197,
    "train_p95": 1.698,
-   "ks": 0.0797
+   "ks": 0.1263
   },
   "mom_20": {
-   "psi": 1.5182,
-   "status": "stable",
+   "psi": 3.045,
+   "status": "watch",
    "textbook": "drifted",
    "train_p75": 2.5353,
    "train_p95": 3.5109,
-   "ks": 0.4346
+   "ks": 0.4846
   },
   "rng_hl": {
-   "psi": 1.7618,
+   "psi": 1.2241,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 3.3326,
    "train_p95": 5.153,
-   "ks": 0.3123
+   "ks": 0.2696
   },
   "corr_20": {
-   "psi": 2.1022,
+   "psi": 2.1845,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 3.1015,
    "train_p95": 4.2926,
-   "ks": 0.4113
+   "ks": 0.4336
   },
   "ret_5d_abs": {
-   "psi": 0.8662,
-   "status": "watch",
-   "textbook": "drifted",
+   "psi": 0.1755,
+   "status": "stable",
+   "textbook": "watch",
    "train_p75": 0.739,
    "train_p95": 1.3452,
-   "ks": 0.218
+   "ks": 0.1747
   },
   "hmm_entropy": {
-   "psi": 0.8958,
+   "psi": 0.533,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 1.8277,
    "train_p95": 3.553,
-   "ks": 0.1455
+   "ks": 0.1388
   }
  },
  "hmm": {
   "BTC-USD": {
-   "recent_mean_loglik": -1.6879,
+   "recent_mean_loglik": -1.8456,
    "train_p5": -4.7047,
    "train_median": -2.1877,
    "stale": false
   },
   "ETH-USD": {
-   "recent_mean_loglik": -2.7524,
+   "recent_mean_loglik": -2.8964,
    "train_p5": -4.0582,
    "train_median": -2.5703,
    "stale": false
   },
   "XRP-USD": {
-   "recent_mean_loglik": -1.435,
+   "recent_mean_loglik": -1.5228,
    "train_p5": -3.4827,
    "train_median": -1.8785,
    "stale": false
   },
   "BNB-USD": {
-   "recent_mean_loglik": -2.1528,
+   "recent_mean_loglik": -2.3398,
    "train_p5": -4.1398,
    "train_median": -2.3458,
    "stale": false
   },
   "ADA-USD": {
-   "recent_mean_loglik": -1.9511,
+   "recent_mean_loglik": -2.0163,
    "train_p5": -4.3766,
    "train_median": -2.5532,
    "stale": false
@@ -117,5 +117,5 @@
  "drifted_features": [],
  "stale_pairs": [],
  "model_stale": false,
- "worst_psi": 4.3399
+ "worst_psi": 4.2682
 }

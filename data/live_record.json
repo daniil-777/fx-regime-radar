@@ -1,13 +1,13 @@
 {
- "generated_at_utc": "2026-12-04T14:26:29Z",
+ "generated_at_utc": "2026-12-07T18:39:23Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-17",
- "through": "2026-12-03",
- "days_recorded": 77,
- "n_forecasts": 231,
- "n_resolved": 219,
+ "through": "2026-12-04",
+ "days_recorded": 78,
+ "n_forecasts": 234,
+ "n_resolved": 222,
  "n_pending": 12,
- "n_all_segments": 459,
+ "n_all_segments": 465,
  "threshold": 0.22,
  "min_resolved": 20,
  "chain_ok": true,
@@ -15,10 +15,10 @@
   "pr_auc": 0.7222222222222221,
   "precision": 0.3125,
   "recall": 1.0,
-  "brier": 0.01753964142562757,
-  "n": 219,
-  "pos_rate": 0.0228310502283105,
-  "base_rate_brier": 0.04399685371495493
+  "brier": 0.017325191331922063,
+  "n": 222,
+  "pos_rate": 0.02252252252252252,
+  "base_rate_brier": 0.043793284865295344
  },
  "status": "live",
  "frozen_test": {
@@ -40,28 +40,28 @@
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-17",
-   "through": "2026-12-03",
-   "n_forecasts": 231,
-   "n_resolved": 219,
-   "brier": 0.017539641425627573,
+   "through": "2026-12-04",
+   "n_forecasts": 234,
+   "n_resolved": 222,
+   "brier": 0.017325191331922063,
    "pr_auc": 0.7222222222222221,
    "precision": 0.3125,
    "recall": 1.0,
-   "base_rate_brier": 0.04399685371495493
+   "base_rate_brier": 0.043793284865295344
   },
   {
    "model_version": "challenger=1.0.0",
    "family": "challenger",
    "since": "2026-08-18",
-   "through": "2026-12-03",
-   "n_forecasts": 228,
-   "n_resolved": 216,
-   "brier": 0.0233983747202042,
+   "through": "2026-12-04",
+   "n_forecasts": 231,
+   "n_resolved": 219,
+   "brier": 0.023177090790552413,
    "pr_auc": 0.5633333333333332,
    "precision": 0.29411764705882354,
    "recall": 1.0,
-   "base_rate_brier": 0.04420607725488284
+   "base_rate_brier": 0.04399685371495493
   }
  ],
- "head_hash": "cd3bfe7aab948939596e1eb93ffb1ddfe4b01fcf1e7612f35011e2da4714f1e5"
+ "head_hash": "baa3196ebd47ee82a5dc4f61026248fe5d6ecd0cda906f0d74bf170f41fb113a"
 }
