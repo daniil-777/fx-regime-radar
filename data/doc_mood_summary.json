@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-04",
+ "as_of": "2026-12-07",
  "composite": {
   "active_banks": 4,
   "aggregate_tone": 0.0,
@@ -15,12 +15,12 @@
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-12-04",
+  "date": "2026-12-07",
   "mean_abs_surprise": 0.0003491619839483084,
-  "mood_index": 38.00073955115927,
+  "mood_index": 38.00310168560133,
   "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.2502716916126411,
-  "uncertainty_pulse": 0.3116247033767365
+  "regime_shift_pressure": 0.2502250723396668,
+  "uncertainty_pulse": 0.26861202473989815
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
@@ -33,7 +33,7 @@
    "BOE"
   ]
  },
- "generated_at_utc": "2026-12-07T18:39:25Z",
+ "generated_at_utc": "2026-12-08T17:47:58Z",
  "institutions": [
   {
    "artifact_path": "data/docs/FOMC_2026-11-25_d3fe6f8b.json",
@@ -111,28 +111,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BOE_2026-12-04_49ed6ff8.json",
-   "doc_id": "BOE_2026-12-04_49ed6ff8",
-   "doc_type": "press_release",
+   "artifact_path": "data/docs/BOE_2026-12-07_0cf1f538.json",
+   "doc_id": "BOE_2026-12-07_0cf1f538",
+   "doc_type": "speech",
    "domain": "bankofengland.co.uk",
-   "effective_date": "2026-12-04",
+   "effective_date": "2026-12-07",
    "institution": "BOE",
    "institution_name": "Bank of England",
    "policy_horizons": [],
-   "published_at": "2026-12-04T12:00:00+00:00",
-   "quote_sha256": "49ed6ff8b9f10d310559b986aae5e1b6e109ed4471afe259872980fb9a943fe2",
+   "published_at": "2026-12-07T09:15:00+00:00",
+   "quote_sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "49ed6ff8b9f10d310559b986aae5e1b6e109ed4471afe259872980fb9a943fe2",
+   "sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "BOE (2026-12-04): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "summary_line": "BOE (2026-12-07): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
    "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.bankofengland.co.uk/news/2026/december/nathanael-benjamin-reappointed-to-the-financial-policy-committee",
-   "verbatim_quote": "Nathanaël Benjamin has been reappointed to the Financial Policy Committee (FPC), by the Governor, after consultation with the Chancellor.",
+   "url": "https://www.bankofengland.co.uk/speech/2026/december/andrew-bailey-speech-at-joint-fca-and-boe-event-at-bloomberg",
+   "verbatim_quote": "Given at UK Policy Series: The Roadmap to Tokenised Markets",
    "vote_split": null
   },
   {
@@ -286,22 +286,22 @@
    "vote_split": null
   }
  ],
- "n_documents": 331,
+ "n_documents": 333,
  "provenance": [
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-12-04"
+    "date": "2026-12-07"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T18:39:25Z",
+   "retrieved_at": "2026-12-08T17:47:58Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,7 +311,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -323,10 +323,10 @@
     "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:43+00:00",
+   "retrieved_at": "2026-12-08T09:06:59+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,7 +336,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -348,10 +348,10 @@
     "url": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261204_1~02a5cfc894.en.pdf"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:43+00:00",
+   "retrieved_at": "2026-12-08T09:06:59+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,7 +361,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -373,10 +373,10 @@
     "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261124_2"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:45+00:00",
+   "retrieved_at": "2026-12-08T09:07:00+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,22 +386,22 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BOE_2026-12-04_49ed6ff8.json",
-    "doc_id": "BOE_2026-12-04_49ed6ff8",
+    "artifact": "data/docs/BOE_2026-12-07_0cf1f538.json",
+    "doc_id": "BOE_2026-12-07_0cf1f538",
     "institution": "BOE",
-    "passage_sha256": "49ed6ff8b9f10d310559b986aae5e1b6e109ed4471afe259872980fb9a943fe2",
-    "sha256": "49ed6ff8b9f10d310559b986aae5e1b6e109ed4471afe259872980fb9a943fe2",
-    "url": "https://www.bankofengland.co.uk/news/2026/december/nathanael-benjamin-reappointed-to-the-financial-policy-committee"
+    "passage_sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
+    "sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
+    "url": "https://www.bankofengland.co.uk/speech/2026/december/andrew-bailey-speech-at-joint-fca-and-boe-event-at-bloomberg"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:45+00:00",
+   "retrieved_at": "2026-12-08T09:07:01+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,7 +411,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -423,10 +423,10 @@
     "url": "https://www.bea.gov/news/2026/gdp-county-and-personal-income-county-2025"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:49+00:00",
+   "retrieved_at": "2026-12-08T09:07:05+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/speeches/20261203-economic-mixdown"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:48+00:00",
+   "retrieved_at": "2026-12-08T09:07:03+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -473,10 +473,10 @@
     "url": "https://www.bankofcanada.ca/2026/12/bank-canada-announces-finalists-twelfth-annual-governors-challenge/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:46+00:00",
+   "retrieved_at": "2026-12-08T09:07:01+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,7 +486,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -498,10 +498,10 @@
     "url": "https://www.rba.gov.au/media-releases/2026/mr-26-31.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:46+00:00",
+   "retrieved_at": "2026-12-07T21:13:56+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,7 +511,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -523,10 +523,10 @@
     "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/11/payments-system-modernisation-crucial-for-global-connection"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:46+00:00",
+   "retrieved_at": "2026-12-08T09:07:02+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,7 +536,7 @@
    }
   },
   {
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-07",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -548,10 +548,10 @@
     "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/elevated-risks-to-financial-stability--important-to-strengthen-resilience-and-preparedness/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-07T05:20:47+00:00",
+   "retrieved_at": "2026-12-08T09:07:02+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-04",
+    "context": "2026-12-07",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-12-04, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (331 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-07, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (333 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
 }

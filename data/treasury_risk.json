@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-07T18:39:24Z",
- "as_of": "2026-12-04",
+ "generated_at_utc": "2026-12-08T17:47:56Z",
+ "as_of": "2026-12-07",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9911228693530901,
-   "days_in_regime": 158,
+   "regime_prob": 0.9992176219722131,
+   "days_in_regime": 159,
    "table": {
     "calm": {
      "n": 766,
@@ -68,21 +68,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: change risk 18% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: change risk 9% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.17542293893024222,
+    "change_risk_5d": 0.09162368855194768,
     "risk_lo": 0.0,
-    "risk_hi": 0.6682706709671196,
+    "risk_hi": 0.5844714205888251,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "NFP"
+    "days_to_next_event": 2,
+    "next_event": "FOMC"
    }
   },
   "GBPUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9993947898673639,
-   "days_in_regime": 9,
+   "regime_prob": 0.9970447844736076,
+   "days_in_regime": 10,
    "table": {
     "calm": {
      "n": 486,
@@ -128,19 +128,19 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.07363756016738203,
+    "change_risk_5d": 0.0804699728019092,
     "risk_lo": 0.0,
-    "risk_hi": 0.8559287773952382,
+    "risk_hi": 0.8627611900297654,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "NFP"
+    "days_to_next_event": 2,
+    "next_event": "FOMC"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.9999557331068902,
-   "days_in_regime": 203,
+   "regime_prob": 0.9999666932804473,
+   "days_in_regime": 204,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: change risk 16% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: change risk 15% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.15522750583901773,
+    "change_risk_5d": 0.15349977329918404,
     "risk_lo": 0.0,
-    "risk_hi": 0.6480752378758952,
+    "risk_hi": 0.6463475053360614,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "NFP"
+    "days_to_next_event": 2,
+    "next_event": "FOMC"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0813149213790894,
-  "USDCHF": 0.8528599739074707,
-  "GBPUSD": 1.2965795993804932,
-  "EURCHF": 0.9222102156331289,
-  "GBPCHF": 1.1058008432966062,
-  "EURGBP": 0.8339749614260031
+  "EURUSD": 1.0821573734283447,
+  "USDCHF": 0.8535900115966797,
+  "GBPUSD": 1.298515796661377,
+  "EURCHF": 0.9237187249341332,
+  "GBPCHF": 1.1084001139306565,
+  "EURGBP": 0.8333802147118172
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

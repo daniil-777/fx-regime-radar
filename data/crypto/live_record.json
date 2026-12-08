@@ -1,13 +1,13 @@
 {
- "generated_at_utc": "2026-12-07T18:41:08Z",
+ "generated_at_utc": "2026-12-08T17:49:41Z",
  "model_version": "hmm=0.4.1|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-18",
- "through": "2026-12-06",
- "days_recorded": 76,
- "n_forecasts": 378,
+ "through": "2026-12-07",
+ "days_recorded": 77,
+ "n_forecasts": 383,
  "n_resolved": 368,
- "n_pending": 10,
- "n_all_segments": 384,
+ "n_pending": 15,
+ "n_all_segments": 389,
  "threshold": 0.38,
  "min_resolved": 20,
  "chain_ok": true,
@@ -34,7 +34,7 @@
   "threshold": 0.38
  },
  "added_today": 5,
- "resolved_today": 15,
+ "resolved_today": 0,
  "scoreboard": [
   {
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
@@ -53,8 +53,8 @@
    "model_version": "hmm=0.4.1|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-18",
-   "through": "2026-12-06",
-   "n_forecasts": 378,
+   "through": "2026-12-07",
+   "n_forecasts": 383,
    "n_resolved": 368,
    "brier": 0.14876553892825897,
    "pr_auc": 0.4651771924226864,
@@ -63,5 +63,5 @@
    "base_rate_brier": 0.16706119316126578
   }
  ],
- "head_hash": "fdd35eee830d6c4e1ca8755afd43b2a0327c7cf1105c2e6989c662db5c28938a"
+ "head_hash": "fc2d520e31e495eb07755e39dc06459f9221355f6661016c22604a03fd2cb7fd"
 }
