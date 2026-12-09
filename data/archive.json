@@ -2,137 +2,137 @@
  "today": {
   "EURUSD": {
    "regime": "calm",
-   "risk": 0.0916,
-   "siren": 75.0
+   "risk": 0.0411,
+   "siren": 84.5
   },
   "GBPUSD": {
    "regime": "chop",
-   "risk": 0.0805,
-   "siren": 68.6
+   "risk": 0.1526,
+   "siren": 78.0
   },
   "USDCHF": {
    "regime": "calm",
-   "risk": 0.1535,
-   "siren": 85.9
+   "risk": 0.1282,
+   "siren": 67.7
   },
   "USDCAD": {
    "regime": "calm",
    "risk": 0.06,
-   "siren": 33.0
+   "siren": 28.0
   },
   "AUDUSD": {
    "regime": "chop",
-   "risk": 0.11,
-   "siren": 76.0
+   "risk": 0.18,
+   "siren": 44.0
   },
   "NZDUSD": {
    "regime": "calm",
-   "risk": 0.11,
-   "siren": 80.0
+   "risk": 0.09,
+   "siren": 81.0
   },
   "EURJPY": {
    "regime": "calm",
-   "risk": 0.05,
-   "siren": 2.0
+   "risk": 0.04,
+   "siren": 1.0
   },
   "EURGBP": {
    "regime": "calm",
-   "risk": 0.22,
-   "siren": 35.0
+   "risk": 0.23,
+   "siren": 36.0
   },
   "USDJPY": {
    "regime": "calm",
    "risk": 0.02,
-   "siren": 20.0
+   "siren": 15.0
   },
   "USDSEK": {
    "regime": "calm",
    "risk": 0.03,
-   "siren": 77.0
+   "siren": 73.0
   },
   "USDPLN": {
    "regime": "calm",
-   "risk": 0.03,
-   "siren": 35.0
+   "risk": 0.02,
+   "siren": 51.0
   },
   "USDMXN": {
    "regime": "trend",
-   "risk": 0.07,
-   "siren": 86.0
+   "risk": 0.12,
+   "siren": 91.0
   },
   "USDRUB": {
    "regime": "trend",
-   "risk": 0.02,
+   "risk": 0.2,
    "siren": 100.0
   },
   "USDBRL": {
    "regime": "chop",
-   "risk": 0.11,
-   "siren": 99.0
+   "risk": 0.13,
+   "siren": 95.0
   },
   "USDZAR": {
    "regime": "chop",
-   "risk": 0.26,
-   "siren": 92.0
+   "risk": 0.31,
+   "siren": 96.0
   },
   "BTC-USD": {
    "regime": "crisis",
-   "risk": 0.02,
-   "siren": 100.0
+   "risk": 0.01,
+   "siren": 96.0
   },
   "ETH-USD": {
    "regime": "chop",
-   "risk": 0.1,
-   "siren": 99.0
+   "risk": 0.29,
+   "siren": 89.0
   },
   "BNB-USD": {
    "regime": "chop",
-   "risk": 0.12,
-   "siren": 100.0
+   "risk": 0.21,
+   "siren": 90.0
   },
   "ADA-USD": {
    "regime": "calm",
-   "risk": 0.23,
-   "siren": 95.0
+   "risk": 0.15,
+   "siren": 81.0
   },
   "XRP-USD": {
    "regime": "chop",
-   "risk": 0.1,
-   "siren": 96.0
+   "risk": 0.09,
+   "siren": 93.0
   }
  },
  "next_events": [
   {
    "name": "FOMC",
    "date": "2026-12-09",
-   "days": 2
+   "days": 1
   },
   {
    "name": "CPI",
    "date": "2026-12-10",
-   "days": 3
+   "days": 2
   },
   {
    "name": "SNB",
    "date": "2026-12-10",
-   "days": 3
+   "days": 2
   },
   {
    "name": "BOE",
    "date": "2026-12-17",
-   "days": 8
+   "days": 7
   },
   {
    "name": "ECB",
    "date": "2026-12-17",
-   "days": 8
+   "days": 7
   }
  ],
  "ledger": {
-  "days_live": 79,
-  "n_forecasts": 237,
-  "n_resolved": 222,
-  "chain_head_short": "2a200bed",
+  "days_live": 80,
+  "n_forecasts": 240,
+  "n_resolved": 225,
+  "chain_head_short": "d22f1b32",
   "live_brier": 0.017,
   "frozen_brier": 0.102
  },
@@ -1036,7 +1036,7 @@
     "row_hash": "11ffdc4fc97cb997f1d3c981359ac34a2abbcfde49cd11a2db1ffc64e0d05fb1",
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-02T01:26:49Z",
-    "outcome": null
+    "outcome": 0.0
    },
    "2026-12-02": {
     "regime": "calm",
@@ -1084,6 +1084,18 @@
     "row_hash": "8972b4bacbec88cb34f009877fa0180888a30b992c629ffb7474bfeef5de70ed",
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-08T17:47:55Z",
+    "outcome": null
+   },
+   "2026-12-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.0411,
+    "risk_lo": 0.0,
+    "risk_hi": 0.5339,
+    "agreement": 0,
+    "anomaly_pct": 84.5,
+    "row_hash": "a22543123abbb3fe1d99af30ce5da1972e1d55ebfb9133a89683dedbda0710a5",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-12-09T20:05:30Z",
     "outcome": null
    }
   },
@@ -1986,7 +1998,7 @@
     "row_hash": "d4e24e386c93e37836d92b9ff4fc9a4190997bd4d115557eab209be337253e84",
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-02T01:26:49Z",
-    "outcome": null
+    "outcome": 0.0
    },
    "2026-12-02": {
     "regime": "chop",
@@ -2034,6 +2046,18 @@
     "row_hash": "acdb89ede725d5fe518bb21da1d394c9ae6411aa377e2537ecf4a59e152892f8",
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-08T17:47:55Z",
+    "outcome": null
+   },
+   "2026-12-08": {
+    "regime": "chop",
+    "change_risk_5d": 0.1526,
+    "risk_lo": 0.0,
+    "risk_hi": 0.9349,
+    "agreement": 0,
+    "anomaly_pct": 78.0,
+    "row_hash": "73d93e7f505fd7e9e8ca20512de49ac4eb920053da6f4bb2ba16b4192c1d2f40",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-12-09T20:05:30Z",
     "outcome": null
    }
   },
@@ -2936,7 +2960,7 @@
     "row_hash": "969146f4be134aa05a46decad2902ba9ed88b62c4e23ca1e7c38625bb4541ba0",
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-02T01:26:49Z",
-    "outcome": null
+    "outcome": 0.0
    },
    "2026-12-02": {
     "regime": "calm",
@@ -2985,11 +3009,23 @@
     "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
     "recorded_at_utc": "2026-12-08T17:47:55Z",
     "outcome": null
+   },
+   "2026-12-08": {
+    "regime": "calm",
+    "change_risk_5d": 0.1282,
+    "risk_lo": 0.0,
+    "risk_hi": 0.6211,
+    "agreement": 0,
+    "anomaly_pct": 67.7,
+    "row_hash": "d93215a6c8e9c06be73a9f621b269ce2a7f0cc38124572ef8a4c5eed37262e3a",
+    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
+    "recorded_at_utc": "2026-12-09T20:05:30Z",
+    "outcome": null
    }
   }
  },
- "generated_at_utc": "2026-12-08T17:48:11Z",
- "data_through": "2026-12-07",
+ "generated_at_utc": "2026-12-09T20:05:44Z",
+ "data_through": "2026-12-08",
  "note": "A closed set of shapes, not a query engine. The serving side may count today's regimes, look up a date, quote a typical duration, compare two periods and read an event window \u2014 and must refuse anything else rather than answer with an adjacent number.",
  "daily_pairs": [
   "EURUSD",
@@ -3993,7 +4029,7 @@
      "calm": 21
     },
     "2026-12": {
-     "calm": 5
+     "calm": 6
     }
    },
    "years": {
@@ -4108,14 +4144,13 @@
      "trend": 25
     },
     "2026": {
-     "calm": 191,
+     "calm": 192,
      "chop": 51
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-12-07",
+   "last_date": "2026-12-08",
    "daily": {
-    "2011-12-07": "crisis",
     "2011-12-08": "crisis",
     "2011-12-09": "trend",
     "2011-12-12": "trend",
@@ -8017,10 +8052,10 @@
     "2026-12-02": "calm",
     "2026-12-03": "calm",
     "2026-12-04": "calm",
-    "2026-12-07": "calm"
+    "2026-12-07": "calm",
+    "2026-12-08": "calm"
    },
    "daily_risk": {
-    "2011-12-07": 0.4525,
     "2011-12-08": 0.8921,
     "2011-12-09": 0.2126,
     "2011-12-12": 0.2074,
@@ -11922,10 +11957,10 @@
     "2026-12-02": 0.2844,
     "2026-12-03": 0.1489,
     "2026-12-04": 0.1754,
-    "2026-12-07": 0.0916
+    "2026-12-07": 0.0916,
+    "2026-12-08": 0.0411
    },
    "daily_siren": {
-    "2011-12-07": 95.5,
     "2011-12-08": 88.7,
     "2011-12-09": 79.7,
     "2011-12-12": 95.1,
@@ -15827,7 +15862,8 @@
     "2026-12-02": 64.7,
     "2026-12-03": 77.9,
     "2026-12-04": 86.8,
-    "2026-12-07": 75.0
+    "2026-12-07": 75.0,
+    "2026-12-08": 84.5
    }
   },
   "GBPUSD": {
@@ -16806,7 +16842,7 @@
      "chop": 5
     },
     "2026-12": {
-     "chop": 5
+     "chop": 6
     }
    },
    "years": {
@@ -16921,14 +16957,13 @@
     },
     "2026": {
      "calm": 122,
-     "chop": 105,
+     "chop": 106,
      "trend": 15
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-12-07",
+   "last_date": "2026-12-08",
    "daily": {
-    "2011-12-07": "trend",
     "2011-12-08": "trend",
     "2011-12-09": "trend",
     "2011-12-12": "trend",
@@ -20831,10 +20866,10 @@
     "2026-12-02": "chop",
     "2026-12-03": "chop",
     "2026-12-04": "chop",
-    "2026-12-07": "chop"
+    "2026-12-07": "chop",
+    "2026-12-08": "chop"
    },
    "daily_risk": {
-    "2011-12-07": 0.324,
     "2011-12-08": 0.4953,
     "2011-12-09": 0.5563,
     "2011-12-12": 0.7167,
@@ -24737,10 +24772,10 @@
     "2026-12-02": 0.0632,
     "2026-12-03": 0.0697,
     "2026-12-04": 0.0736,
-    "2026-12-07": 0.0805
+    "2026-12-07": 0.0805,
+    "2026-12-08": 0.1526
    },
    "daily_siren": {
-    "2011-12-07": 80.0,
     "2011-12-08": 92.1,
     "2011-12-09": 70.4,
     "2011-12-12": 85.7,
@@ -28643,7 +28678,8 @@
     "2026-12-02": 59.3,
     "2026-12-03": 72.7,
     "2026-12-04": 64.6,
-    "2026-12-07": 68.6
+    "2026-12-07": 68.6,
+    "2026-12-08": 78.0
    }
   },
   "USDCHF": {
@@ -29528,7 +29564,7 @@
      "calm": 21
     },
     "2026-12": {
-     "calm": 5
+     "calm": 6
     }
    },
    "years": {
@@ -29625,14 +29661,13 @@
      "trend": 37
     },
     "2026": {
-     "calm": 222,
+     "calm": 223,
      "trend": 20
     }
    },
    "first_date": "2005-03-28",
-   "last_date": "2026-12-07",
+   "last_date": "2026-12-08",
    "daily": {
-    "2011-12-07": "trend",
     "2011-12-08": "trend",
     "2011-12-09": "calm",
     "2011-12-12": "calm",
@@ -33533,10 +33568,10 @@
     "2026-12-02": "calm",
     "2026-12-03": "calm",
     "2026-12-04": "calm",
-    "2026-12-07": "calm"
+    "2026-12-07": "calm",
+    "2026-12-08": "calm"
    },
    "daily_risk": {
-    "2011-12-07": 0.2373,
     "2011-12-08": 0.3419,
     "2011-12-09": 0.4936,
     "2011-12-12": 0.3998,
@@ -37437,10 +37472,10 @@
     "2026-12-02": 0.0554,
     "2026-12-03": 0.1462,
     "2026-12-04": 0.1552,
-    "2026-12-07": 0.1535
+    "2026-12-07": 0.1535,
+    "2026-12-08": 0.1282
    },
    "daily_siren": {
-    "2011-12-07": 87.0,
     "2011-12-08": 90.1,
     "2011-12-09": 85.4,
     "2011-12-12": 75.6,
@@ -41341,7 +41376,8 @@
     "2026-12-02": 12.5,
     "2026-12-03": 85.9,
     "2026-12-04": 87.3,
-    "2026-12-07": 85.9
+    "2026-12-07": 85.9,
+    "2026-12-08": 67.7
    }
   }
  },
@@ -41433,11 +41469,11 @@
      "mean_change_risk_after": 0.1797
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2083,
+     "mean_change_risk_before": 0.2084,
      "mean_change_risk_after": 0.2143
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1216,
+     "mean_change_risk_before": 0.1217,
      "mean_change_risk_after": 0.1359
     }
    },
@@ -41450,7 +41486,7 @@
      "mean_change_risk_after": 0.1828
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.209,
+     "mean_change_risk_before": 0.2091,
      "mean_change_risk_after": 0.2129
     },
     "USDCHF": {
@@ -41463,15 +41499,15 @@
   "ECB": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.2005,
+     "mean_change_risk_before": 0.2004,
      "mean_change_risk_after": 0.1748
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2084,
+     "mean_change_risk_before": 0.2085,
      "mean_change_risk_after": 0.2023
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.117,
+     "mean_change_risk_before": 0.1171,
      "mean_change_risk_after": 0.123
     }
    },
@@ -41480,15 +41516,15 @@
   "FOMC": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.185,
+     "mean_change_risk_before": 0.1849,
      "mean_change_risk_after": 0.1912
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.213,
+     "mean_change_risk_before": 0.2132,
      "mean_change_risk_after": 0.2206
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1036,
+     "mean_change_risk_before": 0.1037,
      "mean_change_risk_after": 0.1237
     }
    },
@@ -41498,15 +41534,15 @@
    "pairs": {
     "EURUSD": {
      "mean_change_risk_before": 0.1914,
-     "mean_change_risk_after": 0.185
+     "mean_change_risk_after": 0.1849
     },
     "GBPUSD": {
      "mean_change_risk_before": 0.1932,
-     "mean_change_risk_after": 0.2118
+     "mean_change_risk_after": 0.2117
     },
     "USDCHF": {
      "mean_change_risk_before": 0.1034,
-     "mean_change_risk_after": 0.1213
+     "mean_change_risk_after": 0.1214
     }
    },
    "n_events": 263
@@ -41514,15 +41550,15 @@
   "SNB": {
    "pairs": {
     "EURUSD": {
-     "mean_change_risk_before": 0.186,
+     "mean_change_risk_before": 0.1858,
      "mean_change_risk_after": 0.1863
     },
     "GBPUSD": {
-     "mean_change_risk_before": 0.2116,
+     "mean_change_risk_before": 0.2119,
      "mean_change_risk_after": 0.2211
     },
     "USDCHF": {
-     "mean_change_risk_before": 0.1232,
+     "mean_change_risk_before": 0.1234,
      "mean_change_risk_after": 0.1099
     }
    },
