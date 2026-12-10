@@ -1,88 +1,88 @@
 {
- "as_of": "2026-12-08",
+ "as_of": "2026-12-09",
  "composite": {
   "active_banks": 4,
-  "aggregate_tone": 0.0,
+  "aggregate_tone": 0.4999999946666667,
   "bank_surprises": {
-   "BOE": 0.0,
-   "ECB": 0.0,
+   "BOE": 1.0,
+   "ECB": 1.0,
    "FOMC": 0.0,
    "SNB": 0.001397
   },
   "bank_tones": {
-   "BOE": 0.0,
-   "ECB": 0.0,
+   "BOE": 1.0,
+   "ECB": 1.0,
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-12-08",
-  "mean_abs_surprise": 0.0003491619839483084,
-  "mood_index": 38.0011499278413,
-  "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.2502211837519135,
-  "uncertainty_pulse": 0.2983818600245453
+  "date": "2026-12-09",
+  "mean_abs_surprise": 0.5003491566506151,
+  "mood_index": 57.00014192537252,
+  "policy_dispersion": 0.4999999946666667,
+  "regime_shift_pressure": 0.9056467534032107,
+  "uncertainty_pulse": 0.361104903917302
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
-  "level": "low",
-  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25.",
-  "policy_dispersion": 0.0,
-  "tone_spread": 0.0,
+  "level": "elevated",
+  "message": "Policy dispersion stands at 0.50 (elevated cross-bank policy divergence between BOE (+1.00) and FOMC (+0.00)), with non-directional regime-shift pressure at 0.91.",
+  "policy_dispersion": 0.5,
+  "tone_spread": 1.0,
   "widest_pair": [
-   "SNB",
-   "BOE"
+   "BOE",
+   "FOMC"
   ]
  },
- "generated_at_utc": "2026-12-09T20:05:32Z",
+ "generated_at_utc": "2026-12-10T22:04:13Z",
  "institutions": [
   {
-   "artifact_path": "data/docs/FOMC_2026-11-25_d3fe6f8b.json",
-   "doc_id": "FOMC_2026-11-25_d3fe6f8b",
-   "doc_type": "speech",
+   "artifact_path": "data/docs/FOMC_2026-12-09_2da7b68c.json",
+   "doc_id": "FOMC_2026-12-09_2da7b68c",
+   "doc_type": "press_release",
    "domain": "federalreserve.gov",
-   "effective_date": "2026-11-25",
+   "effective_date": "2026-12-09",
    "institution": "FOMC",
    "institution_name": "Federal Reserve (FOMC)",
    "policy_horizons": [],
-   "published_at": "2026-11-25T12:25:00+00:00",
-   "quote_sha256": "d3fe6f8b533e0a2a8c52d741b05f1a28ef5288192320d02d4cc941c12c631134",
+   "published_at": "2026-12-09T19:00:00+00:00",
+   "quote_sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "d3fe6f8b533e0a2a8c52d741b05f1a28ef5288192320d02d4cc941c12c631134",
+   "sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "FOMC (2026-11-25): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "summary_line": "FOMC (2026-12-09): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
    "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm",
-   "verbatim_quote": "Speech At the ASBA–BCBS–FSI High-Level Meeting for the Americas on Banking Supervision, Brasília, Brazil (via pre-recorded video)",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+   "verbatim_quote": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/ECB_2026-12-08_28f4e9cc.json",
-   "doc_id": "ECB_2026-12-08_28f4e9cc",
+   "artifact_path": "data/docs/ECB_2026-12-09_f7b10a4e.json",
+   "doc_id": "ECB_2026-12-09_f7b10a4e",
    "doc_type": "press_release",
    "domain": "ecb.europa.eu",
-   "effective_date": "2026-12-08",
+   "effective_date": "2026-12-09",
    "institution": "ECB",
    "institution_name": "European Central Bank",
    "policy_horizons": [],
-   "published_at": "2026-12-08T08:30:00+01:00",
-   "quote_sha256": "28f4e9ccecb2c8a18f144a3a9c4d42d40088347d02582f8e5bbbe7380235cd3e",
+   "published_at": "2026-12-09T18:30:00+01:00",
+   "quote_sha256": "f7b10a4e21a09692c7bdb98711cdb0b2a058877ff279f6fac6a5a85f6a72f7d1",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "28f4e9ccecb2c8a18f144a3a9c4d42d40088347d02582f8e5bbbe7380235cd3e",
-   "stance_label": "neutral",
+   "sha256": "f7b10a4e21a09692c7bdb98711cdb0b2a058877ff279f6fac6a5a85f6a72f7d1",
+   "stance_label": "hawkish",
    "stress_score": 0.0,
-   "summary_line": "ECB (2026-12-08): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
-   "surprise": 0.0,
-   "tone": 0.0,
-   "uncertainty": 0.0,
-   "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261208~e1478da05e.en.html",
-   "verbatim_quote": "Philip R. Lane: Interview with Le Monde",
+   "summary_line": "ECB (2026-12-09): hawkish stance at +1.00, surprise +1.00, uncertainty 0.071.",
+   "surprise": 1.0,
+   "tone": 0.9999999860000002,
+   "uncertainty": 0.07142857142857142,
+   "url": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261209~e64049f200.en.html",
+   "verbatim_quote": "Frank Elderson: Bank resilience in the age of AI and emerging risks to cryptography",
    "vote_split": null
   },
   {
@@ -111,28 +111,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BOE_2026-12-07_0cf1f538.json",
-   "doc_id": "BOE_2026-12-07_0cf1f538",
-   "doc_type": "speech",
+   "artifact_path": "data/docs/BOE_2026-12-09_6dd50676.json",
+   "doc_id": "BOE_2026-12-09_6dd50676",
+   "doc_type": "press_release",
    "domain": "bankofengland.co.uk",
-   "effective_date": "2026-12-07",
+   "effective_date": "2026-12-09",
    "institution": "BOE",
    "institution_name": "Bank of England",
    "policy_horizons": [],
-   "published_at": "2026-12-07T09:15:00+00:00",
-   "quote_sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
+   "published_at": "2026-12-09T15:00:00+00:00",
+   "quote_sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
-   "stance_label": "neutral",
+   "sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
+   "stance_label": "hawkish",
    "stress_score": 0.0,
-   "summary_line": "BOE (2026-12-07): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
-   "surprise": 0.0,
-   "tone": 0.0,
+   "summary_line": "BOE (2026-12-09): hawkish stance at +1.00, surprise +1.00, uncertainty 0.000.",
+   "surprise": 1.0,
+   "tone": 0.9999999926666667,
    "uncertainty": 0.0,
-   "url": "https://www.bankofengland.co.uk/speech/2026/december/andrew-bailey-speech-at-joint-fca-and-boe-event-at-bloomberg",
-   "verbatim_quote": "Given at UK Policy Series: The Roadmap to Tokenised Markets",
+   "url": "https://www.bankofengland.co.uk/news/2026/december/first-meeting-of-the-systemic-resilience-council",
+   "verbatim_quote": "The Systemic Resilience Council brings together authorities and industry leaders to strengthen the cyber and operational resilience of the UK financial system.",
    "vote_split": null
   },
   {
@@ -186,78 +186,78 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BOC_2026-12-01_c9b61752.json",
-   "doc_id": "BOC_2026-12-01_c9b61752",
+   "artifact_path": "data/docs/BOC_2026-12-09_5f0bc5b6.json",
+   "doc_id": "BOC_2026-12-09_5f0bc5b6",
    "doc_type": "press_release",
    "domain": "bankofcanada.ca",
-   "effective_date": "2026-12-01",
+   "effective_date": "2026-12-09",
    "institution": "BOC",
    "institution_name": "Bank of Canada",
    "policy_horizons": [],
-   "published_at": "2026-12-01T10:00:54+00:00",
-   "quote_sha256": "c9b61752dab78d9e94933fa9cc9aaeab47087ed296c41793fd59f3e31ad52b71",
-   "rate_level_pct": null,
-   "rate_move_bps": null,
+   "published_at": "2026-12-09T09:47:11+00:00",
+   "quote_sha256": "5f0bc5b62f30a18f3131e4b0d9e03438c25b74016ca658a3878f726b321a066d",
+   "rate_level_pct": 3.0,
+   "rate_move_bps": 25,
    "rate_range_pct": null,
-   "sha256": "c9b61752dab78d9e94933fa9cc9aaeab47087ed296c41793fd59f3e31ad52b71",
+   "sha256": "5f0bc5b62f30a18f3131e4b0d9e03438c25b74016ca658a3878f726b321a066d",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "BOC (2026-12-01): neutral stance at +0.00, uncertainty 0.000.",
+   "summary_line": "BOC (2026-12-09): neutral stance at +0.00, uncertainty 0.000 (+25 bps hike, policy rate 3.00%).",
    "surprise": null,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.bankofcanada.ca/2026/12/bank-canada-announces-finalists-twelfth-annual-governors-challenge/",
-   "verbatim_quote": "The Bank of Canada has announced the five finalist teams in the 2026-27 edition of The Governor’s Challenge, a competition where university students simulate the role of advisor to the Bank’s Governing Council.",
+   "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/",
+   "verbatim_quote": "The Bank of Canada today increased its target for the overnight rate by 25 basis points to 2.75%, with the Bank Rate at 3% and the deposit rate at 2.70%.",
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/RBA_2026-12-08_8db08b79.json",
-   "doc_id": "RBA_2026-12-08_8db08b79",
-   "doc_type": "monetary_policy_statement",
+   "artifact_path": "data/docs/RBA_2026-12-09_96b486b5.json",
+   "doc_id": "RBA_2026-12-09_96b486b5",
+   "doc_type": "press_release",
    "domain": "rba.gov.au",
-   "effective_date": "2026-12-08",
+   "effective_date": "2026-12-09",
    "institution": "RBA",
    "institution_name": "Reserve Bank of Australia",
    "policy_horizons": [],
-   "published_at": "2026-12-08T14:30:00+10:00",
-   "quote_sha256": "8db08b790c8cd0312cefc4bff931165927e48b145a32600bbf08c58c545a2c75",
+   "published_at": "2026-12-09T11:30:00+10:00",
+   "quote_sha256": "96b486b559a75d9509a269a115ed2427bab1138e2453caa528be8f510d5adc77",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "8db08b790c8cd0312cefc4bff931165927e48b145a32600bbf08c58c545a2c75",
+   "sha256": "96b486b559a75d9509a269a115ed2427bab1138e2453caa528be8f510d5adc77",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "RBA (2026-12-08): neutral stance at +0.00, uncertainty 0.000.",
+   "summary_line": "RBA (2026-12-09): neutral stance at +0.00, uncertainty 0.000.",
    "surprise": null,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.rba.gov.au/media-releases/2026/mr-26-33.html",
-   "verbatim_quote": "At its meeting today, the Board decided to leave the cash rate target unchanged at 4.85 per cent.",
+   "url": "https://www.rba.gov.au/media-releases/2026/mr-26-34.html",
+   "verbatim_quote": "The RBA has today set out its priorities for the Review of Payments System Regulation. This follows a public consultation process that commenced with the release of an Issues Paper in June 2026.",
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/RBNZ_2026-12-09_bfca9700.json",
-   "doc_id": "RBNZ_2026-12-09_bfca9700",
+   "artifact_path": "data/docs/RBNZ_2026-12-10_21f69784.json",
+   "doc_id": "RBNZ_2026-12-10_21f69784",
    "doc_type": "press_release",
    "domain": "rbnz.govt.nz",
-   "effective_date": "2026-12-08",
+   "effective_date": "2026-12-09",
    "institution": "RBNZ",
    "institution_name": "Reserve Bank of New Zealand",
    "policy_horizons": [],
-   "published_at": "2026-12-09T00:00:00+13:00",
-   "quote_sha256": "bfca970073d5ec639671ed329675013641161738e796259a8acb25f835f8db72",
+   "published_at": "2026-12-10T00:00:00+13:00",
+   "quote_sha256": "21f697846b31e30efd0c3d0e3cd1d49ba1dbef392d550aac7fde712fc88dce41",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "bfca970073d5ec639671ed329675013641161738e796259a8acb25f835f8db72",
+   "sha256": "21f697846b31e30efd0c3d0e3cd1d49ba1dbef392d550aac7fde712fc88dce41",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "RBNZ (2026-12-08): neutral stance at +0.00, uncertainty 0.000.",
+   "summary_line": "RBNZ (2026-12-09): neutral stance at +0.00, uncertainty 0.000.",
    "surprise": null,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/ocr-increased-by-25-basis-points-to-3-percent",
-   "verbatim_quote": "Monetary Policy Statement media release and the MPC’s Record of Meeting, which summarises the committee's discussions.",
+   "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/reserve-bank-confirms-acting-assistant-governor-appointments",
+   "verbatim_quote": "The Reserve Bank of New Zealand – Te Pūtea Matua (RBNZ) has confirmed four acting Assistant Governor appointments, effective 21 December 2026.",
    "vote_split": null
   },
   {
@@ -286,22 +286,22 @@
    "vote_split": null
   }
  ],
- "n_documents": 348,
+ "n_documents": 355,
  "provenance": [
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-12-08"
+    "date": "2026-12-09"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T20:05:32Z",
+   "retrieved_at": "2026-12-10T22:04:13Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,22 +311,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/FOMC_2026-11-25_d3fe6f8b.json",
-    "doc_id": "FOMC_2026-11-25_d3fe6f8b",
+    "artifact": "data/docs/FOMC_2026-12-09_2da7b68c.json",
+    "doc_id": "FOMC_2026-12-09_2da7b68c",
     "institution": "FOMC",
-    "passage_sha256": "d3fe6f8b533e0a2a8c52d741b05f1a28ef5288192320d02d4cc941c12c631134",
-    "sha256": "d3fe6f8b533e0a2a8c52d741b05f1a28ef5288192320d02d4cc941c12c631134",
-    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm"
+    "passage_sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
+    "sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:24+00:00",
+   "retrieved_at": "2026-12-10T19:05:50+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,22 +336,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/ECB_2026-12-08_28f4e9cc.json",
-    "doc_id": "ECB_2026-12-08_28f4e9cc",
+    "artifact": "data/docs/ECB_2026-12-09_f7b10a4e.json",
+    "doc_id": "ECB_2026-12-09_f7b10a4e",
     "institution": "ECB",
-    "passage_sha256": "28f4e9ccecb2c8a18f144a3a9c4d42d40088347d02582f8e5bbbe7380235cd3e",
-    "sha256": "28f4e9ccecb2c8a18f144a3a9c4d42d40088347d02582f8e5bbbe7380235cd3e",
-    "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261208~e1478da05e.en.html"
+    "passage_sha256": "f7b10a4e21a09692c7bdb98711cdb0b2a058877ff279f6fac6a5a85f6a72f7d1",
+    "sha256": "f7b10a4e21a09692c7bdb98711cdb0b2a058877ff279f6fac6a5a85f6a72f7d1",
+    "url": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261209~e64049f200.en.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:25+00:00",
+   "retrieved_at": "2026-12-10T19:05:51+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,7 +361,7 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -373,10 +373,10 @@
     "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261124_2"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:27+00:00",
+   "retrieved_at": "2026-12-10T19:05:52+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,22 +386,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BOE_2026-12-07_0cf1f538.json",
-    "doc_id": "BOE_2026-12-07_0cf1f538",
+    "artifact": "data/docs/BOE_2026-12-09_6dd50676.json",
+    "doc_id": "BOE_2026-12-09_6dd50676",
     "institution": "BOE",
-    "passage_sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
-    "sha256": "0cf1f53818b286f34c155d285299d82117cb06a8f6d7ea94ac6400685452e7a7",
-    "url": "https://www.bankofengland.co.uk/speech/2026/december/andrew-bailey-speech-at-joint-fca-and-boe-event-at-bloomberg"
+    "passage_sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
+    "sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
+    "url": "https://www.bankofengland.co.uk/news/2026/december/first-meeting-of-the-systemic-resilience-council"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:28+00:00",
+   "retrieved_at": "2026-12-10T19:05:52+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,7 +411,7 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -423,10 +423,10 @@
     "url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:32+00:00",
+   "retrieved_at": "2026-12-10T19:05:59+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/media-releases/20261208-basel-committee-publishes-targeted-review-principles-sound-liquidity-risk-management-and"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:30+00:00",
+   "retrieved_at": "2026-12-10T19:05:58+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,22 +461,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BOC_2026-12-01_c9b61752.json",
-    "doc_id": "BOC_2026-12-01_c9b61752",
+    "artifact": "data/docs/BOC_2026-12-09_5f0bc5b6.json",
+    "doc_id": "BOC_2026-12-09_5f0bc5b6",
     "institution": "BOC",
-    "passage_sha256": "c9b61752dab78d9e94933fa9cc9aaeab47087ed296c41793fd59f3e31ad52b71",
-    "sha256": "c9b61752dab78d9e94933fa9cc9aaeab47087ed296c41793fd59f3e31ad52b71",
-    "url": "https://www.bankofcanada.ca/2026/12/bank-canada-announces-finalists-twelfth-annual-governors-challenge/"
+    "passage_sha256": "5f0bc5b62f30a18f3131e4b0d9e03438c25b74016ca658a3878f726b321a066d",
+    "sha256": "5f0bc5b62f30a18f3131e4b0d9e03438c25b74016ca658a3878f726b321a066d",
+    "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:28+00:00",
+   "retrieved_at": "2026-12-10T19:05:56+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,22 +486,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/RBA_2026-12-08_8db08b79.json",
-    "doc_id": "RBA_2026-12-08_8db08b79",
+    "artifact": "data/docs/RBA_2026-12-09_96b486b5.json",
+    "doc_id": "RBA_2026-12-09_96b486b5",
     "institution": "RBA",
-    "passage_sha256": "8db08b790c8cd0312cefc4bff931165927e48b145a32600bbf08c58c545a2c75",
-    "sha256": "8db08b790c8cd0312cefc4bff931165927e48b145a32600bbf08c58c545a2c75",
-    "url": "https://www.rba.gov.au/media-releases/2026/mr-26-33.html"
+    "passage_sha256": "96b486b559a75d9509a269a115ed2427bab1138e2453caa528be8f510d5adc77",
+    "sha256": "96b486b559a75d9509a269a115ed2427bab1138e2453caa528be8f510d5adc77",
+    "url": "https://www.rba.gov.au/media-releases/2026/mr-26-34.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-08T22:51:35+00:00",
+   "retrieved_at": "2026-12-10T02:00:37+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,22 +511,22 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/RBNZ_2026-12-09_bfca9700.json",
-    "doc_id": "RBNZ_2026-12-09_bfca9700",
+    "artifact": "data/docs/RBNZ_2026-12-10_21f69784.json",
+    "doc_id": "RBNZ_2026-12-10_21f69784",
     "institution": "RBNZ",
-    "passage_sha256": "bfca970073d5ec639671ed329675013641161738e796259a8acb25f835f8db72",
-    "sha256": "bfca970073d5ec639671ed329675013641161738e796259a8acb25f835f8db72",
-    "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/ocr-increased-by-25-basis-points-to-3-percent"
+    "passage_sha256": "21f697846b31e30efd0c3d0e3cd1d49ba1dbef392d550aac7fde712fc88dce41",
+    "sha256": "21f697846b31e30efd0c3d0e3cd1d49ba1dbef392d550aac7fde712fc88dce41",
+    "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/reserve-bank-confirms-acting-assistant-governor-appointments"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:29+00:00",
+   "retrieved_at": "2026-12-10T19:05:57+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,7 +536,7 @@
    }
   },
   {
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -548,10 +548,10 @@
     "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/the-riksbanks-business-survey--were-seeing-an-upturn-but-its-not-quite-that-kind-of-momentum/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-09T08:42:29+00:00",
+   "retrieved_at": "2026-12-10T19:05:57+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-08",
+    "context": "2026-12-09",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-12-08, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (348 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.25. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-09, the institutional communication mood index is 57.0 out of 100 across 4 active central banks (355 official documents). Policy dispersion stands at 0.50 (elevated cross-bank policy divergence between BOE (+1.00) and FOMC (+0.00)), with non-directional regime-shift pressure at 0.91. Latest stances: FOMC neutral (+0.00); ECB hawkish (+1.00); SNB neutral (+0.00); BOE hawkish (+1.00); BEA neutral (+0.00)."
 }
