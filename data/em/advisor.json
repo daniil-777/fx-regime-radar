@@ -1,165 +1,162 @@
 {
  "universe": "em",
  "universe_label": "EM majors",
- "as_of": "2026-12-09",
- "generated_at": "2026-12-10T22:05:19Z",
- "overall_stability": 63.4,
+ "as_of": "2026-12-10",
+ "generated_at": "2026-12-11T23:01:59Z",
+ "overall_stability": 61.0,
  "overall_word": "Unsettled",
  "markets": {
   "USDMXN": {
    "label": "USD/MXN",
-   "date": "2026-12-09",
+   "date": "2026-12-10",
    "regime": "trend",
    "regime_prob": 0.999,
-   "days_in_regime": 44,
-   "change_risk_5d": 0.149,
+   "days_in_regime": 45,
+   "change_risk_5d": 0.128,
    "top_drivers": [
     "hmm_entropy",
     "vol_ratio",
     "vol_trend"
    ],
-   "anomaly_pct": 94.2,
-   "vol_20": 0.1133,
-   "vol_ratio": 0.607,
-   "corr_20": 0.274,
-   "ret_5d_pct": 1.08,
-   "stability": 70.5,
+   "anomaly_pct": 98.8,
+   "vol_20": 0.1171,
+   "vol_ratio": 0.618,
+   "corr_20": 0.328,
+   "ret_5d_pct": 1.05,
+   "stability": 66.3,
    "stability_word": "Unsettled",
    "stability_components": {
     "regime": 0.35,
-    "change_risk": 0.149,
-    "siren": 0.709,
+    "change_risk": 0.128,
+    "siren": 0.941,
     "vol_front": 0.0,
-    "entropy": 0.006
+    "entropy": 0.004
    },
    "durability": {
-    "days_in_regime": 44,
+    "days_in_regime": 45,
     "typical_days": 30.5,
     "self_prob": 0.9672,
-    "note": "regimes like this typically last about 30 days; this one is on day 44. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
-   },
-   "risk_budget": {
-    "budget": 0.7,
-    "reasons": [
-     "regime-change risk 15% is low → no reduction for change risk",
-     "siren elevated (percentile 94) → 70 %"
-    ]
-   },
-   "allocation_weight": 0.253
-  },
-  "USDBRL": {
-   "label": "USD/BRL",
-   "date": "2026-12-09",
-   "regime": "chop",
-   "regime_prob": 1.0,
-   "days_in_regime": 5,
-   "change_risk_5d": 0.079,
-   "top_drivers": [
-    "hmm_entropy",
-    "vol_ratio",
-    "vol_trend"
-   ],
-   "anomaly_pct": 92.9,
-   "vol_20": 0.1849,
-   "vol_ratio": 0.409,
-   "corr_20": 0.255,
-   "ret_5d_pct": 2.15,
-   "stability": 66.2,
-   "stability_word": "Unsettled",
-   "stability_components": {
-    "regime": 0.55,
-    "change_risk": 0.079,
-    "siren": 0.647,
-    "vol_front": 0.0,
-    "entropy": 0.002
-   },
-   "durability": {
-    "days_in_regime": 5,
-    "typical_days": 27.6,
-    "self_prob": 0.9638,
-    "note": "regimes like this typically last about 28 days; this one is on day 5. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
-   },
-   "risk_budget": {
-    "budget": 0.56,
-    "reasons": [
-     "chop regime: 80 % — directionless conditions punish conviction",
-     "regime-change risk 8% is low → no reduction for change risk",
-     "siren elevated (percentile 93) → 70 %"
-    ]
-   },
-   "allocation_weight": 0.124
-  },
-  "USDZAR": {
-   "label": "USD/ZAR",
-   "date": "2026-12-09",
-   "regime": "chop",
-   "regime_prob": 0.949,
-   "days_in_regime": 14,
-   "change_risk_5d": 0.509,
-   "top_drivers": [
-    "hmm_entropy",
-    "vol_ratio",
-    "vol_trend"
-   ],
-   "anomaly_pct": 98.2,
-   "vol_20": 0.1099,
-   "vol_ratio": 0.366,
-   "corr_20": 0.409,
-   "ret_5d_pct": 0.11,
-   "stability": 51.0,
-   "stability_word": "Stormy",
-   "stability_components": {
-    "regime": 0.547,
-    "change_risk": 0.509,
-    "siren": 0.91,
-    "vol_front": 0.0,
-    "entropy": 0.147
-   },
-   "durability": {
-    "days_in_regime": 14,
-    "typical_days": 17.7,
-    "self_prob": 0.9435,
-    "note": "regimes like this typically last about 18 days; this one is on day 14. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 30 days; this one is on day 45. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 0.0,
     "reasons": [
-     "siren stop: today looks unlike any calm day the model learnt from (anomaly percentile 98 > 98) → stand aside"
+     "siren stop: today looks unlike any calm day the model learnt from (anomaly percentile 99 > 98) → stand aside"
+    ]
+   },
+   "allocation_weight": 0.0
+  },
+  "USDBRL": {
+   "label": "USD/BRL",
+   "date": "2026-12-10",
+   "regime": "chop",
+   "regime_prob": 1.0,
+   "days_in_regime": 6,
+   "change_risk_5d": 0.047,
+   "top_drivers": [
+    "hmm_entropy",
+    "vol_trend",
+    "vol_ratio"
+   ],
+   "anomaly_pct": 98.5,
+   "vol_20": 0.1866,
+   "vol_ratio": 0.507,
+   "corr_20": 0.287,
+   "ret_5d_pct": 1.58,
+   "stability": 61.3,
+   "stability_word": "Unsettled",
+   "stability_components": {
+    "regime": 0.55,
+    "change_risk": 0.047,
+    "siren": 0.925,
+    "vol_front": 0.0,
+    "entropy": 0.002
+   },
+   "durability": {
+    "days_in_regime": 6,
+    "typical_days": 27.6,
+    "self_prob": 0.9638,
+    "note": "regimes like this typically last about 28 days; this one is on day 6. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+   },
+   "risk_budget": {
+    "budget": 0.0,
+    "reasons": [
+     "siren stop: today looks unlike any calm day the model learnt from (anomaly percentile 99 > 98) → stand aside"
+    ]
+   },
+   "allocation_weight": 0.0
+  },
+  "USDZAR": {
+   "label": "USD/ZAR",
+   "date": "2026-12-10",
+   "regime": "chop",
+   "regime_prob": 0.943,
+   "days_in_regime": 15,
+   "change_risk_5d": 0.505,
+   "top_drivers": [
+    "hmm_entropy",
+    "vol_ratio",
+    "vol_trend"
+   ],
+   "anomaly_pct": 98.8,
+   "vol_20": 0.1129,
+   "vol_ratio": 0.475,
+   "corr_20": 0.442,
+   "ret_5d_pct": -0.07,
+   "stability": 50.4,
+   "stability_word": "Stormy",
+   "stability_components": {
+    "regime": 0.547,
+    "change_risk": 0.505,
+    "siren": 0.941,
+    "vol_front": 0.0,
+    "entropy": 0.159
+   },
+   "durability": {
+    "days_in_regime": 15,
+    "typical_days": 17.7,
+    "self_prob": 0.9435,
+    "note": "regimes like this typically last about 18 days; this one is on day 15. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+   },
+   "risk_budget": {
+    "budget": 0.0,
+    "reasons": [
+     "siren stop: today looks unlike any calm day the model learnt from (anomaly percentile 99 > 98) → stand aside"
     ]
    },
    "allocation_weight": 0.0
   },
   "USDPLN": {
    "label": "USD/PLN",
-   "date": "2026-12-09",
+   "date": "2026-12-10",
    "regime": "calm",
    "regime_prob": 1.0,
-   "days_in_regime": 167,
-   "change_risk_5d": 0.034,
+   "days_in_regime": 168,
+   "change_risk_5d": 0.031,
    "top_drivers": [
     "hmm_entropy",
     "days_in_regime",
     "vol_ratio"
    ],
-   "anomaly_pct": 22.6,
-   "vol_20": 0.0658,
-   "vol_ratio": 1.383,
-   "corr_20": 0.095,
-   "ret_5d_pct": 0.3,
-   "stability": 95.5,
+   "anomaly_pct": 69.5,
+   "vol_20": 0.0633,
+   "vol_ratio": 1.506,
+   "corr_20": 0.17,
+   "ret_5d_pct": -0.06,
+   "stability": 94.3,
    "stability_word": "Fair",
    "stability_components": {
     "regime": 0.0,
-    "change_risk": 0.034,
+    "change_risk": 0.031,
     "siren": 0.0,
-    "vol_front": 0.256,
-    "entropy": 0.001
+    "vol_front": 0.337,
+    "entropy": 0.0
    },
    "durability": {
-    "days_in_regime": 167,
+    "days_in_regime": 168,
     "typical_days": 36.5,
     "self_prob": 0.9726,
-    "note": "regimes like this typically last about 37 days; this one is on day 167. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 37 days; this one is on day 168. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 1.0,
@@ -167,39 +164,39 @@
      "regime-change risk 3% is low → no reduction for change risk"
     ]
    },
-   "allocation_weight": 0.623
+   "allocation_weight": 1.0
   },
   "USDRUB": {
    "label": "USD/RUB",
-   "date": "2026-12-09",
+   "date": "2026-12-10",
    "regime": "crisis",
-   "regime_prob": 0.933,
-   "days_in_regime": 2,
-   "change_risk_5d": 0.181,
+   "regime_prob": 0.932,
+   "days_in_regime": 3,
+   "change_risk_5d": 0.215,
    "top_drivers": [
-    "days_in_regime",
     "hmm_entropy",
+    "days_in_regime",
     "regime_crisis"
    ],
    "anomaly_pct": 100.0,
-   "vol_20": 0.2422,
-   "vol_ratio": 1.716,
-   "corr_20": 0.017,
-   "ret_5d_pct": -0.12,
-   "stability": 33.6,
+   "vol_20": 0.2439,
+   "vol_ratio": 1.727,
+   "corr_20": 0.041,
+   "ret_5d_pct": -1.08,
+   "stability": 32.8,
    "stability_word": "Severe",
    "stability_components": {
-    "regime": 0.967,
-    "change_risk": 0.181,
+    "regime": 0.966,
+    "change_risk": 0.215,
     "siren": 1.0,
-    "vol_front": 0.477,
-    "entropy": 0.177
+    "vol_front": 0.485,
+    "entropy": 0.18
    },
    "durability": {
-    "days_in_regime": 2,
+    "days_in_regime": 3,
     "typical_days": 33.8,
     "self_prob": 0.9705,
-    "note": "regimes like this typically last about 34 days; this one is on day 2. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 34 days; this one is on day 3. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 0.0,

@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-10T22:04:11Z",
- "as_of": "2026-12-09",
+ "generated_at_utc": "2026-12-11T23:00:26Z",
+ "as_of": "2026-12-10",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9999763138404704,
-   "days_in_regime": 161,
+   "regime_prob": 0.9999983278156092,
+   "days_in_regime": 162,
    "table": {
     "calm": {
      "n": 766,
@@ -68,21 +68,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: FOMC is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.028799356294817925,
+    "change_risk_5d": 0.026885184102912487,
     "risk_lo": 0.0,
-    "risk_hi": 0.5216470883316953,
+    "risk_hi": 0.5197329161397899,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": 0,
-    "next_event": "FOMC"
+    "next_event": "SNB"
    }
   },
   "GBPUSD": {
-   "current_regime": "chop",
-   "regime_prob": 0.6208889627479787,
-   "days_in_regime": 12,
+   "current_regime": "calm",
+   "regime_prob": 0.9817413173812778,
+   "days_in_regime": 1,
    "table": {
     "calm": {
      "n": 486,
@@ -125,22 +125,22 @@
     "es_99": 0.060389176000417176,
     "fallback": false
    },
-   "light": "hedge",
-   "light_reason": "Change risk 55% is at or above the train-era 80th percentile (31%) and the interval on it is wide (1.00); conditions are unstable \u2014 lock in a larger share now. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light": "ladder",
+   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.554460874493723,
+    "change_risk_5d": 0.05303016814465818,
     "risk_lo": 0.0,
-    "risk_hi": 1.0,
+    "risk_hi": 0.5458779001815356,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": 0,
-    "next_event": "FOMC"
+    "next_event": "SNB"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.999973050357835,
-   "days_in_regime": 206,
+   "regime_prob": 0.9999742329545793,
+   "days_in_regime": 207,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: change risk 13% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.1324687192300577,
+    "change_risk_5d": 0.07439800628493584,
     "risk_lo": 0.0,
-    "risk_hi": 0.6253164512669351,
+    "risk_hi": 0.5672457383218132,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": 0,
-    "next_event": "FOMC"
+    "next_event": "SNB"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0866022109985352,
-  "USDCHF": 0.8558099865913391,
-  "GBPUSD": 1.301642656326294,
-  "EURCHF": 0.9299250236247758,
-  "GBPCHF": 1.1139587842573206,
-  "EURGBP": 0.8347930253494606
+  "EURUSD": 1.0892059803009033,
+  "USDCHF": 0.853410005569458,
+  "GBPUSD": 1.3050400018692017,
+  "EURCHF": 0.9295392817148809,
+  "GBPCHF": 1.1137341952635609,
+  "EURGBP": 0.8346150146668604
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

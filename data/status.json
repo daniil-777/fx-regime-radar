@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-10T22:04:11Z",
- "data_through": "2026-12-09",
+ "generated_at_utc": "2026-12-11T23:00:25Z",
+ "data_through": "2026-12-10",
  "window_days": 60,
  "train_end": "2016-12-31",
  "thresholds": {
@@ -10,15 +10,15 @@
  },
  "features": {
   "ret_1d": {
-   "psi": 0.4681,
+   "psi": 0.5501,
    "status": "watch",
    "textbook": "drifted",
    "train_p75": 0.362,
    "train_p95": 1.1044,
-   "ks": 0.1208
+   "ks": 0.1264
   },
   "vol_20": {
-   "psi": 6.1096,
+   "psi": 6.1031,
    "status": "watch",
    "textbook": "drifted",
    "train_p75": 4.8073,
@@ -26,7 +26,7 @@
    "ks": 0.7654
   },
   "vol_60": {
-   "psi": 7.0089,
+   "psi": 7.0177,
    "status": "watch",
    "textbook": "drifted",
    "train_p75": 6.8192,
@@ -34,15 +34,15 @@
    "ks": 0.8104
   },
   "vol_ratio": {
-   "psi": 0.125,
+   "psi": 0.1451,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 0.8669,
    "train_p95": 1.5875,
-   "ks": 0.0904
+   "ks": 0.0966
   },
   "mom_20": {
-   "psi": 0.43,
+   "psi": 0.4445,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 2.1396,
@@ -50,15 +50,15 @@
    "ks": 0.2016
   },
   "rng_hl": {
-   "psi": 3.7047,
+   "psi": 3.679,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 4.9967,
    "train_p95": 7.3938,
-   "ks": 0.6099
+   "ks": 0.6043
   },
   "corr_20": {
-   "psi": 1.0401,
+   "psi": 1.0376,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 4.2659,
@@ -66,15 +66,15 @@
    "ks": 0.1657
   },
   "ret_5d_abs": {
-   "psi": 0.2647,
+   "psi": 0.2773,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 0.7999,
    "train_p95": 1.704,
-   "ks": 0.1886
+   "ks": 0.2053
   },
   "hmm_entropy": {
-   "psi": 1.0057,
+   "psi": 1.0247,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 2.3642,
@@ -84,19 +84,19 @@
  },
  "hmm": {
   "EURUSD": {
-   "recent_mean_loglik": -2.5658,
+   "recent_mean_loglik": -2.5515,
    "train_p5": -4.6772,
    "train_median": -2.5773,
    "stale": false
   },
   "USDCHF": {
-   "recent_mean_loglik": -2.0588,
+   "recent_mean_loglik": -2.027,
    "train_p5": -4.5383,
    "train_median": -2.2732,
    "stale": false
   },
   "GBPUSD": {
-   "recent_mean_loglik": -2.3973,
+   "recent_mean_loglik": -2.4008,
    "train_p5": -5.1915,
    "train_median": -2.4399,
    "stale": false
@@ -105,5 +105,5 @@
  "drifted_features": [],
  "stale_pairs": [],
  "model_stale": false,
- "worst_psi": 7.0089
+ "worst_psi": 7.0177
 }
