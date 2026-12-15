@@ -1,107 +1,107 @@
 {
   "USDMXN": {
-    "text": "USD/MXN is in a trending regime (trend) with 100% confidence, now on day 45 of this regime. The model puts the chance of a regime change within five trading days at 13%, which is low, driven mainly by how unsure the regime model is, how fast volatility is rising and the direction of volatility. Today looks highly unusual compared with calm history (anomaly percentile 99); the closest historical match is 2016-05-24.",
-    "generated_at": "2026-12-11T23:01:58Z",
+    "text": "USD/MXN is in a trending regime (trend) with 100% confidence, now on day 47 of this regime. The model puts the chance of a regime change within five trading days at 8%, which is low, driven mainly by how unsure the regime model is, how fast volatility is rising and the direction of volatility. Today looks highly unusual compared with calm history (anomaly percentile 100); the closest historical match is 2006-06-06.",
+    "generated_at": "2026-12-15T00:48:46Z",
     "source": "template",
     "stats": {
       "pair": "USDMXN",
-      "date": "2026-12-10",
+      "date": "2026-12-14",
       "regime": "trend",
       "regime_prob": 0.999,
-      "days_in_regime": 45,
-      "change_risk_5d": 0.128,
+      "days_in_regime": 47,
+      "change_risk_5d": 0.083,
       "top_drivers": [
         "hmm_entropy",
         "vol_ratio",
         "vol_trend"
       ],
-      "anomaly_pct": 98.8,
-      "nearest_neighbor_date": "2016-05-24",
-      "ret_5d_pct": 1.05
+      "anomaly_pct": 100.0,
+      "nearest_neighbor_date": "2006-06-06",
+      "ret_5d_pct": 0.44
     }
   },
   "USDBRL": {
-    "text": "USD/BRL is in a choppy regime (chop) with 100% confidence, now on day 6 of this regime. The model puts the chance of a regime change within five trading days at 5%, which is low, driven mainly by how unsure the regime model is, the direction of volatility and how fast volatility is rising. Today looks highly unusual compared with calm history (anomaly percentile 98); the closest historical match is 2015-12-18.",
-    "generated_at": "2026-12-11T23:01:58Z",
+    "text": "USD/BRL is in a choppy regime (chop) with 100% confidence, now on day 8 of this regime. The model puts the chance of a regime change within five trading days at 7%, which is low, driven mainly by how unsure the regime model is, the direction of volatility and recent volatility. Today looks highly unusual compared with calm history (anomaly percentile 100); the closest historical match is 2011-11-17.",
+    "generated_at": "2026-12-15T00:48:46Z",
     "source": "template",
     "stats": {
       "pair": "USDBRL",
-      "date": "2026-12-10",
+      "date": "2026-12-14",
       "regime": "chop",
-      "regime_prob": 1.0,
-      "days_in_regime": 6,
-      "change_risk_5d": 0.047,
+      "regime_prob": 0.999,
+      "days_in_regime": 8,
+      "change_risk_5d": 0.069,
       "top_drivers": [
         "hmm_entropy",
         "vol_trend",
-        "vol_ratio"
+        "vol_20"
       ],
-      "anomaly_pct": 98.5,
-      "nearest_neighbor_date": "2015-12-18",
-      "ret_5d_pct": 1.58
+      "anomaly_pct": 99.7,
+      "nearest_neighbor_date": "2011-11-17",
+      "ret_5d_pct": 0.76
     }
   },
   "USDZAR": {
-    "text": "USD/ZAR is in a choppy regime (chop) with 94% confidence, now on day 15 of this regime. The model puts the chance of a regime change within five trading days at 50%, which is elevated, driven mainly by how unsure the regime model is, how fast volatility is rising and the direction of volatility. Today looks highly unusual compared with calm history (anomaly percentile 99); the closest historical match is 2015-06-17.",
-    "generated_at": "2026-12-11T23:01:58Z",
+    "text": "USD/ZAR is in a choppy regime (chop) with 100% confidence, now on day 17 of this regime. The model puts the chance of a regime change within five trading days at 23%, which is moderate, driven mainly by how long the current regime has lasted, how unsure the regime model is and how fast volatility is rising. Today looks highly unusual compared with calm history (anomaly percentile 99); the closest historical match is 2014-06-09.",
+    "generated_at": "2026-12-15T00:48:46Z",
     "source": "template",
     "stats": {
       "pair": "USDZAR",
-      "date": "2026-12-10",
+      "date": "2026-12-14",
       "regime": "chop",
-      "regime_prob": 0.943,
-      "days_in_regime": 15,
-      "change_risk_5d": 0.505,
+      "regime_prob": 0.998,
+      "days_in_regime": 17,
+      "change_risk_5d": 0.232,
       "top_drivers": [
+        "days_in_regime",
         "hmm_entropy",
-        "vol_ratio",
-        "vol_trend"
+        "vol_ratio"
       ],
-      "anomaly_pct": 98.8,
-      "nearest_neighbor_date": "2015-06-17",
-      "ret_5d_pct": -0.07
+      "anomaly_pct": 99.4,
+      "nearest_neighbor_date": "2014-06-09",
+      "ret_5d_pct": 0.32
     }
   },
   "USDPLN": {
-    "text": "USD/PLN is in a calm regime (calm) with 100% confidence, now on day 168 of this regime. The model puts the chance of a regime change within five trading days at 3%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and how fast volatility is rising. Nothing looks unusual today compared with calm history (anomaly percentile 70).",
-    "generated_at": "2026-12-11T23:01:58Z",
+    "text": "USD/PLN is in a trending regime (trend) with 97% confidence, now on day 2 of this regime. The model puts the chance of a regime change within five trading days at 10%, which is low, driven mainly by how long the current regime has lasted, how unsure the regime model is and how fast volatility is rising. Today looks somewhat unusual compared with calm history (anomaly percentile 98); the closest historical match is 2014-09-08.",
+    "generated_at": "2026-12-15T00:48:46Z",
     "source": "template",
     "stats": {
       "pair": "USDPLN",
-      "date": "2026-12-10",
-      "regime": "calm",
-      "regime_prob": 1.0,
-      "days_in_regime": 168,
-      "change_risk_5d": 0.031,
+      "date": "2026-12-14",
+      "regime": "trend",
+      "regime_prob": 0.972,
+      "days_in_regime": 2,
+      "change_risk_5d": 0.105,
       "top_drivers": [
-        "hmm_entropy",
         "days_in_regime",
+        "hmm_entropy",
         "vol_ratio"
       ],
-      "anomaly_pct": 69.5,
-      "nearest_neighbor_date": "2014-10-03",
-      "ret_5d_pct": -0.06
+      "anomaly_pct": 97.6,
+      "nearest_neighbor_date": "2014-09-08",
+      "ret_5d_pct": 0.73
     }
   },
   "USDRUB": {
-    "text": "USD/RUB is in a crisis regime (crisis) with 93% confidence, now on day 3 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by how unsure the regime model is, how long the current regime has lasted and being in a crisis regime. Today looks highly unusual compared with calm history (anomaly percentile 100); the closest historical match is 2015-11-03.",
-    "generated_at": "2026-12-11T23:01:58Z",
+    "text": "USD/RUB is in a crisis regime (crisis) with 100% confidence, now on day 5 of this regime. The model puts the chance of a regime change within five trading days at 8%, which is low, driven mainly by how unsure the regime model is, how fast volatility is rising and being in a crisis regime. Today looks highly unusual compared with calm history (anomaly percentile 100); the closest historical match is 2015-10-29.",
+    "generated_at": "2026-12-15T00:48:46Z",
     "source": "template",
     "stats": {
       "pair": "USDRUB",
-      "date": "2026-12-10",
+      "date": "2026-12-14",
       "regime": "crisis",
-      "regime_prob": 0.932,
-      "days_in_regime": 3,
-      "change_risk_5d": 0.215,
+      "regime_prob": 0.999,
+      "days_in_regime": 5,
+      "change_risk_5d": 0.084,
       "top_drivers": [
         "hmm_entropy",
-        "days_in_regime",
+        "vol_ratio",
         "regime_crisis"
       ],
       "anomaly_pct": 100.0,
-      "nearest_neighbor_date": "2015-11-03",
-      "ret_5d_pct": -1.08
+      "nearest_neighbor_date": "2015-10-29",
+      "ret_5d_pct": 0.02
     }
   }
 }

@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-11T23:00:26Z",
- "as_of": "2026-12-10",
+ "generated_at_utc": "2026-12-15T00:47:35Z",
+ "as_of": "2026-12-14",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9999983278156092,
-   "days_in_regime": 162,
+   "regime_prob": 0.9752192585377504,
+   "days_in_regime": 164,
    "table": {
     "calm": {
      "n": 766,
@@ -68,21 +68,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: change risk 35% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 1/3: 1/3 \u2014 likely a one-day spike; one voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.026885184102912487,
+    "change_risk_5d": 0.35357913543577285,
     "risk_lo": 0.0,
-    "risk_hi": 0.5197329161397899,
-    "agreement": 0,
-    "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "SNB"
+    "risk_hi": 0.8464268674726503,
+    "agreement": 1,
+    "consensus_text": "1/3 \u2014 likely a one-day spike; one voter sees stress",
+    "days_to_next_event": 3,
+    "next_event": "BOE"
    }
   },
   "GBPUSD": {
-   "current_regime": "calm",
-   "regime_prob": 0.9817413173812778,
-   "days_in_regime": 1,
+   "current_regime": "chop",
+   "regime_prob": 0.8026475660626373,
+   "days_in_regime": 2,
    "table": {
     "calm": {
      "n": 486,
@@ -126,21 +126,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 1/3: 1/3 \u2014 likely a one-day spike; one voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.05303016814465818,
+    "change_risk_5d": 0.12351418249017819,
     "risk_lo": 0.0,
-    "risk_hi": 0.5458779001815356,
-    "agreement": 0,
-    "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "SNB"
+    "risk_hi": 0.9058053997180344,
+    "agreement": 1,
+    "consensus_text": "1/3 \u2014 likely a one-day spike; one voter sees stress",
+    "days_to_next_event": 3,
+    "next_event": "BOE"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.9999742329545793,
-   "days_in_regime": 207,
+   "regime_prob": 0.9999358313500115,
+   "days_in_regime": 209,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: SNB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: BOE is 3 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 1/3: 1/3 \u2014 likely a one-day spike; one voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.07439800628493584,
+    "change_risk_5d": 0.0523553539470105,
     "risk_lo": 0.0,
-    "risk_hi": 0.5672457383218132,
-    "agreement": 0,
-    "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 0,
-    "next_event": "SNB"
+    "risk_hi": 0.5452030859838879,
+    "agreement": 1,
+    "consensus_text": "1/3 \u2014 likely a one-day spike; one voter sees stress",
+    "days_to_next_event": 3,
+    "next_event": "BOE"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0892059803009033,
-  "USDCHF": 0.853410005569458,
-  "GBPUSD": 1.3050400018692017,
-  "EURCHF": 0.9295392817148809,
-  "GBPCHF": 1.1137341952635609,
-  "EURGBP": 0.8346150146668604
+  "EURUSD": 1.0784927606582642,
+  "USDCHF": 0.8626199960708618,
+  "GBPUSD": 1.2917225360870361,
+  "EURCHF": 0.9303294209614847,
+  "GBPCHF": 1.1142656890040428,
+  "EURGBP": 0.8349260236066637
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

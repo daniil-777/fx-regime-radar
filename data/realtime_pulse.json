@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-14",
   "data_health": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-14",
     "counts": {
       "degraded": 0,
       "healthy": 9,
@@ -18,15 +18,15 @@
         "exists": true,
         "first_date": "2004-01-02",
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-11",
         "max_gap_days": 4,
         "n_gaps_over_limit": 0,
         "name": "DGS2",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-11",
+        "pit_ready_through": "2026-12-12",
         "provider": "fred",
-        "row_count": 5739,
-        "staleness_days": 0,
+        "row_count": 5740,
+        "staleness_days": 3,
         "status": "healthy"
       },
       "DTWEXBGS": {
@@ -36,15 +36,15 @@
         "exists": true,
         "first_date": "2006-01-02",
         "issues": [],
-        "last_date": "2026-12-04",
+        "last_date": "2026-12-11",
         "max_gap_days": 7,
         "n_gaps_over_limit": 0,
         "name": "DTWEXBGS",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-12",
+        "pit_ready_through": "2026-12-19",
         "provider": "fred",
-        "row_count": 5245,
-        "staleness_days": 6,
+        "row_count": 5250,
+        "staleness_days": 3,
         "status": "healthy"
       },
       "USEPUINDXD": {
@@ -54,15 +54,15 @@
         "exists": true,
         "first_date": "2004-01-01",
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-13",
         "max_gap_days": 1,
         "n_gaps_over_limit": 0,
         "name": "USEPUINDXD",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-11",
+        "pit_ready_through": "2026-12-14",
         "provider": "fred",
-        "row_count": 8380,
-        "staleness_days": 0,
+        "row_count": 8383,
+        "staleness_days": 1,
         "status": "healthy"
       },
       "VIXCLS": {
@@ -72,15 +72,15 @@
         "exists": true,
         "first_date": "2004-01-02",
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-11",
         "max_gap_days": 5,
         "n_gaps_over_limit": 0,
         "name": "VIXCLS",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-11",
+        "pit_ready_through": "2026-12-12",
         "provider": "fred",
-        "row_count": 5807,
-        "staleness_days": 0,
+        "row_count": 5808,
+        "staleness_days": 3,
         "status": "healthy"
       },
       "cb_statements": {
@@ -98,7 +98,7 @@
         "pit_ready_through": "2026-12-10",
         "provider": "central_bank_official",
         "row_count": 193,
-        "staleness_days": 0,
+        "staleness_days": 4,
         "status": "healthy"
       },
       "cftc_cot_eur": {
@@ -116,7 +116,7 @@
         "pit_ready_through": "2026-12-11",
         "provider": "cftc_tff",
         "row_count": 1070,
-        "staleness_days": 2,
+        "staleness_days": 6,
         "status": "healthy"
       },
       "eurchf_context": {
@@ -126,14 +126,14 @@
         "exists": true,
         "first_date": "2004-01-01",
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-14",
         "max_gap_days": 26,
         "n_gaps_over_limit": 0,
         "name": "eurchf_context",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-10",
+        "pit_ready_through": "2026-12-14",
         "provider": "yahoo_finance",
-        "row_count": 5953,
+        "row_count": 5955,
         "staleness_days": 0,
         "status": "healthy"
       },
@@ -144,14 +144,14 @@
         "exists": true,
         "first_date": null,
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-14",
         "max_gap_days": 0,
         "n_gaps_over_limit": 0,
         "name": "frankfurter_ecb",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-10",
+        "pit_ready_through": "2026-12-14",
         "provider": "frankfurter_ecb",
-        "row_count": 1532,
+        "row_count": 1528,
         "staleness_days": 0,
         "status": "healthy"
       },
@@ -162,159 +162,155 @@
         "exists": true,
         "first_date": "2005-01-03",
         "issues": [],
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-14",
         "max_gap_days": 18,
         "n_gaps_over_limit": 0,
         "name": "yahoo_ohlc",
         "null_violations": 0,
-        "pit_ready_through": "2026-12-10",
+        "pit_ready_through": "2026-12-14",
         "provider": "yahoo_finance",
-        "row_count": 17089,
+        "row_count": 17095,
         "staleness_days": 0,
         "status": "healthy"
       }
     }
   },
-  "data_through": "2026-12-10",
+  "data_through": "2026-12-14",
   "disclaimer": "Educational tool. Not investment advice.",
   "doc_mood": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-14",
     "composite": {
       "active_banks": 4,
-      "aggregate_tone": 0.40950225053620315,
+      "aggregate_tone": 0.0,
       "bank_surprises": {
-        "BOE": 1.0,
+        "BOE": -0.25,
         "ECB": -0.25,
         "FOMC": 0.0,
-        "SNB": 0.639406
+        "SNB": -0.159502
       },
       "bank_tones": {
-        "BOE": 1.0,
+        "BOE": 0.0,
         "ECB": 0.0,
         "FOMC": 0.0,
-        "SNB": 0.638009
+        "SNB": 0.0
       },
-      "date": "2026-12-10",
-      "mean_abs_surprise": 0.4723514116451515,
-      "mood_index": 53.56112524561961,
-      "policy_dispersion": 0.42903586934304144,
-      "regime_shift_pressure": 0.8766293307535792,
-      "uncertainty_pulse": 0.39934727643513124
+      "date": "2026-12-14",
+      "mean_abs_surprise": 0.16487556175905083,
+      "mood_index": 38.00017692259517,
+      "policy_dispersion": 0.0,
+      "regime_shift_pressure": 0.4385299391286184,
+      "uncertainty_pulse": 0.35453534084906213
     },
     "disclaimer": "Educational tool. Not investment advice.",
     "dispersion_alert": {
-      "level": "elevated",
-      "message": "Policy dispersion stands at 0.43 (elevated cross-bank policy divergence between BOE (+1.00) and ECB (+0.00)), with non-directional regime-shift pressure at 0.88.",
-      "policy_dispersion": 0.429036,
-      "tone_spread": 1.0,
+      "level": "low",
+      "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.44.",
+      "policy_dispersion": 0.0,
+      "tone_spread": 0.0,
       "widest_pair": [
-        "BOE",
-        "ECB"
+        "SNB",
+        "BOE"
       ]
     },
     "institutions": [
       {
-        "artifact_path": "data/docs/FOMC_2026-12-09_2da7b68c.json",
-        "doc_id": "FOMC_2026-12-09_2da7b68c",
-        "doc_type": "press_release",
+        "artifact_path": "data/docs/FOMC_2026-12-11_4385d16c.json",
+        "doc_id": "FOMC_2026-12-11_4385d16c",
+        "doc_type": "speech",
         "domain": "federalreserve.gov",
-        "effective_date": "2026-12-09",
+        "effective_date": "2026-12-11",
         "institution": "FOMC",
         "institution_name": "Federal Reserve (FOMC)",
         "policy_horizons": [],
-        "published_at": "2026-12-09T19:00:00+00:00",
-        "quote_sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
+        "published_at": "2026-12-11T19:15:00+00:00",
+        "quote_sha256": "4385d16caef76e8f8f3a40f7ced4cd276a09e63c9515d915e193b7b86c80dc6e",
         "rate_level_pct": null,
         "rate_move_bps": null,
         "rate_range_pct": null,
-        "sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
+        "sha256": "4385d16caef76e8f8f3a40f7ced4cd276a09e63c9515d915e193b7b86c80dc6e",
         "stance_label": "neutral",
         "stress_score": 0.0,
-        "summary_line": "FOMC (2026-12-09): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+        "summary_line": "FOMC (2026-12-11): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
         "surprise": 0.0,
         "tone": 0.0,
         "uncertainty": 0.0,
-        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
-        "verbatim_quote": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+        "url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm",
+        "verbatim_quote": "Speech At the New York Association for Business Economics, New York, New York",
         "vote_split": null
       },
       {
-        "artifact_path": "data/docs/ECB_2026-12-10_45715fb3.json",
-        "doc_id": "ECB_2026-12-10_45715fb3",
+        "artifact_path": "data/docs/ECB_2026-12-14_6fcea712.json",
+        "doc_id": "ECB_2026-12-14_6fcea712",
         "doc_type": "press_release",
         "domain": "ecb.europa.eu",
-        "effective_date": "2026-12-10",
+        "effective_date": "2026-12-14",
         "institution": "ECB",
         "institution_name": "European Central Bank",
         "policy_horizons": [],
-        "published_at": "2026-12-10T08:00:00+01:00",
-        "quote_sha256": "45715fb35cb0b10faa16f74738e6967eb27664313397d8fa5b99b54ea89b01c6",
+        "published_at": "2026-12-14T17:40:00+01:00",
+        "quote_sha256": "6fcea71281f80da40dc137401358c2717877cb6a4328a10a98094b417fe27ec1",
         "rate_level_pct": null,
         "rate_move_bps": null,
         "rate_range_pct": null,
-        "sha256": "45715fb35cb0b10faa16f74738e6967eb27664313397d8fa5b99b54ea89b01c6",
+        "sha256": "6fcea71281f80da40dc137401358c2717877cb6a4328a10a98094b417fe27ec1",
         "stance_label": "neutral",
         "stress_score": 0.0,
-        "summary_line": "ECB (2026-12-10): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
+        "summary_line": "ECB (2026-12-14): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
         "surprise": -0.25,
         "tone": 0.0,
         "uncertainty": 0.0,
-        "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261209~58445ec832.en.html",
-        "verbatim_quote": "Frank Elderson: Interview with Milano Finanza",
+        "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261214~b573aaf2f2.en.html",
+        "verbatim_quote": "ECB selects design for new euro banknotes",
         "vote_split": null
       },
       {
-        "artifact_path": "data/cb/SNB_2026-12-10.json",
-        "doc_id": "SNB_2026-12-10",
-        "doc_type": "monetary_policy_statement",
+        "artifact_path": "data/docs/SNB_2026-12-14_4448467a.json",
+        "doc_id": "SNB_2026-12-14_4448467a",
+        "doc_type": "press_release",
         "domain": "snb.ch",
-        "effective_date": "2026-12-10",
+        "effective_date": "2026-12-14",
         "institution": "SNB",
         "institution_name": "Swiss National Bank",
-        "policy_horizons": [
-          "medium-term",
-          "over the medium term",
-          "in the medium term"
-        ],
-        "published_at": "2026-12-10T09:30:00+01:00",
-        "quote_sha256": "e96f8c3c23b3aff51b1d38814447802fa1b83bb2e3a267bf5a7c40bf2333c104",
-        "rate_level_pct": 0.0,
-        "rate_move_bps": null,
-        "rate_range_pct": null,
-        "sha256": "6656dffca57dfbce0db9a0836571cd3fbb164f423d230be0a96bc27b011fed5e",
-        "stance_label": "hawkish",
-        "stress_score": 0.0,
-        "summary_line": "SNB (2026-12-10): hawkish stance at +0.64, surprise +0.64, uncertainty 0.023 (policy rate 0.00%).",
-        "surprise": 0.639406,
-        "tone": 0.638009009478146,
-        "uncertainty": 0.02342742513254048,
-        "url": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20261210",
-        "verbatim_quote": "The Swiss economy is likely to move largely in step with the global economy over the coming quarters. The SNB expects growth of 1.7% for 2026. It continues to forecast growth of around 1.5% for 2027.",
-        "vote_split": null
-      },
-      {
-        "artifact_path": "data/docs/BOE_2026-12-09_6dd50676.json",
-        "doc_id": "BOE_2026-12-09_6dd50676",
-        "doc_type": "press_release",
-        "domain": "bankofengland.co.uk",
-        "effective_date": "2026-12-09",
-        "institution": "BOE",
-        "institution_name": "Bank of England",
         "policy_horizons": [],
-        "published_at": "2026-12-09T15:00:00+00:00",
-        "quote_sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
+        "published_at": "2026-12-14T08:30:00+00:00",
+        "quote_sha256": "4448467a265cdaa8e1f3d8bc5ea056087007722cc2d0b17ddc6d724d342711c6",
         "rate_level_pct": null,
         "rate_move_bps": null,
         "rate_range_pct": null,
-        "sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
-        "stance_label": "hawkish",
+        "sha256": "4448467a265cdaa8e1f3d8bc5ea056087007722cc2d0b17ddc6d724d342711c6",
+        "stance_label": "neutral",
         "stress_score": 0.0,
-        "summary_line": "BOE (2026-12-09): hawkish stance at +1.00, surprise +1.00, uncertainty 0.000.",
-        "surprise": 1.0,
-        "tone": 0.9999999926666667,
+        "summary_line": "SNB (2026-12-14): neutral stance at +0.00, surprise -0.16, uncertainty 0.000.",
+        "surprise": -0.159502,
+        "tone": 0.0,
         "uncertainty": 0.0,
-        "url": "https://www.bankofengland.co.uk/news/2026/december/first-meeting-of-the-systemic-resilience-council",
-        "verbatim_quote": "The Systemic Resilience Council brings together authorities and industry leaders to strengthen the cyber and operational resilience of the UK financial system.",
+        "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261214",
+        "verbatim_quote": "2026-12-14 - SNB adjusts remuneration of sight deposits",
+        "vote_split": null
+      },
+      {
+        "artifact_path": "data/docs/BOE_2026-12-11_de522910.json",
+        "doc_id": "BOE_2026-12-11_de522910",
+        "doc_type": "speech",
+        "domain": "bankofengland.co.uk",
+        "effective_date": "2026-12-11",
+        "institution": "BOE",
+        "institution_name": "Bank of England",
+        "policy_horizons": [],
+        "published_at": "2026-12-11T10:00:00+00:00",
+        "quote_sha256": "de522910fac8c409d61fdbbe16097b8d76bf94ce1d24ecfc071bb8884416c908",
+        "rate_level_pct": null,
+        "rate_move_bps": null,
+        "rate_range_pct": null,
+        "sha256": "de522910fac8c409d61fdbbe16097b8d76bf94ce1d24ecfc071bb8884416c908",
+        "stance_label": "neutral",
+        "stress_score": 0.0,
+        "summary_line": "BOE (2026-12-11): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
+        "surprise": -0.25,
+        "tone": 0.0,
+        "uncertainty": 0.0,
+        "url": "https://www.bankofengland.co.uk/speech/2026/december/victoria-cleland-cls-fx-market-leaders-shaping-fx-event-london",
+        "verbatim_quote": "Given at CLS FX Market Leaders Shaping FX event, London",
         "vote_split": null
       },
       {
@@ -343,28 +339,28 @@
         "vote_split": null
       },
       {
-        "artifact_path": "data/docs/BIS_2026-12-10_fd08000a.json",
-        "doc_id": "BIS_2026-12-10_fd08000a",
+        "artifact_path": "data/docs/BIS_2026-12-11_fbe913c9.json",
+        "doc_id": "BIS_2026-12-11_fbe913c9",
         "doc_type": "speech",
         "domain": "bis.org",
-        "effective_date": "2026-12-10",
+        "effective_date": "2026-12-11",
         "institution": "BIS",
         "institution_name": "Bank for International Settlements",
         "policy_horizons": [],
-        "published_at": "2026-12-10T00:00:00+00:00",
-        "quote_sha256": "fd08000a996313abe887b5a77a76b9666901ef7e77af45c0c0e3bca35e946db5",
+        "published_at": "2026-12-11T00:00:00+00:00",
+        "quote_sha256": "fbe913c9231815ebc480330bdfe42e35925e68143b27074051de886e890005cd",
         "rate_level_pct": null,
         "rate_move_bps": null,
         "rate_range_pct": null,
-        "sha256": "fd08000a996313abe887b5a77a76b9666901ef7e77af45c0c0e3bca35e946db5",
+        "sha256": "fbe913c9231815ebc480330bdfe42e35925e68143b27074051de886e890005cd",
         "stance_label": "neutral",
         "stress_score": 0.0,
-        "summary_line": "BIS (2026-12-10): neutral stance at +0.00, uncertainty 0.000.",
+        "summary_line": "BIS (2026-12-11): neutral stance at +0.00, uncertainty 0.000.",
         "surprise": null,
         "tone": 0.0,
         "uncertainty": 0.0,
-        "url": "https://www.bis.org/speeches/20261210-japans-economy-and-monetary-policy",
-        "verbatim_quote": "Speech by Mr Kazuo Ueda, Governor of the Bank of Japan, at a meeting with business leaders, Nagoya, 30 November 2026.",
+        "url": "https://www.bis.org/speeches/20261211-closing-remarks-quantum-transition",
+        "verbatim_quote": "Closing remarks by Mr Denis Beau, First Deputy Governor of the Bank of France and Delegated Chairman of the Prudential Supervision and Resolution Authority (ACPR), at the “The quantum transition”, Paris, 27 November 2026.",
         "vote_split": null
       },
       {
@@ -468,22 +464,22 @@
         "vote_split": null
       }
     ],
-    "n_documents": 371,
+    "n_documents": 383,
     "provenance": [
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "published communication mood reading",
         "kind": "artifact_cell",
         "locator": {
           "active_banks": 4,
           "artifact": "data/cb_features.parquet",
-          "date": "2026-12-10"
+          "date": "2026-12-14"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:40Z",
+        "retrieved_at": "2026-12-15T00:49:05Z",
         "source_tier": "published_artifact",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -493,22 +489,22 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
-          "artifact": "data/docs/FOMC_2026-12-09_2da7b68c.json",
-          "doc_id": "FOMC_2026-12-09_2da7b68c",
+          "artifact": "data/docs/FOMC_2026-12-11_4385d16c.json",
+          "doc_id": "FOMC_2026-12-11_4385d16c",
           "institution": "FOMC",
-          "passage_sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
-          "sha256": "2da7b68c2e563cb31fc8762bc54e84e0ccfb0734ca0b6be3c25b268a0e514c74",
-          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm"
+          "passage_sha256": "4385d16caef76e8f8f3a40f7ced4cd276a09e63c9515d915e193b7b86c80dc6e",
+          "sha256": "4385d16caef76e8f8f3a40f7ced4cd276a09e63c9515d915e193b7b86c80dc6e",
+          "url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:32+00:00",
+        "retrieved_at": "2026-12-15T00:48:57+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -518,22 +514,22 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
-          "artifact": "data/docs/ECB_2026-12-10_45715fb3.json",
-          "doc_id": "ECB_2026-12-10_45715fb3",
+          "artifact": "data/docs/ECB_2026-12-14_6fcea712.json",
+          "doc_id": "ECB_2026-12-14_6fcea712",
           "institution": "ECB",
-          "passage_sha256": "45715fb35cb0b10faa16f74738e6967eb27664313397d8fa5b99b54ea89b01c6",
-          "sha256": "45715fb35cb0b10faa16f74738e6967eb27664313397d8fa5b99b54ea89b01c6",
-          "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261209~58445ec832.en.html"
+          "passage_sha256": "6fcea71281f80da40dc137401358c2717877cb6a4328a10a98094b417fe27ec1",
+          "sha256": "6fcea71281f80da40dc137401358c2717877cb6a4328a10a98094b417fe27ec1",
+          "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261214~b573aaf2f2.en.html"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:33+00:00",
+        "retrieved_at": "2026-12-15T00:48:57+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -543,22 +539,22 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
-          "artifact": "data/cb/SNB_2026-12-10.json",
-          "doc_id": "SNB_2026-12-10",
+          "artifact": "data/docs/SNB_2026-12-14_4448467a.json",
+          "doc_id": "SNB_2026-12-14_4448467a",
           "institution": "SNB",
-          "passage_sha256": "e96f8c3c23b3aff51b1d38814447802fa1b83bb2e3a267bf5a7c40bf2333c104",
-          "sha256": "6656dffca57dfbce0db9a0836571cd3fbb164f423d230be0a96bc27b011fed5e",
-          "url": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20261210"
+          "passage_sha256": "4448467a265cdaa8e1f3d8bc5ea056087007722cc2d0b17ddc6d724d342711c6",
+          "sha256": "4448467a265cdaa8e1f3d8bc5ea056087007722cc2d0b17ddc6d724d342711c6",
+          "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261214"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-10T22:01:35+00:00",
+        "retrieved_at": "2026-12-15T00:48:59+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -568,22 +564,22 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
-          "artifact": "data/docs/BOE_2026-12-09_6dd50676.json",
-          "doc_id": "BOE_2026-12-09_6dd50676",
+          "artifact": "data/docs/BOE_2026-12-11_de522910.json",
+          "doc_id": "BOE_2026-12-11_de522910",
           "institution": "BOE",
-          "passage_sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
-          "sha256": "6dd50676047b332bd4df63fd012af5808dcb1ddfa471f9a7fd213b0feaaffd55",
-          "url": "https://www.bankofengland.co.uk/news/2026/december/first-meeting-of-the-systemic-resilience-council"
+          "passage_sha256": "de522910fac8c409d61fdbbe16097b8d76bf94ce1d24ecfc071bb8884416c908",
+          "sha256": "de522910fac8c409d61fdbbe16097b8d76bf94ce1d24ecfc071bb8884416c908",
+          "url": "https://www.bankofengland.co.uk/speech/2026/december/victoria-cleland-cls-fx-market-leaders-shaping-fx-event-london"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:35+00:00",
+        "retrieved_at": "2026-12-15T00:48:59+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -593,7 +589,7 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
@@ -605,10 +601,10 @@
           "url": "https://www.bea.gov/news/2026/real-personal-consumption-expenditures-state-and-real-personal-income-state-2025"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:39+00:00",
+        "retrieved_at": "2026-12-15T00:49:05+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -618,22 +614,22 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
-          "artifact": "data/docs/BIS_2026-12-10_fd08000a.json",
-          "doc_id": "BIS_2026-12-10_fd08000a",
+          "artifact": "data/docs/BIS_2026-12-11_fbe913c9.json",
+          "doc_id": "BIS_2026-12-11_fbe913c9",
           "institution": "BIS",
-          "passage_sha256": "fd08000a996313abe887b5a77a76b9666901ef7e77af45c0c0e3bca35e946db5",
-          "sha256": "fd08000a996313abe887b5a77a76b9666901ef7e77af45c0c0e3bca35e946db5",
-          "url": "https://www.bis.org/speeches/20261210-japans-economy-and-monetary-policy"
+          "passage_sha256": "fbe913c9231815ebc480330bdfe42e35925e68143b27074051de886e890005cd",
+          "sha256": "fbe913c9231815ebc480330bdfe42e35925e68143b27074051de886e890005cd",
+          "url": "https://www.bis.org/speeches/20261211-closing-remarks-quantum-transition"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-11T09:57:03+00:00",
+        "retrieved_at": "2026-12-15T00:49:02+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -643,7 +639,7 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
@@ -655,10 +651,10 @@
           "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:36+00:00",
+        "retrieved_at": "2026-12-15T00:49:00+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -668,7 +664,7 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
@@ -680,10 +676,10 @@
           "url": "https://www.rba.gov.au/media-releases/2026/mr-26-35.html"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:36+00:00",
+        "retrieved_at": "2026-12-15T00:49:01+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -693,7 +689,7 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
@@ -705,10 +701,10 @@
           "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/rbnz-encourages-new-zealanders-to-consider-second-banking-relationship-to-strengthen-resilience"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:36+00:00",
+        "retrieved_at": "2026-12-15T00:49:01+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -718,7 +714,7 @@
         }
       },
       {
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-14",
         "display_label": "official central bank statement",
         "kind": "document_chunk",
         "locator": {
@@ -730,10 +726,10 @@
           "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/the-riksbanks-business-survey--were-seeing-an-upturn-but-its-not-quite-that-kind-of-momentum/"
         },
         "provenance_version": "1.0.0",
-        "retrieved_at": "2026-12-14T11:41:37+00:00",
+        "retrieved_at": "2026-12-15T00:49:01+00:00",
         "source_tier": "official_institution",
         "versions": {
-          "context": "2026-12-10",
+          "context": "2026-12-14",
           "gate_rules": "phase-38",
           "model": "keyless-templates@n/a",
           "prompt": "v2",
@@ -743,11 +739,11 @@
         }
       }
     ],
-    "summary_text": "Through 2026-12-10, the institutional communication mood index is 53.6 out of 100 across 4 active central banks (371 official documents). Policy dispersion stands at 0.43 (elevated cross-bank policy divergence between BOE (+1.00) and ECB (+0.00)), with non-directional regime-shift pressure at 0.88. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB hawkish (+0.64); BOE hawkish (+1.00); BEA neutral (+0.00)."
+    "summary_text": "Through 2026-12-14, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (383 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.44. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
   },
-  "generated_at_utc": "2026-12-14T11:41:32Z",
+  "generated_at_utc": "2026-12-15T00:48:56Z",
   "news_mood": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-14",
     "disclaimer": "Educational tool. Not investment advice.",
     "event_counts": {},
     "institution_mentions": {},
@@ -764,8 +760,8 @@
       "fused_hits": 0,
       "latency_ms": {
         "live": 0.0,
-        "local": 0.635,
-        "total": 0.642
+        "local": 0.485,
+        "total": 0.493
       },
       "live_blocked_reason": "missing_api_key",
       "local_hits": 0,
@@ -775,38 +771,38 @@
       "tavily_official_hits": 0
     },
     "stress_intensity": 0.0,
-    "summary_text": "No allowlisted macro news stories are recorded through 2026-12-10.",
+    "summary_text": "No allowlisted macro news stories are recorded through 2026-12-14.",
     "top_clusters": [],
     "uncertainty_intensity": 0.0,
     "window_hours": null
   },
   "predictions": [
     {
-      "agreement": 0,
-      "anomaly_pct": 54.0,
-      "change_risk_5d": 0.0269,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 87.1,
+      "change_risk_5d": 0.3536,
+      "date": "2026-12-14",
       "pair": "EURUSD",
       "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.5197,
+      "regime_prob": 0.9752,
+      "risk_hi": 0.8464,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "vol_60",
-        "pair_USDCHF"
+        "vol_ratio",
+        "days_in_regime"
       ],
       "universe": "fx"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 55.5,
-      "change_risk_5d": 0.0744,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 73.3,
+      "change_risk_5d": 0.0524,
+      "date": "2026-12-14",
       "pair": "USDCHF",
       "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.5672,
+      "regime_prob": 0.9999,
+      "risk_hi": 0.5452,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
@@ -816,48 +812,48 @@
       "universe": "fx"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 61.8,
-      "change_risk_5d": 0.053,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 88.8,
+      "change_risk_5d": 0.1235,
+      "date": "2026-12-14",
       "pair": "GBPUSD",
-      "regime": "calm",
-      "regime_prob": 0.9817,
-      "risk_hi": 0.5459,
+      "regime": "chop",
+      "regime_prob": 0.8026,
+      "risk_hi": 0.9058,
       "risk_lo": 0.0,
       "top_drivers": [
+        "hmm_entropy",
         "days_in_regime",
-        "vol_60",
-        "rng_hl"
+        "vol_60"
       ],
       "universe": "fx"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 56.4,
-      "change_risk_5d": 0.016,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 85.8,
+      "change_risk_5d": 0.2629,
+      "date": "2026-12-14",
       "pair": "EURUSD",
       "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.6125,
+      "regime_prob": 0.9752,
+      "risk_hi": 0.8594,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "vol_20",
-        "vol_60"
+        "vol_ratio",
+        "days_in_regime"
       ],
       "universe": "g10"
     },
     {
       "agreement": 0,
-      "anomaly_pct": 18.5,
-      "change_risk_5d": 0.0204,
-      "date": "2026-12-10",
+      "anomaly_pct": 4.6,
+      "change_risk_5d": 0.0191,
+      "date": "2026-12-14",
       "pair": "USDJPY",
       "regime": "calm",
       "regime_prob": 0.9999,
-      "risk_hi": 0.6169,
+      "risk_hi": 0.6156,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
@@ -867,65 +863,65 @@
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 64.4,
-      "change_risk_5d": 0.0692,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 98.2,
+      "change_risk_5d": 0.1551,
+      "date": "2026-12-14",
       "pair": "GBPUSD",
-      "regime": "calm",
-      "regime_prob": 0.9817,
-      "risk_hi": 0.6657,
+      "regime": "chop",
+      "regime_prob": 0.8026,
+      "risk_hi": 0.8835,
       "risk_lo": 0.0,
       "top_drivers": [
+        "hmm_entropy",
         "days_in_regime",
-        "vol_20",
-        "hmm_entropy"
+        "vol_60"
       ],
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 2.2,
-      "change_risk_5d": 0.0593,
-      "date": "2026-12-10",
+      "agreement": 2,
+      "anomaly_pct": 39.4,
+      "change_risk_5d": 0.0501,
+      "date": "2026-12-14",
       "pair": "USDCAD",
       "regime": "calm",
       "regime_prob": 1.0,
-      "risk_hi": 0.6558,
+      "risk_hi": 0.6467,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
-        "vol_20"
+        "vol_ratio"
       ],
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 92.2,
-      "change_risk_5d": 0.2694,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 92.3,
+      "change_risk_5d": 0.1547,
+      "date": "2026-12-14",
       "pair": "AUDUSD",
       "regime": "chop",
-      "regime_prob": 0.9678,
-      "risk_hi": 0.9978,
+      "regime_prob": 0.9967,
+      "risk_hi": 0.8831,
       "risk_lo": 0.0,
       "top_drivers": [
+        "days_in_regime",
         "hmm_entropy",
-        "vol_60",
-        "vol_20"
+        "vol_ratio"
       ],
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 57.6,
-      "change_risk_5d": 0.0401,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 77.8,
+      "change_risk_5d": 0.0271,
+      "date": "2026-12-14",
       "pair": "USDCHF",
       "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.6366,
+      "regime_prob": 0.9999,
+      "risk_hi": 0.6236,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
@@ -935,82 +931,82 @@
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 82.7,
-      "change_risk_5d": 0.0163,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 96.0,
+      "change_risk_5d": 0.2361,
+      "date": "2026-12-14",
       "pair": "NZDUSD",
       "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.6128,
+      "regime_prob": 0.9873,
+      "risk_hi": 0.8326,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "vol_60",
-        "vol_ratio"
+        "vol_ratio",
+        "vol_trend"
       ],
       "universe": "g10"
     },
     {
       "agreement": 0,
       "anomaly_pct": 1.6,
-      "change_risk_5d": 0.1745,
-      "date": "2026-12-10",
+      "change_risk_5d": 0.1233,
+      "date": "2026-12-14",
       "pair": "EURGBP",
       "regime": "calm",
       "regime_prob": 1.0,
-      "risk_hi": 0.771,
+      "risk_hi": 0.7198,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
-        "corr_20"
-      ],
-      "universe": "g10"
-    },
-    {
-      "agreement": 0,
-      "anomaly_pct": 48.4,
-      "change_risk_5d": 0.0738,
-      "date": "2026-12-10",
-      "pair": "EURJPY",
-      "regime": "calm",
-      "regime_prob": 0.9995,
-      "risk_hi": 0.6703,
-      "risk_lo": 0.0,
-      "top_drivers": [
-        "hmm_entropy",
-        "vol_20",
         "vol_60"
       ],
       "universe": "g10"
     },
     {
       "agreement": 0,
-      "anomaly_pct": 87.1,
-      "change_risk_5d": 0.0271,
-      "date": "2026-12-10",
+      "anomaly_pct": 45.9,
+      "change_risk_5d": 0.12,
+      "date": "2026-12-14",
+      "pair": "EURJPY",
+      "regime": "calm",
+      "regime_prob": 0.9964,
+      "risk_hi": 0.7165,
+      "risk_lo": 0.0,
+      "top_drivers": [
+        "hmm_entropy",
+        "vol_60",
+        "vol_trend"
+      ],
+      "universe": "g10"
+    },
+    {
+      "agreement": 1,
+      "anomaly_pct": 93.1,
+      "change_risk_5d": 0.0323,
+      "date": "2026-12-14",
       "pair": "USDSEK",
       "regime": "calm",
       "regime_prob": 1.0,
-      "risk_hi": 0.6236,
+      "risk_hi": 0.6288,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "vol_20",
-        "vol_60"
+        "vol_ratio",
+        "days_in_regime"
       ],
       "universe": "g10"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 98.8,
-      "change_risk_5d": 0.128,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 100.0,
+      "change_risk_5d": 0.083,
+      "date": "2026-12-14",
       "pair": "USDMXN",
       "regime": "trend",
-      "regime_prob": 0.9993,
-      "risk_hi": 0.8264,
+      "regime_prob": 0.999,
+      "risk_hi": 0.7814,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
@@ -1021,51 +1017,51 @@
     },
     {
       "agreement": 1,
-      "anomaly_pct": 98.5,
-      "change_risk_5d": 0.0466,
-      "date": "2026-12-10",
+      "anomaly_pct": 99.7,
+      "change_risk_5d": 0.069,
+      "date": "2026-12-14",
       "pair": "USDBRL",
       "regime": "chop",
-      "regime_prob": 0.9997,
-      "risk_hi": 0.7694,
+      "regime_prob": 0.9995,
+      "risk_hi": 0.7918,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
         "vol_trend",
+        "vol_20"
+      ],
+      "universe": "em"
+    },
+    {
+      "agreement": 1,
+      "anomaly_pct": 99.4,
+      "change_risk_5d": 0.2322,
+      "date": "2026-12-14",
+      "pair": "USDZAR",
+      "regime": "chop",
+      "regime_prob": 0.9979,
+      "risk_hi": 0.955,
+      "risk_lo": 0.0,
+      "top_drivers": [
+        "days_in_regime",
+        "hmm_entropy",
         "vol_ratio"
       ],
       "universe": "em"
     },
     {
-      "agreement": 0,
-      "anomaly_pct": 98.8,
-      "change_risk_5d": 0.5046,
-      "date": "2026-12-10",
-      "pair": "USDZAR",
-      "regime": "chop",
-      "regime_prob": 0.9434,
-      "risk_hi": 1.0,
-      "risk_lo": 0.0,
-      "top_drivers": [
-        "hmm_entropy",
-        "vol_ratio",
-        "vol_trend"
-      ],
-      "universe": "em"
-    },
-    {
-      "agreement": 0,
-      "anomaly_pct": 69.5,
-      "change_risk_5d": 0.0308,
-      "date": "2026-12-10",
+      "agreement": 2,
+      "anomaly_pct": 97.6,
+      "change_risk_5d": 0.1052,
+      "date": "2026-12-14",
       "pair": "USDPLN",
-      "regime": "calm",
-      "regime_prob": 1.0,
-      "risk_hi": 0.6478,
+      "regime": "trend",
+      "regime_prob": 0.9723,
+      "risk_hi": 0.8036,
       "risk_lo": 0.0,
       "top_drivers": [
-        "hmm_entropy",
         "days_in_regime",
+        "hmm_entropy",
         "vol_ratio"
       ],
       "universe": "em"
@@ -1073,29 +1069,29 @@
     {
       "agreement": 2,
       "anomaly_pct": 100.0,
-      "change_risk_5d": 0.2151,
-      "date": "2026-12-10",
+      "change_risk_5d": 0.0837,
+      "date": "2026-12-14",
       "pair": "USDRUB",
       "regime": "crisis",
-      "regime_prob": 0.9316,
-      "risk_hi": 1.0,
+      "regime_prob": 0.9987,
+      "risk_hi": 0.9286,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "days_in_regime",
+        "vol_ratio",
         "regime_crisis"
       ],
       "universe": "em"
     },
     {
-      "agreement": 2,
-      "anomaly_pct": 84.1,
-      "change_risk_5d": 0.0193,
-      "date": "2026-12-10",
+      "agreement": 3,
+      "anomaly_pct": 96.6,
+      "change_risk_5d": 0.0152,
+      "date": "2026-12-13",
       "pair": "BTC-USD",
       "regime": "crisis",
       "regime_prob": 1.0,
-      "risk_hi": 0.6543,
+      "risk_hi": 0.6502,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
@@ -1106,81 +1102,81 @@
     },
     {
       "agreement": 1,
-      "anomaly_pct": 75.4,
-      "change_risk_5d": 0.5356,
-      "date": "2026-12-10",
+      "anomaly_pct": 87.5,
+      "change_risk_5d": 0.3703,
+      "date": "2026-12-13",
       "pair": "ETH-USD",
-      "regime": "chop",
-      "regime_prob": 0.9398,
+      "regime": "calm",
+      "regime_prob": 0.6052,
       "risk_hi": 1.0,
       "risk_lo": 0.0,
       "top_drivers": [
         "hmm_entropy",
-        "vol_trend",
-        "days_in_regime"
+        "days_in_regime",
+        "vol_trend"
       ],
       "universe": "crypto"
     },
     {
       "agreement": 1,
-      "anomaly_pct": 66.3,
-      "change_risk_5d": 0.1656,
-      "date": "2026-12-10",
+      "anomaly_pct": 87.5,
+      "change_risk_5d": 0.144,
+      "date": "2026-12-13",
       "pair": "XRP-USD",
       "regime": "chop",
-      "regime_prob": 0.9986,
-      "risk_hi": 0.8231,
+      "regime_prob": 0.999,
+      "risk_hi": 0.8014,
       "risk_lo": 0.0,
       "top_drivers": [
+        "hmm_entropy",
         "vol_trend",
-        "rng_hl",
         "vol_20"
       ],
       "universe": "crypto"
     },
     {
-      "agreement": 2,
-      "anomaly_pct": 84.7,
-      "change_risk_5d": 0.1947,
-      "date": "2026-12-10",
+      "agreement": 1,
+      "anomaly_pct": 91.7,
+      "change_risk_5d": 0.2328,
+      "date": "2026-12-13",
       "pair": "BNB-USD",
       "regime": "chop",
-      "regime_prob": 0.9965,
-      "risk_hi": 0.8522,
+      "regime_prob": 0.9938,
+      "risk_hi": 0.8902,
       "risk_lo": 0.0,
       "top_drivers": [
-        "vol_trend",
+        "hmm_entropy",
         "pair_BNB-USD",
-        "rng_hl"
+        "vol_trend"
       ],
       "universe": "crypto"
     },
     {
       "agreement": 0,
-      "anomaly_pct": 77.7,
-      "change_risk_5d": 0.1444,
-      "date": "2026-12-10",
+      "anomaly_pct": 66.5,
+      "change_risk_5d": 0.1389,
+      "date": "2026-12-13",
       "pair": "ADA-USD",
       "regime": "calm",
-      "regime_prob": 0.997,
-      "risk_hi": 0.7825,
+      "regime_prob": 0.9983,
+      "risk_hi": 0.777,
       "risk_lo": 0.0,
       "top_drivers": [
         "days_in_regime",
-        "hmm_entropy",
-        "vol_trend"
+        "vol_trend",
+        "corr_20"
       ],
       "universe": "crypto"
     }
   ],
   "provenance": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-14",
     "display_label": "published market mood and regime pulse",
     "kind": "artifact_cell",
     "locator": {
       "artifact": "data/realtime_pulse.json",
-      "as_of": "2026-12-10",
-      "data_through": "2026-12-10",
+      "as_of": "2026-12-14",
+      "data_through": "2026-12-14",
       "n_predictions": 23,
       "universes": [
         "fx",
@@ -1190,10 +1186,10 @@
       ]
     },
     "provenance_version": "1.0.0",
-    "retrieved_at": "2026-12-14T11:41:32Z",
+    "retrieved_at": "2026-12-15T00:48:56Z",
     "source_tier": "published_artifact",
     "versions": {
-      "context": "2026-12-10",
+      "context": "2026-12-14",
       "gate_rules": "phase-38",
       "model": "keyless-templates@n/a",
       "prompt": "v2",
@@ -1202,7 +1198,7 @@
       "voice": "browser-default"
     }
   },
-  "summary_text": "Through 2026-12-10 across 23 market readings (fx, g10, em, crypto), 14 are in calm, 1 in trend, 6 in chop, and 2 in crisis regimes (peak 5-day change risk 54% on ETH-USD). Institutional communication mood stands at 53.6/100 across 4 active central banks (elevated policy dispersion 0.43, shift pressure 0.88). Allowlisted macro news has 0 recorded stories in the active window.",
+  "summary_text": "Through 2026-12-14 across 23 market readings (fx, g10, em, crypto), 12 are in calm, 2 in trend, 7 in chop, and 2 in crisis regimes (peak 5-day change risk 37% on ETH-USD). Institutional communication mood stands at 38.0/100 across 4 active central banks (low policy dispersion 0.00, shift pressure 0.44). Allowlisted macro news has 0 recorded stories in the active window.",
   "universes_covered": [
     "fx",
     "g10",

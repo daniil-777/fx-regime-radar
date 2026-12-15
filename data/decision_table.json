@@ -1,15 +1,15 @@
 {
- "generated_at_utc": "2026-12-11T23:00:29Z",
- "data_through": "2026-12-10",
+ "generated_at_utc": "2026-12-15T00:47:37Z",
+ "data_through": "2026-12-14",
  "disclosure": "Before I answer: this is software-generated decision support computed from the radar's published risk numbers and your stated inputs \u2014 not advice from a licensed adviser, and never a view on direction.",
  "method": "deterministic: treasury light -> base hedge ratio (hedge 0.75 / ladder 0.50 / wait 0.25), risk tolerance +/-0.15, consensus >=2/3 +0.05, clipped to [0.10, 0.95] in 5% steps; tranches front-loaded under 'hedge', equal weekly under 'ladder'; price tag = ES of the UNCOVERED share, sqrt-of-time scaled (an approximation)",
  "fx": {
-  "EURUSD": 1.0892059803009033,
-  "USDCHF": 0.853410005569458,
-  "GBPUSD": 1.3050400018692017,
-  "EURCHF": 0.9295392817148809,
-  "GBPCHF": 1.1137341952635609,
-  "EURGBP": 0.8346150146668604
+  "EURUSD": 1.0784927606582642,
+  "USDCHF": 0.8626199960708618,
+  "GBPUSD": 1.2917225360870361,
+  "EURCHF": 0.9303294209614847,
+  "GBPCHF": 1.1142656890040428,
+  "EURGBP": 0.8349260236066637
  },
  "pairs": {
   "EURUSD": {
@@ -263,7 +263,7 @@
   "GBPUSD": {
    "conservative": {
     "light": "ladder",
-    "regime": "calm",
+    "regime": "chop",
     "tolerance": "conservative",
     "hedge_ratio": 0.65,
     "schedule_by_horizon": {
@@ -338,14 +338,14 @@
       }
      ]
     },
-    "es_99_1w": 0.03534952577912309,
-    "es_95_1w": 0.026109847933858444,
-    "var_99_1w": 0.03043915401225701,
+    "es_99_1w": 0.03091981845648597,
+    "es_95_1w": 0.024655908100167125,
+    "var_99_1w": 0.027896512041664746,
     "review_trigger": "revisit immediately if the regime flips, the consensus reaches 2 of 3, or the change risk leaves its band; otherwise review weekly"
    },
    "balanced": {
     "light": "ladder",
-    "regime": "calm",
+    "regime": "chop",
     "tolerance": "balanced",
     "hedge_ratio": 0.5,
     "schedule_by_horizon": {
@@ -420,14 +420,14 @@
       }
      ]
     },
-    "es_99_1w": 0.03534952577912309,
-    "es_95_1w": 0.026109847933858444,
-    "var_99_1w": 0.03043915401225701,
+    "es_99_1w": 0.03091981845648597,
+    "es_95_1w": 0.024655908100167125,
+    "var_99_1w": 0.027896512041664746,
     "review_trigger": "revisit immediately if the regime flips, the consensus reaches 2 of 3, or the change risk leaves its band; otherwise review weekly"
    },
    "aggressive": {
     "light": "ladder",
-    "regime": "calm",
+    "regime": "chop",
     "tolerance": "aggressive",
     "hedge_ratio": 0.35,
     "schedule_by_horizon": {
@@ -502,9 +502,9 @@
       }
      ]
     },
-    "es_99_1w": 0.03534952577912309,
-    "es_95_1w": 0.026109847933858444,
-    "var_99_1w": 0.03043915401225701,
+    "es_99_1w": 0.03091981845648597,
+    "es_95_1w": 0.024655908100167125,
+    "var_99_1w": 0.027896512041664746,
     "review_trigger": "revisit immediately if the regime flips, the consensus reaches 2 of 3, or the change risk leaves its band; otherwise review weekly"
    }
   },

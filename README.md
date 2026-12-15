@@ -77,14 +77,14 @@ phase 07 (test set 2019+, scored once). The right column is the one no backtest 
 deployed pipeline actually said, written down before the outcome existed.
 
 <!-- live-record:start -->
-| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 231 resolved of 246 |
+| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 237 resolved of 249 |
 |---|---|---|
-| PR-AUC ↑ | 0.548 (base rate 0.162) | 0.627 |
-| Brier ↓ | 0.102 (base rate 0.136) | 0.021 (base rate 0.046) |
-| precision · recall @ 0.22 | 0.45 · 0.59 | 0.29 · 0.83 |
+| PR-AUC ↑ | 0.548 (base rate 0.162) | 0.515 |
+| Brier ↓ | 0.102 (base rate 0.136) | 0.028 (base rate 0.051) |
+| precision · recall @ 0.22 | 0.45 · 0.59 | 0.29 · 0.62 |
 | positive rate | 16% | 3% |
 
-**Since 2026-08-17: live PR-AUC 0.627 / Brier 0.021 on 231 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-11.
+**Since 2026-08-17: live PR-AUC 0.515 / Brier 0.028 on 237 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-15.
 <!-- live-record:end -->
 
 **Don't trust us — verify** (standard library only on a fresh clone):
