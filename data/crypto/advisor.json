@@ -1,42 +1,42 @@
 {
  "universe": "crypto",
  "universe_label": "Crypto majors",
- "as_of": "2026-12-15",
- "generated_at": "2026-12-16T16:51:50Z",
- "overall_stability": 72.7,
+ "as_of": "2026-12-16",
+ "generated_at": "2026-12-17T12:34:27Z",
+ "overall_stability": 70.0,
  "overall_word": "Unsettled",
  "markets": {
   "BTC-USD": {
    "label": "BTC/USD",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "regime": "crisis",
    "regime_prob": 1.0,
-   "days_in_regime": 12,
-   "change_risk_5d": 0.043,
+   "days_in_regime": 13,
+   "change_risk_5d": 0.044,
    "top_drivers": [
     "hmm_entropy",
     "vol_trend",
     "rng_hl"
    ],
-   "anomaly_pct": 86.4,
-   "vol_20": 0.998,
-   "vol_ratio": 0.671,
-   "corr_20": 0.876,
-   "ret_5d_pct": -5.64,
-   "stability": 57.8,
-   "stability_word": "Unsettled",
+   "anomaly_pct": 89.4,
+   "vol_20": 0.996,
+   "vol_ratio": 0.65,
+   "corr_20": 0.875,
+   "ret_5d_pct": -6.27,
+   "stability": 54.7,
+   "stability_word": "Stormy",
    "stability_components": {
     "regime": 1.0,
-    "change_risk": 0.043,
-    "siren": 0.319,
+    "change_risk": 0.044,
+    "siren": 0.468,
     "vol_front": 0.0,
     "entropy": 0.0
    },
    "durability": {
-    "days_in_regime": 12,
+    "days_in_regime": 13,
     "typical_days": 39.6,
     "self_prob": 0.9747,
-    "note": "regimes like this typically last about 40 days; this one is on day 12. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 40 days; this one is on day 13. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 0.5,
@@ -45,171 +45,171 @@
      "regime-change risk 4% is low → no reduction for change risk"
     ]
    },
-   "allocation_weight": 0.134
+   "allocation_weight": 0.151
   },
   "ETH-USD": {
    "label": "ETH/USD",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "regime": "chop",
-   "regime_prob": 0.712,
-   "days_in_regime": 2,
-   "change_risk_5d": 0.539,
-   "top_drivers": [
-    "hmm_entropy",
-    "days_in_regime",
-    "vol_trend"
-   ],
-   "anomaly_pct": 59.0,
-   "vol_20": 0.8112,
-   "vol_ratio": 0.823,
-   "corr_20": 0.867,
-   "ret_5d_pct": -4.73,
-   "stability": 66.1,
-   "stability_word": "Unsettled",
-   "stability_components": {
-    "regime": 0.536,
-    "change_risk": 0.539,
-    "siren": 0.0,
-    "vol_front": 0.0,
-    "entropy": 0.435
-   },
-   "durability": {
-    "days_in_regime": 2,
-    "typical_days": 22.5,
-    "self_prob": 0.9555,
-    "note": "regimes like this typically last about 22 days; this one is on day 2. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
-   },
-   "risk_budget": {
-    "budget": 0.369,
-    "reasons": [
-     "chop regime: 80 % — directionless conditions punish conviction",
-     "regime-change risk 54% > 30 % → scale by (1 − risk)"
-    ]
-   },
-   "allocation_weight": 0.122
-  },
-  "XRP-USD": {
-   "label": "XRP/USD",
-   "date": "2026-12-15",
-   "regime": "chop",
-   "regime_prob": 1.0,
-   "days_in_regime": 12,
-   "change_risk_5d": 0.118,
+   "regime_prob": 0.774,
+   "days_in_regime": 3,
+   "change_risk_5d": 0.755,
    "top_drivers": [
     "hmm_entropy",
     "vol_trend",
-    "vol_20"
+    "mom_20"
    ],
-   "anomaly_pct": 68.0,
-   "vol_20": 0.8259,
-   "vol_ratio": 0.711,
-   "corr_20": 0.899,
-   "ret_5d_pct": -5.02,
-   "stability": 78.4,
+   "anomaly_pct": 48.0,
+   "vol_20": 0.8106,
+   "vol_ratio": 0.807,
+   "corr_20": 0.865,
+   "ret_5d_pct": -6.2,
+   "stability": 62.2,
+   "stability_word": "Unsettled",
+   "stability_components": {
+    "regime": 0.539,
+    "change_risk": 0.755,
+    "siren": 0.0,
+    "vol_front": 0.0,
+    "entropy": 0.387
+   },
+   "durability": {
+    "days_in_regime": 3,
+    "typical_days": 22.5,
+    "self_prob": 0.9555,
+    "note": "regimes like this typically last about 22 days; this one is on day 3. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+   },
+   "risk_budget": {
+    "budget": 0.196,
+    "reasons": [
+     "chop regime: 80 % — directionless conditions punish conviction",
+     "regime-change risk 75% > 30 % → scale by (1 − risk)"
+    ]
+   },
+   "allocation_weight": 0.073
+  },
+  "XRP-USD": {
+   "label": "XRP/USD",
+   "date": "2026-12-16",
+   "regime": "chop",
+   "regime_prob": 1.0,
+   "days_in_regime": 13,
+   "change_risk_5d": 0.144,
+   "top_drivers": [
+    "hmm_entropy",
+    "rng_hl",
+    "vol_trend"
+   ],
+   "anomaly_pct": 68.3,
+   "vol_20": 0.8219,
+   "vol_ratio": 0.71,
+   "corr_20": 0.898,
+   "ret_5d_pct": -5.38,
+   "stability": 77.9,
    "stability_word": "Fair",
    "stability_components": {
     "regime": 0.55,
-    "change_risk": 0.118,
+    "change_risk": 0.144,
     "siren": 0.0,
     "vol_front": 0.0,
     "entropy": 0.003
    },
    "durability": {
-    "days_in_regime": 12,
+    "days_in_regime": 13,
     "typical_days": 22.1,
     "self_prob": 0.9547,
-    "note": "regimes like this typically last about 22 days; this one is on day 12. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 22 days; this one is on day 13. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 0.8,
     "reasons": [
      "chop regime: 80 % — directionless conditions punish conviction",
-     "regime-change risk 12% is low → no reduction for change risk"
+     "regime-change risk 14% is low → no reduction for change risk"
     ]
    },
-   "allocation_weight": 0.259
+   "allocation_weight": 0.293
   },
   "BNB-USD": {
    "label": "BNB/USD",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "regime": "chop",
    "regime_prob": 0.995,
-   "days_in_regime": 12,
-   "change_risk_5d": 0.223,
+   "days_in_regime": 13,
+   "change_risk_5d": 0.376,
    "top_drivers": [
     "hmm_entropy",
     "pair_BNB-USD",
-    "vol_trend"
+    "vol_20"
    ],
-   "anomaly_pct": 91.0,
-   "vol_20": 0.9768,
-   "vol_ratio": 0.503,
+   "anomaly_pct": 92.1,
+   "vol_20": 0.9766,
+   "vol_ratio": 0.445,
    "corr_20": 0.904,
-   "ret_5d_pct": -2.18,
-   "stability": 65.1,
+   "ret_5d_pct": -3.5,
+   "stability": 60.9,
    "stability_word": "Unsettled",
    "stability_components": {
     "regime": 0.55,
-    "change_risk": 0.223,
-    "siren": 0.549,
+    "change_risk": 0.376,
+    "siren": 0.603,
     "vol_front": 0.0,
     "entropy": 0.024
    },
    "durability": {
-    "days_in_regime": 12,
+    "days_in_regime": 13,
     "typical_days": 37.3,
     "self_prob": 0.9732,
-    "note": "regimes like this typically last about 37 days; this one is on day 12. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 37 days; this one is on day 13. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
-    "budget": 0.56,
+    "budget": 0.349,
     "reasons": [
      "chop regime: 80 % — directionless conditions punish conviction",
-     "regime-change risk 22% is low → no reduction for change risk",
-     "siren elevated (percentile 91) → 70 %"
+     "regime-change risk 38% > 30 % → scale by (1 − risk)",
+     "siren elevated (percentile 92) → 70 %"
     ]
    },
-   "allocation_weight": 0.154
+   "allocation_weight": 0.108
   },
   "ADA-USD": {
    "label": "ADA/USD",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "regime": "calm",
    "regime_prob": 0.997,
-   "days_in_regime": 66,
-   "change_risk_5d": 0.177,
+   "days_in_regime": 67,
+   "change_risk_5d": 0.277,
    "top_drivers": [
     "days_in_regime",
     "hmm_entropy",
     "vol_trend"
    ],
-   "anomaly_pct": 69.3,
-   "vol_20": 0.8086,
-   "vol_ratio": 0.72,
-   "corr_20": 0.862,
-   "ret_5d_pct": -3.67,
-   "stability": 96.2,
+   "anomaly_pct": 61.8,
+   "vol_20": 0.8026,
+   "vol_ratio": 0.714,
+   "corr_20": 0.861,
+   "ret_5d_pct": -3.83,
+   "stability": 94.3,
    "stability_word": "Fair",
    "stability_components": {
-    "regime": 0.002,
-    "change_risk": 0.177,
+    "regime": 0.001,
+    "change_risk": 0.277,
     "siren": 0.0,
     "vol_front": 0.0,
-    "entropy": 0.017
+    "entropy": 0.016
    },
    "durability": {
-    "days_in_regime": 66,
+    "days_in_regime": 67,
     "typical_days": 26.2,
     "self_prob": 0.9618,
-    "note": "regimes like this typically last about 26 days; this one is on day 66. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
+    "note": "regimes like this typically last about 26 days; this one is on day 67. The model is memoryless: a long run is not 'due' to end — the change-risk gauge, not the age, carries that information."
    },
    "risk_budget": {
     "budget": 1.0,
     "reasons": [
-     "regime-change risk 18% is low → no reduction for change risk"
+     "regime-change risk 28% is low → no reduction for change risk"
     ]
    },
-   "allocation_weight": 0.331
+   "allocation_weight": 0.375
   }
  },
  "weights": {

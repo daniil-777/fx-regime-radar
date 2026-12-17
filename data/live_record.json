@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-16T16:49:35Z",
+ "generated_at_utc": "2026-12-17T12:32:29Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-17",
- "through": "2026-12-15",
- "days_recorded": 84,
- "n_forecasts": 252,
- "n_resolved": 240,
+ "through": "2026-12-16",
+ "days_recorded": 85,
+ "n_forecasts": 255,
+ "n_resolved": 243,
  "n_pending": 12,
- "n_all_segments": 501,
+ "n_all_segments": 507,
  "threshold": 0.22,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.4909587978830234,
-  "precision": 0.29411764705882354,
-  "recall": 0.5555555555555556,
-  "brier": 0.030784862563366266,
-  "n": 240,
-  "pos_rate": 0.0375,
-  "base_rate_brier": 0.05367553467201976
+  "pr_auc": 0.5091272268104566,
+  "precision": 0.3333333333333333,
+  "recall": 0.6,
+  "brier": 0.03129732301260185,
+  "n": 243,
+  "pos_rate": 0.0411522633744856,
+  "base_rate_brier": 0.056085324910789366
  },
  "status": "live",
  "frozen_test": {
@@ -33,35 +33,35 @@
   "test_start": "2019-01-01",
   "threshold": 0.22
  },
- "added_today": 0,
- "resolved_today": 0,
+ "added_today": 6,
+ "resolved_today": 6,
  "scoreboard": [
   {
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-17",
-   "through": "2026-12-15",
-   "n_forecasts": 252,
-   "n_resolved": 240,
-   "brier": 0.030784862563366266,
-   "pr_auc": 0.4909587978830234,
-   "precision": 0.29411764705882354,
-   "recall": 0.5555555555555556,
-   "base_rate_brier": 0.05367553467201976
+   "through": "2026-12-16",
+   "n_forecasts": 255,
+   "n_resolved": 243,
+   "brier": 0.03129732301260185,
+   "pr_auc": 0.5091272268104566,
+   "precision": 0.3333333333333333,
+   "recall": 0.6,
+   "base_rate_brier": 0.056085324910789366
   },
   {
    "model_version": "challenger=1.0.0",
    "family": "challenger",
    "since": "2026-08-18",
-   "through": "2026-12-15",
-   "n_forecasts": 249,
-   "n_resolved": 237,
-   "brier": 0.03403242904918067,
-   "pr_auc": 0.43796532027487306,
-   "precision": 0.3157894736842105,
-   "recall": 0.6666666666666666,
-   "base_rate_brier": 0.0539887343660941
+   "through": "2026-12-16",
+   "n_forecasts": 252,
+   "n_resolved": 240,
+   "brier": 0.03394497095392414,
+   "pr_auc": 0.49630338071514535,
+   "precision": 0.35,
+   "recall": 0.7,
+   "base_rate_brier": 0.05642473198667242
   }
  ],
- "head_hash": "4e977a355337477ddb4a315f44eadd99d57a0efdf7e009c8d9dbf6e545e10bb4"
+ "head_hash": "069beb66b85bb3d1884ea743fd835cb238ed8983b0d622ce90db14dea09e116c"
 }
