@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-17T12:32:30Z",
- "as_of": "2026-12-16",
+ "generated_at_utc": "2026-12-18T12:07:42Z",
+ "as_of": "2026-12-17",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "calm",
-   "regime_prob": 0.9829751757489539,
-   "days_in_regime": 166,
+   "regime_prob": 0.6003477735688031,
+   "days_in_regime": 167,
    "table": {
     "calm": {
      "n": 766,
@@ -68,21 +68,21 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: change risk 34% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 1/3: 1/3 \u2014 likely a one-day spike; one voter sees stress.",
+   "light_reason": "Neither clear-cut: change risk 81% is not below the 40th percentile (9%). Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.3405130066368529,
-    "risk_lo": 0.0,
-    "risk_hi": 0.8333607386737303,
-    "agreement": 1,
-    "consensus_text": "1/3 \u2014 likely a one-day spike; one voter sees stress",
-    "days_to_next_event": 1,
-    "next_event": "BOE"
+    "change_risk_5d": 0.8104451567093213,
+    "risk_lo": 0.3175974246724439,
+    "risk_hi": 1.0,
+    "agreement": 0,
+    "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
+    "days_to_next_event": 0,
+    "next_event": "ECB"
    }
   },
   "GBPUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9945693319580375,
-   "days_in_regime": 4,
+   "regime_prob": 0.9990678343972779,
+   "days_in_regime": 5,
    "table": {
     "calm": {
      "n": 486,
@@ -128,19 +128,19 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.05024996356878981,
+    "change_risk_5d": 0.043946444359933425,
     "risk_lo": 0.0,
-    "risk_hi": 0.8325411807966461,
+    "risk_hi": 0.8262376615877897,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 1,
-    "next_event": "BOE"
+    "days_to_next_event": 0,
+    "next_event": "ECB"
    }
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.999946522579228,
-   "days_in_regime": 211,
+   "regime_prob": 0.9999211650414269,
+   "days_in_regime": 212,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "ladder",
-   "light_reason": "Neither clear-cut: BOE is 1 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
+   "light_reason": "Neither clear-cut: ECB is 0 trading days away. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.02318821336081533,
+    "change_risk_5d": 0.032232823050369536,
     "risk_lo": 0.0,
-    "risk_hi": 0.5160359453976927,
+    "risk_hi": 0.5250805550872469,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
-    "days_to_next_event": 1,
-    "next_event": "BOE"
+    "days_to_next_event": 0,
+    "next_event": "ECB"
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0759629011154175,
-  "USDCHF": 0.8680099844932556,
-  "GBPUSD": 1.284059762954712,
-  "EURCHF": 0.9339465411125119,
-  "GBPCHF": 1.114576694930733,
-  "EURGBP": 0.8379383360160364
+  "EURUSD": 1.0671675205230713,
+  "USDCHF": 0.8726300001144409,
+  "GBPUSD": 1.2760473489761353,
+  "EURCHF": 0.9312423935561753,
+  "GBPCHF": 1.113517198283077,
+  "EURGBP": 0.836307149087639
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

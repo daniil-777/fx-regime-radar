@@ -1,10 +1,10 @@
 {
-  "last_run_utc": "2026-12-17T12:34:14Z",
-  "data_through": "2026-12-16",
+  "last_run_utc": "2026-12-18T12:09:43Z",
+  "data_through": "2026-12-17",
   "rows": {
-    "prices": 28072,
-    "features": 27772,
-    "regimes": 27772
+    "prices": 28077,
+    "features": 27777,
+    "regimes": 27777
   },
   "model_versions": {
     "regime_model": "hmm",
@@ -15,39 +15,39 @@
   "ecb_check": {
     "USDMXN": {
       "n_compared": 766,
-      "mean_abs_pct": 0.2778083907701196,
+      "mean_abs_pct": 0.27784647407257385,
       "max_abs_pct": 3.231024402971341
     },
     "USDBRL": {
       "n_compared": 766,
-      "mean_abs_pct": 0.3332413023566117,
+      "mean_abs_pct": 0.3334471090199451,
       "max_abs_pct": 11.241145356161697
     },
     "USDZAR": {
       "n_compared": 763,
-      "mean_abs_pct": 0.3977686924749569,
+      "mean_abs_pct": 0.39753718712908176,
       "max_abs_pct": 2.1452946218449327
     },
     "USDPLN": {
       "n_compared": 766,
-      "mean_abs_pct": 0.3120641320499926,
+      "mean_abs_pct": 0.31205299841347356,
       "max_abs_pct": 2.1445892586877964
     }
   },
   "stage_seconds": {
-    "data": 5.1,
-    "features": 0.09,
-    "hmm": 3.78,
+    "data": 7.46,
+    "features": 0.1,
+    "hmm": 5.71,
     "cb_features": 0.0,
     "features_ext": 0.0,
-    "forecaster": 1.68,
+    "forecaster": 1.76,
     "challenger": 0.0,
-    "siren": 0.94,
-    "bocpd": 2.09,
-    "conformal": 0.05,
-    "drift": 7.06,
-    "ledger": 0.12,
-    "narrator": 0.91,
+    "siren": 0.98,
+    "bocpd": 2.26,
+    "conformal": 0.06,
+    "drift": 9.86,
+    "ledger": 0.13,
+    "narrator": 0.95,
     "postmortem": 0.01,
     "advisor": 0.09,
     "treasury": 0.0,
