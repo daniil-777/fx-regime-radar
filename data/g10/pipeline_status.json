@@ -1,10 +1,10 @@
 {
-  "last_run_utc": "2026-12-18T12:09:11Z",
-  "data_through": "2026-12-17",
+  "last_run_utc": "2026-12-21T14:29:02Z",
+  "data_through": "2026-12-18",
   "rows": {
-    "prices": 56676,
-    "features": 56076,
-    "regimes": 56076
+    "prices": 56686,
+    "features": 56086,
+    "regimes": 56086
   },
   "model_versions": {
     "regime_model": "hmm",
@@ -15,75 +15,75 @@
   "ecb_check": {
     "EURUSD": {
       "n_compared": 766,
-      "mean_abs_pct": 0.20102698464455385,
+      "mean_abs_pct": 0.20108016272673404,
       "max_abs_pct": 2.2389805612301137
     },
     "USDJPY": {
       "n_compared": 766,
-      "mean_abs_pct": 0.29814074626384107,
+      "mean_abs_pct": 0.29766233063024017,
       "max_abs_pct": 2.3509558730238003
     },
     "GBPUSD": {
       "n_compared": 766,
-      "mean_abs_pct": 0.21689752160242323,
+      "mean_abs_pct": 0.2167769663358432,
       "max_abs_pct": 1.498653615794665
     },
     "USDCAD": {
       "n_compared": 766,
-      "mean_abs_pct": 0.13462770838188295,
+      "mean_abs_pct": 0.13440791197986357,
       "max_abs_pct": 0.9995194152126561
     },
     "AUDUSD": {
       "n_compared": 766,
-      "mean_abs_pct": 0.2882314347086283,
+      "mean_abs_pct": 0.2880998712284087,
       "max_abs_pct": 3.502911996096069
     },
     "USDCHF": {
       "n_compared": 766,
-      "mean_abs_pct": 0.23672717268092822,
+      "mean_abs_pct": 0.2365885744451718,
       "max_abs_pct": 2.010446310950397
     },
     "NZDUSD": {
       "n_compared": 766,
-      "mean_abs_pct": 0.31541652791005387,
+      "mean_abs_pct": 0.3150970819731959,
       "max_abs_pct": 2.6430023601245556
     },
     "EURGBP": {
       "n_compared": 766,
-      "mean_abs_pct": 0.1407301204202137,
+      "mean_abs_pct": 0.14065951819742764,
       "max_abs_pct": 1.1702174665456522
     },
     "EURJPY": {
       "n_compared": 766,
-      "mean_abs_pct": 0.2755024501576421,
+      "mean_abs_pct": 0.27506403049886197,
       "max_abs_pct": 2.481091231898728
     },
     "USDSEK": {
       "n_compared": 766,
-      "mean_abs_pct": 0.31728582981429027,
+      "mean_abs_pct": 0.3165817089517227,
       "max_abs_pct": 2.076458936151872
     }
   },
   "stage_seconds": {
-    "data": 6.75,
-    "features": 0.28,
-    "hmm": 11.51,
+    "data": 6.47,
+    "features": 0.15,
+    "hmm": 4.09,
     "cb_features": 0.0,
     "features_ext": 0.0,
-    "forecaster": 2.77,
+    "forecaster": 1.73,
     "challenger": 0.0,
-    "siren": 1.96,
-    "bocpd": 4.69,
-    "conformal": 0.09,
-    "drift": 27.32,
-    "ledger": 0.2,
-    "narrator": 0.9,
-    "postmortem": 0.02,
-    "advisor": 0.24,
+    "siren": 1.14,
+    "bocpd": 2.34,
+    "conformal": 0.05,
+    "drift": 12.61,
+    "ledger": 0.12,
+    "narrator": 0.57,
+    "postmortem": 0.01,
+    "advisor": 0.14,
     "treasury": 0.0,
     "doc_mood": 0.0,
     "realtime": 0.0,
-    "avatar": 0.02,
+    "avatar": 0.01,
     "decision": 0.0,
     "visuals": 0.0,
     "packs": 0.0,

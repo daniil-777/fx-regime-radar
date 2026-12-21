@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-18T12:09:09Z",
- "data_through": "2026-12-17",
+ "generated_at_utc": "2026-12-21T14:29:01Z",
+ "data_through": "2026-12-18",
  "window_days": 60,
  "train_end": "2016-12-31",
  "thresholds": {
@@ -10,39 +10,39 @@
  },
  "features": {
   "ret_1d": {
-   "psi": 0.3587,
+   "psi": 0.331,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 0.4279,
    "train_p95": 1.2637,
-   "ks": 0.1392
+   "ks": 0.1342
   },
   "vol_20": {
-   "psi": 3.5474,
+   "psi": 3.5356,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 5.0313,
    "train_p95": 7.386,
-   "ks": 0.6317
+   "ks": 0.6284
   },
   "vol_60": {
-   "psi": 4.8238,
+   "psi": 4.8341,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 6.8633,
    "train_p95": 8.2828,
-   "ks": 0.679
+   "ks": 0.6807
   },
   "vol_ratio": {
-   "psi": 0.0336,
+   "psi": 0.0331,
    "status": "stable",
    "textbook": "stable",
    "train_p75": 0.9011,
    "train_p95": 1.6181,
-   "ks": 0.0475
+   "ks": 0.0442
   },
   "mom_20": {
-   "psi": 0.112,
+   "psi": 0.1154,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 2.3948,
@@ -50,95 +50,95 @@
    "ks": 0.1306
   },
   "rng_hl": {
-   "psi": 2.8405,
+   "psi": 2.8284,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 5.0688,
    "train_p95": 7.4687,
-   "ks": 0.4876
+   "ks": 0.4859
   },
   "corr_20": {
-   "psi": 0.0511,
+   "psi": 0.0417,
    "status": "stable",
    "textbook": "stable",
    "train_p75": 4.8744,
    "train_p95": 6.8234,
-   "ks": 0.0612
+   "ks": 0.0512
   },
   "ret_5d_abs": {
-   "psi": 0.3492,
+   "psi": 0.3593,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 0.8552,
    "train_p95": 1.7308,
-   "ks": 0.1969
+   "ks": 0.2019
   },
   "hmm_entropy": {
-   "psi": 0.5923,
+   "psi": 0.5707,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 2.3028,
    "train_p95": 5.4903,
-   "ks": 0.3326
+   "ks": 0.3276
   }
  },
  "hmm": {
   "EURUSD": {
-   "recent_mean_loglik": -2.7539,
+   "recent_mean_loglik": -2.781,
    "train_p5": -4.6772,
    "train_median": -2.5773,
    "stale": false
   },
   "USDJPY": {
-   "recent_mean_loglik": -1.7293,
+   "recent_mean_loglik": -1.7065,
    "train_p5": -4.6372,
    "train_median": -2.8126,
    "stale": false
   },
   "GBPUSD": {
-   "recent_mean_loglik": -2.4829,
+   "recent_mean_loglik": -2.4641,
    "train_p5": -5.1915,
    "train_median": -2.4399,
    "stale": false
   },
   "USDCAD": {
-   "recent_mean_loglik": -3.1976,
+   "recent_mean_loglik": -3.1613,
    "train_p5": -4.9316,
    "train_median": -2.3361,
    "stale": false
   },
   "AUDUSD": {
-   "recent_mean_loglik": -2.4499,
+   "recent_mean_loglik": -2.4687,
    "train_p5": -5.2815,
    "train_median": -2.0132,
    "stale": false
   },
   "USDCHF": {
-   "recent_mean_loglik": -1.9976,
+   "recent_mean_loglik": -1.9997,
    "train_p5": -4.5383,
    "train_median": -2.2732,
    "stale": false
   },
   "NZDUSD": {
-   "recent_mean_loglik": -2.7287,
+   "recent_mean_loglik": -2.7231,
    "train_p5": -5.254,
    "train_median": -2.5585,
    "stale": false
   },
   "EURGBP": {
-   "recent_mean_loglik": -4.3389,
+   "recent_mean_loglik": -4.3147,
    "train_p5": -4.9688,
    "train_median": -2.6824,
    "stale": false
   },
   "EURJPY": {
-   "recent_mean_loglik": -1.582,
+   "recent_mean_loglik": -1.573,
    "train_p5": -4.8999,
    "train_median": -2.5843,
    "stale": false
   },
   "USDSEK": {
-   "recent_mean_loglik": -3.049,
+   "recent_mean_loglik": -3.0887,
    "train_p5": -5.1536,
    "train_median": -2.4628,
    "stale": false
@@ -147,5 +147,5 @@
  "drifted_features": [],
  "stale_pairs": [],
  "model_stale": false,
- "worst_psi": 4.8238
+ "worst_psi": 4.8341
 }

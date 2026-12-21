@@ -77,14 +77,14 @@ phase 07 (test set 2019+, scored once). The right column is the one no backtest 
 deployed pipeline actually said, written down before the outcome existed.
 
 <!-- live-record:start -->
-| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 246 resolved of 258 |
+| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 246 resolved of 261 |
 |---|---|---|
 | PR-AUC ↑ | 0.548 (base rate 0.162) | 0.477 |
 | Brier ↓ | 0.102 (base rate 0.136) | 0.035 (base rate 0.058) |
 | precision · recall @ 0.22 | 0.45 · 0.59 | 0.33 · 0.55 |
 | positive rate | 16% | 4% |
 
-**Since 2026-08-17: live PR-AUC 0.477 / Brier 0.035 on 246 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-18.
+**Since 2026-08-17: live PR-AUC 0.477 / Brier 0.035 on 246 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-21.
 <!-- live-record:end -->
 
 **Don't trust us — verify** (standard library only on a fresh clone):
