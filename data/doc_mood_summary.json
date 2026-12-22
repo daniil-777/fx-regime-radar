@@ -1,11 +1,11 @@
 {
- "as_of": "2026-12-18",
+ "as_of": "2026-12-21",
  "composite": {
   "active_banks": 4,
   "aggregate_tone": 0.0,
   "bank_surprises": {
-   "BOE": -0.25,
-   "ECB": -0.25,
+   "BOE": 0.0,
+   "ECB": 0.0,
    "FOMC": 0.0,
    "SNB": -0.159502
   },
@@ -15,17 +15,17 @@
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-12-18",
-  "mean_abs_surprise": 0.16487556175905083,
-  "mood_index": 38.0000180875711,
+  "date": "2026-12-21",
+  "mean_abs_surprise": 0.039875563092384124,
+  "mood_index": 38.00012661796514,
   "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.44182812830630924,
-  "uncertainty_pulse": 0.42295015835770444
+  "regime_shift_pressure": 0.28800145244431985,
+  "uncertainty_pulse": 0.36457154124644653
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
   "level": "low",
-  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.44.",
+  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29.",
   "policy_dispersion": 0.0,
   "tone_spread": 0.0,
   "widest_pair": [
@@ -33,7 +33,7 @@
    "BOE"
   ]
  },
- "generated_at_utc": "2026-12-21T14:28:15Z",
+ "generated_at_utc": "2026-12-22T13:37:47Z",
  "institutions": [
   {
    "artifact_path": "data/docs/FOMC_2026-12-18_af01d757.json",
@@ -61,28 +61,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/ECB_2026-12-18_58f78f42.json",
-   "doc_id": "ECB_2026-12-18_58f78f42",
+   "artifact_path": "data/docs/ECB_2026-12-21_3139a687.json",
+   "doc_id": "ECB_2026-12-21_3139a687",
    "doc_type": "press_release",
    "domain": "ecb.europa.eu",
-   "effective_date": "2026-12-18",
+   "effective_date": "2026-12-21",
    "institution": "ECB",
    "institution_name": "European Central Bank",
    "policy_horizons": [],
-   "published_at": "2026-12-18T10:00:00+01:00",
-   "quote_sha256": "58f78f42113b3b85e987e7f9ad6acc9994a3fefee5754f498411154762b7440a",
+   "published_at": "2026-12-21T12:00:00+01:00",
+   "quote_sha256": "3139a6878aec12836ed034c809c7f834e6c6fd5857975388d4f6f426f6c95a9f",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "58f78f42113b3b85e987e7f9ad6acc9994a3fefee5754f498411154762b7440a",
+   "sha256": "3139a6878aec12836ed034c809c7f834e6c6fd5857975388d4f6f426f6c95a9f",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "ECB (2026-12-18): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
-   "surprise": -0.25,
+   "summary_line": "ECB (2026-12-21): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261218~93a5f27344.en.html",
-   "verbatim_quote": "ECB wage tracker at 2.7% in 2027",
+   "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261221_1~3342f1c4a1.en.html",
+   "verbatim_quote": "ECB updates macroprudential policy strategy for banking sector focusing on build-up of releasable capital buffers",
    "vote_split": null
   },
   {
@@ -111,28 +111,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BOE_2026-12-18_e7a824ed.json",
-   "doc_id": "BOE_2026-12-18_e7a824ed",
-   "doc_type": "speech",
+   "artifact_path": "data/docs/BOE_2026-12-21_ee36c92e.json",
+   "doc_id": "BOE_2026-12-21_ee36c92e",
+   "doc_type": "minutes",
    "domain": "bankofengland.co.uk",
-   "effective_date": "2026-12-18",
+   "effective_date": "2026-12-21",
    "institution": "BOE",
    "institution_name": "Bank of England",
    "policy_horizons": [],
-   "published_at": "2026-12-18T10:00:00+00:00",
-   "quote_sha256": "e7a824edda26cc751c7b16935160fcbcd9dff5a2cd373eb019637d7afd6e9708",
+   "published_at": "2026-12-21T12:38:39+00:00",
+   "quote_sha256": "ee36c92ef41a42664921d6c052af4a5ba26117dcd32c41f15621f18ebcf4b4c2",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "e7a824edda26cc751c7b16935160fcbcd9dff5a2cd373eb019637d7afd6e9708",
+   "sha256": "ee36c92ef41a42664921d6c052af4a5ba26117dcd32c41f15621f18ebcf4b4c2",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "BOE (2026-12-18): neutral stance at +0.00, surprise -0.25, uncertainty 0.000.",
-   "surprise": -0.25,
+   "summary_line": "BOE (2026-12-21): neutral stance at +0.00, surprise +0.00, uncertainty 0.000.",
+   "surprise": 0.0,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.bankofengland.co.uk/speech/2026/december/five-reasons-for-50-speech-by-catherine-l-mann",
-   "verbatim_quote": "Given at the National Institute of Economic and Social Research Christmas Reception: Reflections on 2026, Perspectives on 2027",
+   "url": "https://www.bankofengland.co.uk/minutes/2026/money-markets-committee-minutes-december-2026",
+   "verbatim_quote": "The Money Markets Committee is a forum for market participants and authorities to discuss the UK unsecured deposits and funding market and securities lending and repo markets.",
    "vote_split": null
   },
   {
@@ -286,22 +286,22 @@
    "vote_split": null
   }
  ],
- "n_documents": 431,
+ "n_documents": 435,
  "provenance": [
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-12-18"
+    "date": "2026-12-21"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T14:28:15Z",
+   "retrieved_at": "2026-12-22T13:37:47Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,7 +311,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -323,10 +323,10 @@
     "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261218a.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:49+00:00",
+   "retrieved_at": "2026-12-22T04:56:45+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,22 +336,22 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/ECB_2026-12-18_58f78f42.json",
-    "doc_id": "ECB_2026-12-18_58f78f42",
+    "artifact": "data/docs/ECB_2026-12-21_3139a687.json",
+    "doc_id": "ECB_2026-12-21_3139a687",
     "institution": "ECB",
-    "passage_sha256": "58f78f42113b3b85e987e7f9ad6acc9994a3fefee5754f498411154762b7440a",
-    "sha256": "58f78f42113b3b85e987e7f9ad6acc9994a3fefee5754f498411154762b7440a",
-    "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261218~93a5f27344.en.html"
+    "passage_sha256": "3139a6878aec12836ed034c809c7f834e6c6fd5857975388d4f6f426f6c95a9f",
+    "sha256": "3139a6878aec12836ed034c809c7f834e6c6fd5857975388d4f6f426f6c95a9f",
+    "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261221_1~3342f1c4a1.en.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:50+00:00",
+   "retrieved_at": "2026-12-22T04:56:46+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,7 +361,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -373,10 +373,10 @@
     "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261215"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:52+00:00",
+   "retrieved_at": "2026-12-22T04:56:48+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,22 +386,22 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BOE_2026-12-18_e7a824ed.json",
-    "doc_id": "BOE_2026-12-18_e7a824ed",
+    "artifact": "data/docs/BOE_2026-12-21_ee36c92e.json",
+    "doc_id": "BOE_2026-12-21_ee36c92e",
     "institution": "BOE",
-    "passage_sha256": "e7a824edda26cc751c7b16935160fcbcd9dff5a2cd373eb019637d7afd6e9708",
-    "sha256": "e7a824edda26cc751c7b16935160fcbcd9dff5a2cd373eb019637d7afd6e9708",
-    "url": "https://www.bankofengland.co.uk/speech/2026/december/five-reasons-for-50-speech-by-catherine-l-mann"
+    "passage_sha256": "ee36c92ef41a42664921d6c052af4a5ba26117dcd32c41f15621f18ebcf4b4c2",
+    "sha256": "ee36c92ef41a42664921d6c052af4a5ba26117dcd32c41f15621f18ebcf4b4c2",
+    "url": "https://www.bankofengland.co.uk/minutes/2026/money-markets-committee-minutes-december-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:52+00:00",
+   "retrieved_at": "2026-12-22T04:56:48+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,7 +411,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -423,10 +423,10 @@
     "url": "https://www.bea.gov/news/2026/us-international-transactions-and-investment-position-3rd-quarter-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:57+00:00",
+   "retrieved_at": "2026-12-22T04:56:56+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/speeches/20261218-monetary-policy-age-ai-and-supply-shocks"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:55+00:00",
+   "retrieved_at": "2026-12-22T04:56:53+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -473,10 +473,10 @@
     "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:53+00:00",
+   "retrieved_at": "2026-12-22T04:56:49+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,7 +486,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -498,10 +498,10 @@
     "url": "https://www.rba.gov.au/media-releases/2026/mr-26-35.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:53+00:00",
+   "retrieved_at": "2026-12-22T04:56:49+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,7 +511,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -523,10 +523,10 @@
     "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/first-deposit-takers-act-enforcement-action"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:54+00:00",
+   "retrieved_at": "2026-12-22T04:56:50+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,7 +536,7 @@
    }
   },
   {
-   "as_of": "2026-12-18",
+   "as_of": "2026-12-21",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -548,10 +548,10 @@
     "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/policy-rate-unchanged-at-2-per-cent/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-21T11:24:54+00:00",
+   "retrieved_at": "2026-12-22T04:56:51+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-18",
+    "context": "2026-12-21",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-12-18, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (431 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.44. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-21, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (435 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
 }
