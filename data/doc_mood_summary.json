@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-21",
+ "as_of": "2026-12-22",
  "composite": {
   "active_banks": 4,
   "aggregate_tone": 0.0,
@@ -15,17 +15,17 @@
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "mean_abs_surprise": 0.039875563092384124,
-  "mood_index": 38.00012661796514,
+  "mood_index": 38.00015187966902,
   "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.28800145244431985,
-  "uncertainty_pulse": 0.36457154124644653
+  "regime_shift_pressure": 0.30104761453656104,
+  "uncertainty_pulse": 0.35911408511515264
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
   "level": "low",
-  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29.",
+  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.30.",
   "policy_dispersion": 0.0,
   "tone_spread": 0.0,
   "widest_pair": [
@@ -33,7 +33,7 @@
    "BOE"
   ]
  },
- "generated_at_utc": "2026-12-22T13:37:47Z",
+ "generated_at_utc": "2026-12-23T13:15:18Z",
  "institutions": [
   {
    "artifact_path": "data/docs/FOMC_2026-12-18_af01d757.json",
@@ -86,28 +86,28 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/SNB_2026-12-15_1029ada8.json",
-   "doc_id": "SNB_2026-12-15_1029ada8",
+   "artifact_path": "data/docs/SNB_2026-12-22_2a220ee5.json",
+   "doc_id": "SNB_2026-12-22_2a220ee5",
    "doc_type": "press_release",
    "domain": "snb.ch",
-   "effective_date": "2026-12-15",
+   "effective_date": "2026-12-22",
    "institution": "SNB",
    "institution_name": "Swiss National Bank",
    "policy_horizons": [],
-   "published_at": "2026-12-15T06:15:00+00:00",
-   "quote_sha256": "1029ada88cd5de56035693ed132fb26f23458d16b3ff46798a3ab1e54bc155bd",
+   "published_at": "2026-12-22T08:00:00+00:00",
+   "quote_sha256": "2a220ee5e570a3ba5e1790b777ffa22b05651cbae038ff2adedb7402a7b279eb",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "1029ada88cd5de56035693ed132fb26f23458d16b3ff46798a3ab1e54bc155bd",
+   "sha256": "2a220ee5e570a3ba5e1790b777ffa22b05651cbae038ff2adedb7402a7b279eb",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "SNB (2026-12-15): neutral stance at +0.00, surprise -0.16, uncertainty 0.000.",
+   "summary_line": "SNB (2026-12-22): neutral stance at +0.00, surprise -0.16, uncertainty 0.000.",
    "surprise": -0.159502,
    "tone": 0.0,
    "uncertainty": 0.0,
-   "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261215",
-   "verbatim_quote": "2026-12-15 - Management takeover of Landqart AG",
+   "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261222",
+   "verbatim_quote": "2026-12-22 - Swiss balance of payments and international investment position",
    "vote_split": null
   },
   {
@@ -136,8 +136,8 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/BEA_2026-12-18_1cf1d11c.json",
-   "doc_id": "BEA_2026-12-18_1cf1d11c",
+   "artifact_path": "data/docs/BEA_2026-12-18_9fc5a877.json",
+   "doc_id": "BEA_2026-12-18_9fc5a877",
    "doc_type": "press_release",
    "domain": "bea.gov",
    "effective_date": "2026-12-18",
@@ -145,11 +145,11 @@
    "institution_name": "U.S. Bureau of Economic Analysis",
    "policy_horizons": [],
    "published_at": "2026-12-18T08:30:00-05:00",
-   "quote_sha256": "6eb32ea80cc0d15e2df3fea3ab9521f3117a09027965f4888764566f6622ff76",
+   "quote_sha256": "4e5d026dd22543375cd701b1264a7e9e9b804bfd4a8715ddd0f5b47bff957331",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "1cf1d11cbd8e307ff2c2df85891e94d54f23bd77cf268b17516140cd262c18a6",
+   "sha256": "9fc5a877fae515936b851c7b0fea790d81ca041d8e5903a1f6e6f8e368d70f7a",
    "stance_label": "neutral",
    "stress_score": 0.0,
    "summary_line": "BEA (2026-12-18): neutral stance at +0.00, uncertainty 0.015.",
@@ -157,7 +157,7 @@
    "tone": 0.0,
    "uncertainty": 0.014814814814814815,
    "url": "https://www.bea.gov/news/2026/us-international-transactions-and-investment-position-3rd-quarter-2026",
-   "verbatim_quote": "The U.S. current-account deficit resulting from international economic transactions widened by $101.5 billion, or 39.0 percent, to $361.4 billion in the third quarter of 2026, according to statistics released today by the U.S. Bureau of Economic Analysis. The revised second-quarter deficit was $260.0 billion.",
+   "verbatim_quote": "The U.S. current-account deficit resulting from international economic transactions widened by $101.4 billion, or 39.0 percent, to $361.4 billion in the third quarter of 2026, according to statistics released today by the U.S. Bureau of Economic Analysis. The revised second-quarter deficit was $260.0 billion.",
    "vote_split": null
   },
   {
@@ -261,47 +261,47 @@
    "vote_split": null
   },
   {
-   "artifact_path": "data/docs/RIKSBANK_2026-12-16_41f3c677.json",
-   "doc_id": "RIKSBANK_2026-12-16_41f3c677",
-   "doc_type": "press_release",
+   "artifact_path": "data/docs/RIKSBANK_2026-12-22_74c69887.json",
+   "doc_id": "RIKSBANK_2026-12-22_74c69887",
+   "doc_type": "minutes",
    "domain": "riksbank.se",
-   "effective_date": "2026-12-16",
+   "effective_date": "2026-12-22",
    "institution": "RIKSBANK",
    "institution_name": "Sveriges Riksbank",
    "policy_horizons": [],
-   "published_at": "2026-12-16T09:30:15+01:00",
-   "quote_sha256": "e89eb54ec1c1529060dddf5d2979e9c642dd229a06887599050e66bce5344f75",
+   "published_at": "2026-12-22T09:30:12+01:00",
+   "quote_sha256": "74c69887bb6a83b49453da396a9845f63eaab4561d4bd0764906cd67c853df07",
    "rate_level_pct": null,
    "rate_move_bps": null,
    "rate_range_pct": null,
-   "sha256": "41f3c677434745ff3d9c30bc31414ff3461069a0ac2c3e79abfcdf8d4d61eafc",
+   "sha256": "74c69887bb6a83b49453da396a9845f63eaab4561d4bd0764906cd67c853df07",
    "stance_label": "neutral",
    "stress_score": 0.0,
-   "summary_line": "RIKSBANK (2026-12-16): neutral stance at +0.00, uncertainty 0.042.",
+   "summary_line": "RIKSBANK (2026-12-22): neutral stance at +0.00, uncertainty 0.000.",
    "surprise": null,
    "tone": 0.0,
-   "uncertainty": 0.041666666666666664,
-   "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/policy-rate-unchanged-at-2-per-cent/",
-   "verbatim_quote": "Stronger economic conditions, rising costs for companies and the weakening of krona this year will lead to inflationary pressures increasing going forward. However, the risk of inflation becoming too high is assessed to be somewhat lower than before.",
+   "uncertainty": 0.0,
+   "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/minutes-of-the-monetary-policy-meeting-on-15-december-2026/",
+   "verbatim_quote": "Minutes of the monetary policy meeting on 15 December 2026",
    "vote_split": null
   }
  ],
- "n_documents": 435,
+ "n_documents": 438,
  "provenance": [
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-12-21"
+    "date": "2026-12-22"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T13:37:47Z",
+   "retrieved_at": "2026-12-23T13:15:18Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,7 +311,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -323,10 +323,10 @@
     "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261218a.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:45+00:00",
+   "retrieved_at": "2026-12-23T04:07:37+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,7 +336,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -348,10 +348,10 @@
     "url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261221_1~3342f1c4a1.en.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:46+00:00",
+   "retrieved_at": "2026-12-23T04:07:38+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,22 +361,22 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/SNB_2026-12-15_1029ada8.json",
-    "doc_id": "SNB_2026-12-15_1029ada8",
+    "artifact": "data/docs/SNB_2026-12-22_2a220ee5.json",
+    "doc_id": "SNB_2026-12-22_2a220ee5",
     "institution": "SNB",
-    "passage_sha256": "1029ada88cd5de56035693ed132fb26f23458d16b3ff46798a3ab1e54bc155bd",
-    "sha256": "1029ada88cd5de56035693ed132fb26f23458d16b3ff46798a3ab1e54bc155bd",
-    "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261215"
+    "passage_sha256": "2a220ee5e570a3ba5e1790b777ffa22b05651cbae038ff2adedb7402a7b279eb",
+    "sha256": "2a220ee5e570a3ba5e1790b777ffa22b05651cbae038ff2adedb7402a7b279eb",
+    "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261222"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:48+00:00",
+   "retrieved_at": "2026-12-23T04:07:41+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,7 +386,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -398,10 +398,10 @@
     "url": "https://www.bankofengland.co.uk/minutes/2026/money-markets-committee-minutes-december-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:48+00:00",
+   "retrieved_at": "2026-12-23T04:07:41+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,22 +411,22 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/BEA_2026-12-18_1cf1d11c.json",
-    "doc_id": "BEA_2026-12-18_1cf1d11c",
+    "artifact": "data/docs/BEA_2026-12-18_9fc5a877.json",
+    "doc_id": "BEA_2026-12-18_9fc5a877",
     "institution": "BEA",
-    "passage_sha256": "6eb32ea80cc0d15e2df3fea3ab9521f3117a09027965f4888764566f6622ff76",
-    "sha256": "1cf1d11cbd8e307ff2c2df85891e94d54f23bd77cf268b17516140cd262c18a6",
+    "passage_sha256": "4e5d026dd22543375cd701b1264a7e9e9b804bfd4a8715ddd0f5b47bff957331",
+    "sha256": "9fc5a877fae515936b851c7b0fea790d81ca041d8e5903a1f6e6f8e368d70f7a",
     "url": "https://www.bea.gov/news/2026/us-international-transactions-and-investment-position-3rd-quarter-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:56+00:00",
+   "retrieved_at": "2026-12-23T04:07:46+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/speeches/20261218-monetary-policy-age-ai-and-supply-shocks"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:53+00:00",
+   "retrieved_at": "2026-12-23T04:07:44+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -473,10 +473,10 @@
     "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:49+00:00",
+   "retrieved_at": "2026-12-23T04:07:42+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,7 +486,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -498,10 +498,10 @@
     "url": "https://www.rba.gov.au/media-releases/2026/mr-26-35.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:49+00:00",
+   "retrieved_at": "2026-12-23T04:07:42+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,7 +511,7 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -523,10 +523,10 @@
     "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/first-deposit-takers-act-enforcement-action"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:50+00:00",
+   "retrieved_at": "2026-12-23T04:07:42+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,22 +536,22 @@
    }
   },
   {
-   "as_of": "2026-12-21",
+   "as_of": "2026-12-22",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
-    "artifact": "data/docs/RIKSBANK_2026-12-16_41f3c677.json",
-    "doc_id": "RIKSBANK_2026-12-16_41f3c677",
+    "artifact": "data/docs/RIKSBANK_2026-12-22_74c69887.json",
+    "doc_id": "RIKSBANK_2026-12-22_74c69887",
     "institution": "RIKSBANK",
-    "passage_sha256": "e89eb54ec1c1529060dddf5d2979e9c642dd229a06887599050e66bce5344f75",
-    "sha256": "41f3c677434745ff3d9c30bc31414ff3461069a0ac2c3e79abfcdf8d4d61eafc",
-    "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/policy-rate-unchanged-at-2-per-cent/"
+    "passage_sha256": "74c69887bb6a83b49453da396a9845f63eaab4561d4bd0764906cd67c853df07",
+    "sha256": "74c69887bb6a83b49453da396a9845f63eaab4561d4bd0764906cd67c853df07",
+    "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/minutes-of-the-monetary-policy-meeting-on-15-december-2026/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-22T04:56:51+00:00",
+   "retrieved_at": "2026-12-23T04:07:43+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-21",
+    "context": "2026-12-22",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-12-21, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (435 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-22, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (438 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.30. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
 }
