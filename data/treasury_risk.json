@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-23T13:15:16Z",
- "as_of": "2026-12-22",
+ "generated_at_utc": "2026-12-24T13:23:18Z",
+ "as_of": "2026-12-23",
  "levels": [
   0.95,
   0.99
@@ -23,8 +23,8 @@
  "pairs": {
   "EURUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9941038671620948,
-   "days_in_regime": 3,
+   "regime_prob": 0.9923545257244805,
+   "days_in_regime": 4,
    "table": {
     "calm": {
      "n": 766,
@@ -70,9 +70,9 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.028988255509316482,
+    "change_risk_5d": 0.04261033301395039,
     "risk_lo": 0.0,
-    "risk_hi": 0.8112794727371727,
+    "risk_hi": 0.8249015502418066,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": null,
@@ -81,8 +81,8 @@
   },
   "GBPUSD": {
    "current_regime": "chop",
-   "regime_prob": 0.9938407212690183,
-   "days_in_regime": 8,
+   "regime_prob": 0.9836524172933898,
+   "days_in_regime": 9,
    "table": {
     "calm": {
      "n": 486,
@@ -128,9 +128,9 @@
    "light": "ladder",
    "light_reason": "Neither clear-cut: regime is chop, not calm. Split the exposure into tranches over the horizon so no single week carries the whole move. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.10379391013946906,
+    "change_risk_5d": 0.2232986400987571,
     "risk_lo": 0.0,
-    "risk_hi": 0.8860851273673253,
+    "risk_hi": 1.0,
     "agreement": 0,
     "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": null,
@@ -139,8 +139,8 @@
   },
   "USDCHF": {
    "current_regime": "calm",
-   "regime_prob": 0.9997351621862042,
-   "days_in_regime": 215,
+   "regime_prob": 0.9999340672966618,
+   "days_in_regime": 216,
    "table": {
     "calm": {
      "n": 1613,
@@ -184,25 +184,25 @@
     "fallback": false
    },
    "light": "wait",
-   "light_reason": "Calm regime, change risk 4% is below the train-era 40th percentile (9%), the interval on it is narrow (0.54), no scheduled event on file; holding and re-checking daily is defensible. Model agreement 1/3: 1/3 \u2014 likely a one-day spike; one voter sees stress.",
+   "light_reason": "Calm regime, change risk 5% is below the train-era 40th percentile (9%), the interval on it is narrow (0.55), no scheduled event on file; holding and re-checking daily is defensible. Model agreement 0/3: 0/3 agree: quiet conditions \u2014 no voter sees stress.",
    "inputs": {
-    "change_risk_5d": 0.0449899405278833,
+    "change_risk_5d": 0.054091535413507405,
     "risk_lo": 0.0,
-    "risk_hi": 0.5378376725647607,
-    "agreement": 1,
-    "consensus_text": "1/3 \u2014 likely a one-day spike; one voter sees stress",
+    "risk_hi": 0.5469392674503848,
+    "agreement": 0,
+    "consensus_text": "0/3 agree: quiet conditions \u2014 no voter sees stress",
     "days_to_next_event": null,
     "next_event": null
    }
   }
  },
  "fx": {
-  "EURUSD": 1.0706638097763062,
-  "USDCHF": 0.8657100200653076,
-  "GBPUSD": 1.2778098583221436,
-  "EURCHF": 0.9268843882446447,
-  "GBPCHF": 1.1062127980877108,
-  "EURGBP": 0.8378897711606051
+  "EURUSD": 1.070297122001648,
+  "USDCHF": 0.8648399710655212,
+  "GBPUSD": 1.2797706127166748,
+  "EURCHF": 0.9256357320234159,
+  "GBPCHF": 1.1067967796723934,
+  "EURGBP": 0.8363195023908541
  },
  "disclaimer": "Educational tool. Not investment advice."
 }

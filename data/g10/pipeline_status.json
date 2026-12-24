@@ -1,10 +1,10 @@
 {
-  "last_run_utc": "2026-12-23T13:16:09Z",
-  "data_through": "2026-12-22",
+  "last_run_utc": "2026-12-24T13:24:26Z",
+  "data_through": "2026-12-23",
   "rows": {
-    "prices": 56706,
-    "features": 56106,
-    "regimes": 56106
+    "prices": 56716,
+    "features": 56116,
+    "regimes": 56116
   },
   "model_versions": {
     "regime_model": "hmm",
@@ -14,72 +14,72 @@
   },
   "ecb_check": {
     "EURUSD": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.20052767333596128,
+      "n_compared": 766,
+      "mean_abs_pct": 0.20057118383407999,
       "max_abs_pct": 2.2389805612301137
     },
     "USDJPY": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.2956820611708029,
+      "n_compared": 766,
+      "mean_abs_pct": 0.29541792293130087,
       "max_abs_pct": 2.3509558730238003
     },
     "GBPUSD": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.21531594832309467,
+      "n_compared": 766,
+      "mean_abs_pct": 0.2154001112226802,
       "max_abs_pct": 1.498653615794665
     },
     "USDCAD": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.13445230686367587,
+      "n_compared": 766,
+      "mean_abs_pct": 0.13462174419456216,
       "max_abs_pct": 0.9995194152126561
     },
     "AUDUSD": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.28778098981286443,
+      "n_compared": 766,
+      "mean_abs_pct": 0.28758616684695926,
       "max_abs_pct": 3.502911996096069
     },
     "USDCHF": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.23561381528854042,
+      "n_compared": 766,
+      "mean_abs_pct": 0.23550668612323444,
       "max_abs_pct": 2.010446310950397
     },
     "NZDUSD": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.3147650285883499,
+      "n_compared": 766,
+      "mean_abs_pct": 0.31474575554758055,
       "max_abs_pct": 2.6430023601245556
     },
     "EURGBP": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.14020392050003075,
+      "n_compared": 766,
+      "mean_abs_pct": 0.14008173290043913,
       "max_abs_pct": 1.1702174665456522
     },
     "EURJPY": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.27305114763818605,
+      "n_compared": 766,
+      "mean_abs_pct": 0.2728534025905573,
       "max_abs_pct": 2.481091231898728
     },
     "USDSEK": {
-      "n_compared": 765,
-      "mean_abs_pct": 0.3165999733117143,
+      "n_compared": 766,
+      "mean_abs_pct": 0.31623398346331716,
       "max_abs_pct": 2.076458936151872
     }
   },
   "stage_seconds": {
-    "data": 4.3,
-    "features": 0.19,
-    "hmm": 5.83,
+    "data": 3.83,
+    "features": 0.21,
+    "hmm": 5.96,
     "cb_features": 0.0,
     "features_ext": 0.0,
-    "forecaster": 1.85,
+    "forecaster": 2.15,
     "challenger": 0.0,
-    "siren": 1.31,
-    "bocpd": 2.7,
-    "conformal": 0.07,
-    "drift": 15.86,
-    "ledger": 0.13,
-    "narrator": 0.57,
+    "siren": 1.49,
+    "bocpd": 3.1,
+    "conformal": 0.06,
+    "drift": 28.74,
+    "ledger": 0.15,
+    "narrator": 0.68,
     "postmortem": 0.01,
-    "advisor": 0.18,
+    "advisor": 0.19,
     "treasury": 0.0,
     "doc_mood": 0.0,
     "realtime": 0.0,

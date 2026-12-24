@@ -1,6 +1,6 @@
 {
- "generated_at_utc": "2026-12-23T13:16:34Z",
- "data_through": "2026-12-22",
+ "generated_at_utc": "2026-12-24T13:24:56Z",
+ "data_through": "2026-12-23",
  "window_days": 60,
  "train_end": "2020-12-31",
  "thresholds": {
@@ -10,7 +10,7 @@
  },
  "features": {
   "ret_1d": {
-   "psi": 0.1299,
+   "psi": 0.1221,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 0.3965,
@@ -18,7 +18,7 @@
    "ks": 0.129
   },
   "vol_20": {
-   "psi": 1.566,
+   "psi": 1.551,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 4.1091,
@@ -26,7 +26,7 @@
    "ks": 0.2661
   },
   "vol_60": {
-   "psi": 4.3681,
+   "psi": 4.3592,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 6.1136,
@@ -34,7 +34,7 @@
    "ks": 0.6266
   },
   "vol_ratio": {
-   "psi": 0.1975,
+   "psi": 0.1983,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 1.0197,
@@ -42,15 +42,15 @@
    "ks": 0.183
   },
   "mom_20": {
-   "psi": 3.9698,
+   "psi": 3.9648,
    "status": "drifted",
    "textbook": "drifted",
    "train_p75": 2.5353,
    "train_p95": 3.5109,
-   "ks": 0.5513
+   "ks": 0.5485
   },
   "rng_hl": {
-   "psi": 0.8116,
+   "psi": 0.8203,
    "status": "stable",
    "textbook": "drifted",
    "train_p75": 3.3326,
@@ -58,15 +58,15 @@
    "ks": 0.1845
   },
   "corr_20": {
-   "psi": 3.9085,
+   "psi": 4.0462,
    "status": "watch",
    "textbook": "drifted",
    "train_p75": 3.1015,
    "train_p95": 4.2926,
-   "ks": 0.6118
+   "ks": 0.6184
   },
   "ret_5d_abs": {
-   "psi": 0.1057,
+   "psi": 0.1086,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 0.739,
@@ -74,41 +74,41 @@
    "ks": 0.1207
   },
   "hmm_entropy": {
-   "psi": 0.1399,
+   "psi": 0.1357,
    "status": "stable",
    "textbook": "watch",
    "train_p75": 1.8277,
    "train_p95": 3.553,
-   "ks": 0.1046
+   "ks": 0.1113
   }
  },
  "hmm": {
   "BTC-USD": {
-   "recent_mean_loglik": -2.8115,
+   "recent_mean_loglik": -2.858,
    "train_p5": -4.7047,
    "train_median": -2.1877,
    "stale": false
   },
   "ETH-USD": {
-   "recent_mean_loglik": -2.8664,
+   "recent_mean_loglik": -2.8605,
    "train_p5": -4.0582,
    "train_median": -2.5703,
    "stale": false
   },
   "XRP-USD": {
-   "recent_mean_loglik": -1.4249,
+   "recent_mean_loglik": -1.4196,
    "train_p5": -3.4827,
    "train_median": -1.8785,
    "stale": false
   },
   "BNB-USD": {
-   "recent_mean_loglik": -2.337,
+   "recent_mean_loglik": -2.325,
    "train_p5": -4.1398,
    "train_median": -2.3458,
    "stale": false
   },
   "ADA-USD": {
-   "recent_mean_loglik": -2.0214,
+   "recent_mean_loglik": -2.0235,
    "train_p5": -4.3766,
    "train_median": -2.5532,
    "stale": false
@@ -119,5 +119,5 @@
  ],
  "stale_pairs": [],
  "model_stale": true,
- "worst_psi": 4.3681
+ "worst_psi": 4.3592
 }

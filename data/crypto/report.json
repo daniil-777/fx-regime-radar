@@ -1,107 +1,107 @@
 {
   "BTC-USD": {
-    "text": "BTC/USD is in a crisis regime (crisis) with 100% confidence, now on day 19 of this regime. The model puts the chance of a regime change within five trading days at 6%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and the size of daily trading ranges. Today looks somewhat unusual compared with calm history (anomaly percentile 98); the closest historical match is 2018-12-09.",
-    "generated_at": "2026-12-23T13:16:34Z",
+    "text": "BTC/USD is in a crisis regime (crisis) with 100% confidence, now on day 20 of this regime. The model puts the chance of a regime change within five trading days at 44%, which is elevated, driven mainly by how unsure the regime model is, recent volatility and how long the current regime has lasted. Nothing looks unusual today compared with calm history (anomaly percentile 83).",
+    "generated_at": "2026-12-24T13:24:56Z",
     "source": "template",
     "stats": {
       "pair": "BTC-USD",
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "regime": "crisis",
-      "regime_prob": 1.0,
-      "days_in_regime": 19,
-      "change_risk_5d": 0.062,
+      "regime_prob": 0.999,
+      "days_in_regime": 20,
+      "change_risk_5d": 0.437,
       "top_drivers": [
         "hmm_entropy",
-        "days_in_regime",
-        "rng_hl"
+        "vol_20",
+        "days_in_regime"
       ],
-      "anomaly_pct": 97.8,
-      "nearest_neighbor_date": "2018-12-09",
-      "ret_5d_pct": 7.17
+      "anomaly_pct": 83.2,
+      "nearest_neighbor_date": "2018-12-10",
+      "ret_5d_pct": 2.84
     }
   },
   "ETH-USD": {
-    "text": "ETH/USD is in a choppy regime (chop) with 97% confidence, now on day 9 of this regime. The model puts the chance of a regime change within five trading days at 35%, which is moderate, driven mainly by how unsure the regime model is, the direction of volatility and how much the dollar is moving everything at once. Nothing looks unusual today compared with calm history (anomaly percentile 88).",
-    "generated_at": "2026-12-23T13:16:34Z",
+    "text": "ETH/USD is in a choppy regime (chop) with 96% confidence, now on day 10 of this regime. The model puts the chance of a regime change within five trading days at 39%, which is moderate, driven mainly by how unsure the regime model is, the direction of volatility and this being BNB. Nothing looks unusual today compared with calm history (anomaly percentile 82).",
+    "generated_at": "2026-12-24T13:24:56Z",
     "source": "template",
     "stats": {
       "pair": "ETH-USD",
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "regime": "chop",
-      "regime_prob": 0.974,
-      "days_in_regime": 9,
-      "change_risk_5d": 0.348,
+      "regime_prob": 0.962,
+      "days_in_regime": 10,
+      "change_risk_5d": 0.392,
       "top_drivers": [
         "hmm_entropy",
         "vol_trend",
-        "corr_20"
+        "pair_BNB-USD"
       ],
-      "anomaly_pct": 88.3,
-      "nearest_neighbor_date": "2019-09-30",
-      "ret_5d_pct": 7.65
+      "anomaly_pct": 81.8,
+      "nearest_neighbor_date": "2019-09-29",
+      "ret_5d_pct": 0.62
     }
   },
   "XRP-USD": {
-    "text": "XRP/USD is in a choppy regime (chop) with 100% confidence, now on day 19 of this regime. The model puts the chance of a regime change within five trading days at 19%, which is low, driven mainly by how unsure the regime model is, the direction of volatility and how long the current regime has lasted. Nothing looks unusual today compared with calm history (anomaly percentile 90).",
-    "generated_at": "2026-12-23T13:16:34Z",
+    "text": "XRP/USD is in a choppy regime (chop) with 100% confidence, now on day 20 of this regime. The model puts the chance of a regime change within five trading days at 35%, which is moderate, driven mainly by how unsure the regime model is, how long the current regime has lasted and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 71).",
+    "generated_at": "2026-12-24T13:24:56Z",
     "source": "template",
     "stats": {
       "pair": "XRP-USD",
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "regime": "chop",
-      "regime_prob": 1.0,
-      "days_in_regime": 19,
-      "change_risk_5d": 0.192,
-      "top_drivers": [
-        "hmm_entropy",
-        "vol_trend",
-        "days_in_regime"
-      ],
-      "anomaly_pct": 89.5,
-      "nearest_neighbor_date": "2019-07-26",
-      "ret_5d_pct": 2.41
-    }
-  },
-  "BNB-USD": {
-    "text": "BNB/USD is in a choppy regime (chop) with 100% confidence, now on day 19 of this regime. The model puts the chance of a regime change within five trading days at 22%, which is moderate, driven mainly by this being BNB, how unsure the regime model is and how long the current regime has lasted. Today looks somewhat unusual compared with calm history (anomaly percentile 96); the closest historical match is 2019-10-07.",
-    "generated_at": "2026-12-23T13:16:34Z",
-    "source": "template",
-    "stats": {
-      "pair": "BNB-USD",
-      "date": "2026-12-22",
-      "regime": "chop",
-      "regime_prob": 0.999,
-      "days_in_regime": 19,
-      "change_risk_5d": 0.218,
-      "top_drivers": [
-        "pair_BNB-USD",
-        "hmm_entropy",
-        "days_in_regime"
-      ],
-      "anomaly_pct": 96.1,
-      "nearest_neighbor_date": "2019-10-07",
-      "ret_5d_pct": 6.08
-    }
-  },
-  "ADA-USD": {
-    "text": "ADA/USD is in a calm regime (calm) with 99% confidence, now on day 73 of this regime. The model puts the chance of a regime change within five trading days at 20%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 83).",
-    "generated_at": "2026-12-23T13:16:34Z",
-    "source": "template",
-    "stats": {
-      "pair": "ADA-USD",
-      "date": "2026-12-22",
-      "regime": "calm",
-      "regime_prob": 0.989,
-      "days_in_regime": 73,
-      "change_risk_5d": 0.196,
+      "regime_prob": 0.996,
+      "days_in_regime": 20,
+      "change_risk_5d": 0.348,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
         "vol_trend"
       ],
-      "anomaly_pct": 82.8,
-      "nearest_neighbor_date": "2019-12-24",
-      "ret_5d_pct": 2.61
+      "anomaly_pct": 71.3,
+      "nearest_neighbor_date": "2020-09-15",
+      "ret_5d_pct": 0.6
+    }
+  },
+  "BNB-USD": {
+    "text": "BNB/USD is in a choppy regime (chop) with 99% confidence, now on day 20 of this regime. The model puts the chance of a regime change within five trading days at 36%, which is moderate, driven mainly by how unsure the regime model is, this being BNB and how long the current regime has lasted. Nothing looks unusual today compared with calm history (anomaly percentile 84).",
+    "generated_at": "2026-12-24T13:24:56Z",
+    "source": "template",
+    "stats": {
+      "pair": "BNB-USD",
+      "date": "2026-12-23",
+      "regime": "chop",
+      "regime_prob": 0.994,
+      "days_in_regime": 20,
+      "change_risk_5d": 0.357,
+      "top_drivers": [
+        "hmm_entropy",
+        "pair_BNB-USD",
+        "days_in_regime"
+      ],
+      "anomaly_pct": 83.8,
+      "nearest_neighbor_date": "2019-10-08",
+      "ret_5d_pct": 2.4
+    }
+  },
+  "ADA-USD": {
+    "text": "ADA/USD is in a calm regime (calm) with 99% confidence, now on day 74 of this regime. The model puts the chance of a regime change within five trading days at 20%, which is moderate, driven mainly by how unsure the regime model is, how long the current regime has lasted and the direction of volatility. Nothing looks unusual today compared with calm history (anomaly percentile 61).",
+    "generated_at": "2026-12-24T13:24:56Z",
+    "source": "template",
+    "stats": {
+      "pair": "ADA-USD",
+      "date": "2026-12-23",
+      "regime": "calm",
+      "regime_prob": 0.99,
+      "days_in_regime": 74,
+      "change_risk_5d": 0.2,
+      "top_drivers": [
+        "hmm_entropy",
+        "days_in_regime",
+        "vol_trend"
+      ],
+      "anomaly_pct": 61.0,
+      "nearest_neighbor_date": "2019-12-25",
+      "ret_5d_pct": -2.79
     }
   }
 }

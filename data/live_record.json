@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-23T13:15:16Z",
+ "generated_at_utc": "2026-12-24T13:23:17Z",
  "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
  "since": "2026-08-17",
- "through": "2026-12-22",
- "days_recorded": 89,
- "n_forecasts": 267,
- "n_resolved": 252,
+ "through": "2026-12-23",
+ "days_recorded": 90,
+ "n_forecasts": 270,
+ "n_resolved": 255,
  "n_pending": 15,
- "n_all_segments": 531,
+ "n_all_segments": 537,
  "threshold": 0.22,
  "min_resolved": 20,
  "chain_ok": true,
  "metrics": {
-  "pr_auc": 0.4818399287632411,
-  "precision": 0.4,
-  "recall": 0.6153846153846154,
-  "brier": 0.03753806872777324,
-  "n": 252,
-  "pos_rate": 0.051587301587301584,
-  "base_rate_brier": 0.06297043987870256
+  "pr_auc": 0.4889721718984058,
+  "precision": 0.42857142857142855,
+  "recall": 0.6428571428571429,
+  "brier": 0.03881403594467275,
+  "n": 255,
+  "pos_rate": 0.054901960784313725,
+  "base_rate_brier": 0.06515747639792202
  },
  "status": "live",
  "frozen_test": {
@@ -40,28 +40,28 @@
    "model_version": "hmm=0.4.0|fc=1.1.0|siren=1.2.0",
    "family": "champion",
    "since": "2026-08-17",
-   "through": "2026-12-22",
-   "n_forecasts": 267,
-   "n_resolved": 252,
-   "brier": 0.03753806872777324,
-   "pr_auc": 0.4818399287632411,
-   "precision": 0.4,
-   "recall": 0.6153846153846154,
-   "base_rate_brier": 0.06297043987870256
+   "through": "2026-12-23",
+   "n_forecasts": 270,
+   "n_resolved": 255,
+   "brier": 0.03881403594467275,
+   "pr_auc": 0.4889721718984058,
+   "precision": 0.42857142857142855,
+   "recall": 0.6428571428571429,
+   "base_rate_brier": 0.06515747639792202
   },
   {
    "model_version": "challenger=1.0.0",
    "family": "challenger",
    "since": "2026-08-18",
-   "through": "2026-12-22",
-   "n_forecasts": 264,
-   "n_resolved": 249,
-   "brier": 0.03978192683522022,
-   "pr_auc": 0.4914667371337846,
-   "precision": 0.391304347826087,
-   "recall": 0.6923076923076923,
-   "base_rate_brier": 0.06338053242133578
+   "through": "2026-12-23",
+   "n_forecasts": 267,
+   "n_resolved": 252,
+   "brier": 0.04153615700094579,
+   "pr_auc": 0.4954359981380009,
+   "precision": 0.4166666666666667,
+   "recall": 0.7142857142857143,
+   "base_rate_brier": 0.0655887230355146
   }
  ],
- "head_hash": "35830d90427b1de63b72e8a11d4e479981ffdd750f1cb7d61374f62ed52887e6"
+ "head_hash": "ab9542ed7a090dfe9929ecd0419749d169e0dd88d37515165597b933944795d0"
 }
