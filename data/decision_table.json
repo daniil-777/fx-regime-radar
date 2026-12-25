@@ -1,15 +1,15 @@
 {
- "generated_at_utc": "2026-12-24T13:23:21Z",
- "data_through": "2026-12-23",
+ "generated_at_utc": "2026-12-25T13:11:55Z",
+ "data_through": "2026-12-24",
  "disclosure": "Before I answer: this is software-generated decision support computed from the radar's published risk numbers and your stated inputs \u2014 not advice from a licensed adviser, and never a view on direction.",
  "method": "deterministic: treasury light -> base hedge ratio (hedge 0.75 / ladder 0.50 / wait 0.25), risk tolerance +/-0.15, consensus >=2/3 +0.05, clipped to [0.10, 0.95] in 5% steps; tranches front-loaded under 'hedge', equal weekly under 'ladder'; price tag = ES of the UNCOVERED share, sqrt-of-time scaled (an approximation)",
  "fx": {
-  "EURUSD": 1.070297122001648,
-  "USDCHF": 0.8648399710655212,
-  "GBPUSD": 1.2797706127166748,
-  "EURCHF": 0.9256357320234159,
-  "GBPCHF": 1.1067967796723934,
-  "EURGBP": 0.8363195023908541
+  "EURUSD": 1.067463755607605,
+  "USDCHF": 0.8654199838638306,
+  "GBPUSD": 1.275022268295288,
+  "EURCHF": 0.9238044661531575,
+  "GBPCHF": 1.1034297508541329,
+  "EURGBP": 0.837211852805371
  },
  "pairs": {
   "EURUSD": {
