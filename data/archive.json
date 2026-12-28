@@ -18,87 +18,87 @@
   "USDCAD": {
    "regime": "calm",
    "risk": 0.06,
-   "siren": 38.0
+   "siren": 51.0
   },
   "AUDUSD": {
    "regime": "chop",
-   "risk": 0.43,
-   "siren": 85.0
+   "risk": 0.68,
+   "siren": 99.0
   },
   "NZDUSD": {
    "regime": "chop",
-   "risk": 0.31,
-   "siren": 95.0
+   "risk": 0.36,
+   "siren": 92.0
   },
   "EURJPY": {
    "regime": "calm",
-   "risk": 0.04,
-   "siren": 29.0
+   "risk": 0.06,
+   "siren": 34.0
   },
   "EURGBP": {
    "regime": "calm",
    "risk": 0.1,
-   "siren": 7.0
+   "siren": 4.0
   },
   "USDJPY": {
    "regime": "calm",
    "risk": 0.02,
-   "siren": 34.0
+   "siren": 32.0
   },
   "USDSEK": {
    "regime": "calm",
-   "risk": 0.2,
-   "siren": 88.0
-  },
-  "USDPLN": {
-   "regime": "trend",
-   "risk": 0.05,
-   "siren": 76.0
-  },
-  "USDMXN": {
-   "regime": "chop",
-   "risk": 0.13,
-   "siren": 71.0
+   "risk": 0.19,
+   "siren": 73.0
   },
   "USDRUB": {
    "regime": "crisis",
    "risk": 0.04,
    "siren": 100.0
   },
+  "USDMXN": {
+   "regime": "chop",
+   "risk": 0.11,
+   "siren": 59.0
+  },
   "USDBRL": {
    "regime": "chop",
-   "risk": 0.48,
-   "siren": 87.0
+   "risk": 0.51,
+   "siren": 83.0
+  },
+  "USDPLN": {
+   "regime": "trend",
+   "risk": 0.07,
+   "siren": 62.0
   },
   "USDZAR": {
    "regime": "calm",
    "risk": 0.08,
-   "siren": 49.0
+   "siren": 76.0
   },
   "BTC-USD": {
    "regime": "crisis",
-   "risk": 0.44,
-   "siren": 83.0
+   "risk": 0.8,
+   "siren": 96.0
   },
   "ETH-USD": {
-   "regime": "chop",
-   "risk": 0.39,
-   "siren": 82.0
+   "regime": "calm",
+   "risk": 0.48,
+   "siren": 81.0
   },
   "BNB-USD": {
-   "regime": "chop",
-   "risk": 0.36,
-   "siren": 84.0
+   "regime": "calm",
+   "risk": 0.31,
+   "siren": 53.0
   },
   "ADA-USD": {
    "regime": "calm",
-   "risk": 0.2,
-   "siren": 61.0
+   "risk": 0.16,
+   "siren": 57.0
   },
   "XRP-USD": {
-   "regime": "chop",
-   "risk": 0.35,
-   "siren": 71.0
+   "regime": "calm",
+   "risk": 0.25,
+   "siren": 72.0
   }
  },
  "next_events": [],
@@ -3394,7 +3394,7 @@
    }
   }
  },
- "generated_at_utc": "2026-12-25T13:12:05Z",
+ "generated_at_utc": "2026-12-28T15:45:46Z",
  "data_through": "2026-12-24",
  "note": "A closed set of shapes, not a query engine. The serving side may count today's regimes, look up a date, quote a typical duration, compare two periods and read an event window \u2014 and must refuse anything else rather than answer with an adjacent number.",
  "daily_pairs": [
@@ -3405,32 +3405,32 @@
  "daily_years": 15,
  "markets_total": 20,
  "counts_today": {
-  "calm": 8,
-  "chop": 9,
+  "calm": 11,
+  "chop": 6,
   "crisis": 2,
   "trend": 1
  },
  "by_regime_today": {
   "calm": [
    "ADA-USD",
+   "BNB-USD",
+   "ETH-USD",
    "EURGBP",
    "EURJPY",
    "USDCAD",
    "USDCHF",
    "USDJPY",
    "USDSEK",
-   "USDZAR"
+   "USDZAR",
+   "XRP-USD"
   ],
   "chop": [
    "AUDUSD",
-   "BNB-USD",
-   "ETH-USD",
    "EURUSD",
    "GBPUSD",
    "NZDUSD",
    "USDBRL",
-   "USDMXN",
-   "XRP-USD"
+   "USDMXN"
   ],
   "crisis": [
    "BTC-USD",
