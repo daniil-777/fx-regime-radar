@@ -1,65 +1,65 @@
 {
   "EURUSD": {
-    "text": "EUR/USD is in a choppy regime (chop) with 99% confidence, now on day 5 of this regime. The model puts the chance of a regime change within five trading days at 6%, which is low, driven mainly by the three-month volatility backdrop, how long the current regime has lasted and how fast volatility is rising. Nothing looks unusual today compared with calm history (anomaly percentile 69).",
-    "generated_at": "2026-12-28T15:45:32Z",
+    "text": "EUR/USD is in a choppy regime (chop) with 99% confidence, now on day 6 of this regime. The model puts the chance of a regime change within five trading days at 8%, which is low, driven mainly by the three-month volatility backdrop, how long the current regime has lasted and the size of daily trading ranges. Nothing looks unusual today compared with calm history (anomaly percentile 80).",
+    "generated_at": "2026-12-29T14:41:35Z",
     "source": "template",
     "stats": {
       "pair": "EURUSD",
-      "date": "2026-12-24",
+      "date": "2026-12-28",
       "regime": "chop",
-      "regime_prob": 0.992,
-      "days_in_regime": 5,
-      "change_risk_5d": 0.062,
+      "regime_prob": 0.991,
+      "days_in_regime": 6,
+      "change_risk_5d": 0.085,
       "top_drivers": [
         "vol_60",
         "days_in_regime",
-        "vol_ratio"
+        "rng_hl"
       ],
-      "anomaly_pct": 68.6,
-      "nearest_neighbor_date": "2006-10-23",
-      "ret_5d_pct": 0.03
+      "anomaly_pct": 79.8,
+      "nearest_neighbor_date": "2006-10-16",
+      "ret_5d_pct": -0.3
     }
   },
   "USDCHF": {
-    "text": "USD/CHF is in a calm regime (calm) with 100% confidence, now on day 217 of this regime. The model puts the chance of a regime change within five trading days at 8%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and one-month momentum. Nothing looks unusual today compared with calm history (anomaly percentile 47).",
-    "generated_at": "2026-12-28T15:45:32Z",
+    "text": "USD/CHF is in a calm regime (calm) with 100% confidence, now on day 218 of this regime. The model puts the chance of a regime change within five trading days at 4%, which is low, driven mainly by how unsure the regime model is, how long the current regime has lasted and this being the Swiss franc. Nothing looks unusual today compared with calm history (anomaly percentile 67).",
+    "generated_at": "2026-12-29T14:41:35Z",
     "source": "template",
     "stats": {
       "pair": "USDCHF",
-      "date": "2026-12-24",
+      "date": "2026-12-28",
       "regime": "calm",
       "regime_prob": 1.0,
-      "days_in_regime": 217,
-      "change_risk_5d": 0.081,
+      "days_in_regime": 218,
+      "change_risk_5d": 0.04,
       "top_drivers": [
         "hmm_entropy",
         "days_in_regime",
-        "mom_20"
+        "pair_USDCHF"
       ],
-      "anomaly_pct": 47.0,
-      "nearest_neighbor_date": "2015-11-24",
-      "ret_5d_pct": -0.83
+      "anomaly_pct": 67.1,
+      "nearest_neighbor_date": "2006-10-17",
+      "ret_5d_pct": -0.49
     }
   },
   "GBPUSD": {
-    "text": "GBP/USD is in a choppy regime (chop) with 98% confidence, now on day 10 of this regime. The model puts the chance of a regime change within five trading days at 16%, which is low, driven mainly by the three-month volatility backdrop, how unsure the regime model is and the size of daily trading ranges. Nothing looks unusual today compared with calm history (anomaly percentile 70).",
-    "generated_at": "2026-12-28T15:45:32Z",
+    "text": "GBP/USD is in a choppy regime (chop) with 99% confidence, now on day 11 of this regime. The model puts the chance of a regime change within five trading days at 8%, which is low, driven mainly by the three-month volatility backdrop, how unsure the regime model is and the size of daily trading ranges. Nothing looks unusual today compared with calm history (anomaly percentile 82).",
+    "generated_at": "2026-12-29T14:41:35Z",
     "source": "template",
     "stats": {
       "pair": "GBPUSD",
-      "date": "2026-12-24",
+      "date": "2026-12-28",
       "regime": "chop",
-      "regime_prob": 0.982,
-      "days_in_regime": 10,
-      "change_risk_5d": 0.164,
+      "regime_prob": 0.993,
+      "days_in_regime": 11,
+      "change_risk_5d": 0.079,
       "top_drivers": [
         "vol_60",
         "hmm_entropy",
         "rng_hl"
       ],
-      "anomaly_pct": 70.4,
-      "nearest_neighbor_date": "2005-05-30",
-      "ret_5d_pct": -0.08
+      "anomaly_pct": 82.4,
+      "nearest_neighbor_date": "2005-06-06",
+      "ret_5d_pct": -0.05
     }
   }
 }

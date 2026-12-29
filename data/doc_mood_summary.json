@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-24",
+ "as_of": "2026-12-28",
  "composite": {
   "active_banks": 4,
   "aggregate_tone": 0.0,
@@ -15,17 +15,17 @@
    "FOMC": 0.0,
    "SNB": 0.0
   },
-  "date": "2026-12-24",
+  "date": "2026-12-28",
   "mean_abs_surprise": 0.039875563092384124,
-  "mood_index": 38.00046947137367,
+  "mood_index": 38.00329250032028,
   "policy_dispersion": 0.0,
-  "regime_shift_pressure": 0.29626993331558915,
-  "uncertainty_pulse": 0.3252581250592765
+  "regime_shift_pressure": 0.2879901018878066,
+  "uncertainty_pulse": 0.2668207398148784
  },
  "disclaimer": "Educational tool. Not investment advice.",
  "dispersion_alert": {
   "level": "low",
-  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.30.",
+  "message": "Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29.",
   "policy_dispersion": 0.0,
   "tone_spread": 0.0,
   "widest_pair": [
@@ -33,7 +33,7 @@
    "BOE"
   ]
  },
- "generated_at_utc": "2026-12-28T15:45:34Z",
+ "generated_at_utc": "2026-12-29T14:41:37Z",
  "institutions": [
   {
    "artifact_path": "data/docs/FOMC_2026-12-18_af01d757.json",
@@ -289,19 +289,19 @@
  "n_documents": 442,
  "provenance": [
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "published communication mood reading",
    "kind": "artifact_cell",
    "locator": {
     "active_banks": 4,
     "artifact": "data/cb_features.parquet",
-    "date": "2026-12-24"
+    "date": "2026-12-28"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T15:45:34Z",
+   "retrieved_at": "2026-12-29T14:41:37Z",
    "source_tier": "published_artifact",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -311,7 +311,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -323,10 +323,10 @@
     "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261218a.htm"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:48:56+00:00",
+   "retrieved_at": "2026-12-29T11:52:26+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -336,7 +336,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -348,10 +348,10 @@
     "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:48:57+00:00",
+   "retrieved_at": "2026-12-29T11:52:26+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -361,7 +361,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -373,10 +373,10 @@
     "url": "https://www.snb.ch/en/publications/communication/press-releases/2026/pre_20261222"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:48:58+00:00",
+   "retrieved_at": "2026-12-29T11:52:28+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -386,7 +386,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -398,10 +398,10 @@
     "url": "https://www.bankofengland.co.uk/minutes/2026/december/court-minutes-22-october-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:48:59+00:00",
+   "retrieved_at": "2026-12-29T11:52:29+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -411,7 +411,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -423,10 +423,10 @@
     "url": "https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:04+00:00",
+   "retrieved_at": "2026-12-29T11:52:33+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -436,7 +436,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -448,10 +448,10 @@
     "url": "https://www.bis.org/speeches/20261218-monetary-policy-age-ai-and-supply-shocks"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:01+00:00",
+   "retrieved_at": "2026-12-29T11:52:31+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -461,7 +461,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -473,10 +473,10 @@
     "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:00+00:00",
+   "retrieved_at": "2026-12-29T11:52:29+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -486,7 +486,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -498,10 +498,10 @@
     "url": "https://www.rba.gov.au/media-releases/2026/mr-26-35.html"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:00+00:00",
+   "retrieved_at": "2026-12-29T11:52:30+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -511,7 +511,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -523,10 +523,10 @@
     "url": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/first-deposit-takers-act-enforcement-action"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:00+00:00",
+   "retrieved_at": "2026-12-29T11:52:30+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -536,7 +536,7 @@
    }
   },
   {
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "display_label": "official central bank statement",
    "kind": "document_chunk",
    "locator": {
@@ -548,10 +548,10 @@
     "url": "https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2026/minutes-of-the-monetary-policy-meeting-on-15-december-2026/"
    },
    "provenance_version": "1.0.0",
-   "retrieved_at": "2026-12-28T12:49:01+00:00",
+   "retrieved_at": "2026-12-29T11:52:31+00:00",
    "source_tier": "official_institution",
    "versions": {
-    "context": "2026-12-24",
+    "context": "2026-12-28",
     "gate_rules": "phase-38",
     "model": "keyless-templates@n/a",
     "prompt": "v2",
@@ -561,5 +561,5 @@
    }
   }
  ],
- "summary_text": "Through 2026-12-24, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (442 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.30. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
+ "summary_text": "Through 2026-12-28, the institutional communication mood index is 38.0 out of 100 across 4 active central banks (442 official documents). Policy dispersion stands at 0.00 (aligned cross-bank policy stances between SNB (+0.00) and BOE (+0.00)), with non-directional regime-shift pressure at 0.29. Latest stances: FOMC neutral (+0.00); ECB neutral (+0.00); SNB neutral (+0.00); BOE neutral (+0.00); BEA neutral (+0.00)."
 }
