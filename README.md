@@ -77,14 +77,14 @@ phase 07 (test set 2019+, scored once). The right column is the one no backtest 
 deployed pipeline actually said, written down before the outcome existed.
 
 <!-- live-record:start -->
-| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 264 resolved of 279 |
+| 5-day regime-change forecaster | frozen test · 2019+ · scored once (n = 5,922) | **live forward record** · since 2026-08-17 · 267 resolved of 282 |
 |---|---|---|
-| PR-AUC ↑ | 0.548 (base rate 0.162) | 0.547 |
-| Brier ↓ | 0.102 (base rate 0.136) | 0.038 (base rate 0.066) |
+| PR-AUC ↑ | 0.548 (base rate 0.162) | 0.545 |
+| Brier ↓ | 0.102 (base rate 0.136) | 0.037 (base rate 0.066) |
 | precision · recall @ 0.22 | 0.45 · 0.59 | 0.45 · 0.67 |
 | positive rate | 16% | 6% |
 
-**Since 2026-08-17: live PR-AUC 0.547 / Brier 0.038 on 264 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-30.
+**Since 2026-08-17: live PR-AUC 0.545 / Brier 0.037 on 267 unseen forecasts, vs frozen test PR-AUC 0.548 / Brier 0.102.** Every weekday the pipeline appends its just-published forecasts (one row per pair, newest date only, never backfilled) to an append-only SHA-256 hash-chained ledger (`data/ledger.parquet`) *before* the outcome exists; five trading days later each row is resolved against the regimes that actually arrived and scored with the same code as the frozen test. A model refit starts a new segment — it cannot rewrite this one. Chain ✓ verified · updated 2026-12-31.
 <!-- live-record:end -->
 
 **Don't trust us — verify** (standard library only on a fresh clone):
